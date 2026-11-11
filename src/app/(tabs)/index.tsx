@@ -1,0 +1,104 @@
+import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { SHOPS, ITEMS } from '../../mock-data';
+import ShopCard from '../../components/ShopCard';
+import ItemCard from '../../components/ItemCard';
+
+const FILTERS = ['All', 'Category', 'Available'];
+
+export default function BrowseScreen() {
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.title}>Browse</Text>
+
+        <View style={styles.searchBar}>
+          <Ionicons name="search-outline" size={18} color="#5C5C5C" />
+          <TextInput
+            placeholder="Search items"
+            placeholderTextColor="#5C5C5C"
+            style={styles.searchInput}
+          />
+        </View>
+
+        <View style={styles.filterRow}>
+          {FILTERS.map((f) => (
+            <TouchableOpacity
+              key={f}
+              style={[styles.chip, f === 'All' && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
+            </TouchableOpacity>
+          ))}
+          <TouchableOpacity style={[styles.chip, styles.chipRight]}>
+            <Text style={styles.chipText}>Sort: Price</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Shops near campus</Text>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/map')}>
+            <Text style={styles.seeMap}>See map</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.shopsRow}>
+          {SHOPS.map((shop) => (
+            <ShopCard key={shop.id} shop={shop} />
+          ))}
+        </View>
+
+        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
+
+        <View style={styles.grid}>
+          {ITEMS.map((item) => (
+            <View key={item.id} style={styles.gridItem}>
+              <ItemCard item={item} />
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  scroll: { flex: 1 },
+  content: { padding: 20, gap: 12 },
+  title: { fontSize: 28, fontWeight: '700', color: '#111111' },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    borderRadius: 10,
+  },
+  searchInput: { flex: 1, fontSize: 15, color: '#111111' },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  chip: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chipActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  chipRight: { marginLeft: 'auto' },
+  chipText: { fontSize: 13, color: '#111111' },
+  chipTextActive: { color: '#FFFFFF' },
+  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
+  sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
+  seeMap: { fontSize: 13, color: '#111111' },
+  shopsRow: { flexDirection: 'row', gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  gridItem: { width: '47%' },
+});

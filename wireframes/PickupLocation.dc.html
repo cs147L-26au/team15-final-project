@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selli Pickup location</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#111}a:hover{color:#333}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: Inter, system-ui, sans-serif; color: #111111; box-sizing: border-box">
+<div style="padding: 54px 20px 0 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 8px; height: 44px">
+<a href="CreateShop.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: flex-start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 style="margin: 0; font-size: 17px; font-weight: 600">Pickup location</h1>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 14px; border: 1px solid #111111; border-radius: 10px; box-sizing: border-box">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5C5C5C" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Search for a public place</span>
+<input type="search" value="[search text]" style="border: none; outline: none; font: inherit; font-size: 15px; flex: 1; background: transparent; color: #111111">
+</label>
+<div style="font-size: 12px; color: #5C5C5C">Pick a public place, such as a dorm lobby or library entrance.</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="4">
+<button style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border: none; border-bottom: 1px solid #E0E0E0; background: none; font: inherit; color: #111111; text-align: left; width: 100%">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5C5C5C" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 500">[Place name]</span><span style="font-size: 12px; color: #5C5C5C">[Address]</span></span>
+<sc-if value="{{r.selected}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2.5" role="img" aria-label="Selected"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+<div style="height: 150px; border-radius: 12px; background: #E9E9E9; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5C5C5C">Map preview of selected place</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Pickup instructions
+<input type="text" placeholder="[e.g. Text me when you arrive]" style="height: 44px; border: 1px solid #CFCFCF; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400">
+</label>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px 20px; border-top: 1px solid #E0E0E0; background: #FFFFFF; display: flex; flex-direction: column; gap: 8px">
+<a href="CreateShop.dc.html" style="height: 50px; border-radius: 12px; background: #111111; color: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Use this location</a>
+<div style="font-size: 11px; color: #5C5C5C; text-align: center">[Google attribution]</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return { results: [{ selected: true }, { selected: false }, { selected: false }, { selected: false }] };
+}
+}
+</script>
+</body>
+</html>
