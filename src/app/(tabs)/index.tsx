@@ -2,11 +2,11 @@ import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { SHOPS, ITEMS } from '../../mock-data';
+import { SHOPS, ITEMS, ITEM_TAGS } from '../../mock-data';
 import ShopCard from '../../components/ShopCard';
 import ItemCard from '../../components/ItemCard';
 
-const FILTERS = ['All', 'Category', 'Available'];
+const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
 export default function BrowseScreen() {
   return (
@@ -23,8 +23,8 @@ export default function BrowseScreen() {
           />
         </View>
 
-        <View style={styles.filterRow}>
-          {FILTERS.map((f) => (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {BROWSE_TAGS.map((f) => (
             <TouchableOpacity
               key={f}
               style={[styles.chip, f === 'All' && styles.chipActive]}
@@ -32,10 +32,10 @@ export default function BrowseScreen() {
               <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity style={[styles.chip, styles.chipRight]}>
+          <TouchableOpacity style={[styles.chip, { marginLeft: 4 }]}>
             <Text style={styles.chipText}>Sort: Price</Text>
           </TouchableOpacity>
-        </View>
+        </ScrollView>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Shops near campus</Text>
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 15, color: '#111111' },
-  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   chip: {
     height: 34,
     paddingHorizontal: 12,

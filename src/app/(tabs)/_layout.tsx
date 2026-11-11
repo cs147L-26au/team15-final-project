@@ -29,11 +29,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="favorites"
+        name="my-items"
         options={{
-          title: 'Favorites',
+          title: 'My Items',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="heart-outline" size={size} color={color as string | undefined} />
+            <Ionicons name="bag-outline" size={size} color={color as string | undefined} />
           ),
         }}
       />

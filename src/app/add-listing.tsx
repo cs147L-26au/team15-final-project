@@ -1,12 +1,23 @@
+import { useState } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { ITEM_TAGS, SHOPS } from '../mock-data';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
 const AVAILABILITY = ['Available', 'Reserved', 'Sold'] as const;
 
 export default function AddListingScreen() {
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [condition, setCondition] = useState<string>('Like new');
+  const [availability, setAvailability] = useState<string>('Available');
+
+  const toggleTag = (tag: string) =>
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+    );
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -37,21 +48,31 @@ export default function AddListingScreen() {
         {/* Item name */}
         <View style={styles.field}>
           <Text style={styles.label}>Item name</Text>
-          <TextInput placeholder="Item name" placeholderTextColor="#A8A8A8" style={styles.input} />
+          <TextInput placeholder="What are you listing?" placeholderTextColor="#A8A8A8" style={styles.input} />
         </View>
 
-        {/* Price + Category */}
-        <View style={styles.row}>
-          <View style={[styles.field, styles.flex1]}>
-            <Text style={styles.label}>Price</Text>
-            <TextInput placeholder="$" placeholderTextColor="#A8A8A8" style={styles.input} keyboardType="decimal-pad" />
-          </View>
-          <View style={[styles.field, styles.flex1]}>
-            <Text style={styles.label}>Category</Text>
-            <View style={styles.selectBox}>
-              <Text style={styles.selectText}>Choose</Text>
-              <Ionicons name="chevron-down" size={16} color="#5C5C5C" />
-            </View>
+        {/* Price */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Price</Text>
+          <TextInput placeholder="$0  —  leave blank if free" placeholderTextColor="#A8A8A8" style={styles.input} keyboardType="decimal-pad" />
+        </View>
+
+        {/* Tags */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Tags  <Text style={styles.labelHint}>pick all that apply</Text></Text>
+          <View style={styles.tagsWrap}>
+            {ITEM_TAGS.map((tag) => {
+              const active = selectedTags.includes(tag);
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  onPress={() => toggleTag(tag)}
+                  style={[styles.tagChip, active && styles.tagChipActive]}
+                >
+                  <Text style={[styles.tagChipText, active && styles.tagChipTextActive]}>{tag}</Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
 
@@ -62,9 +83,10 @@ export default function AddListingScreen() {
             {CONDITIONS.map((c) => (
               <TouchableOpacity
                 key={c}
-                style={[styles.chip, c === 'Like new' && styles.chipActive]}
+                onPress={() => setCondition(c)}
+                style={[styles.chip, condition === c && styles.chipActive]}
               >
-                <Text style={[styles.chipText, c === 'Like new' && styles.chipTextActive]}>{c}</Text>
+                <Text style={[styles.chipText, condition === c && styles.chipTextActive]}>{c}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -74,7 +96,7 @@ export default function AddListingScreen() {
         <View style={styles.field}>
           <Text style={styles.label}>Description</Text>
           <TextInput
-            placeholder="Size, wear, what is included"
+            placeholder="Size, wear, what's included — anything a buyer should know"
             placeholderTextColor="#A8A8A8"
             style={styles.textarea}
             multiline
@@ -89,16 +111,36 @@ export default function AddListingScreen() {
             {AVAILABILITY.map((a, i) => (
               <TouchableOpacity
                 key={a}
+                onPress={() => setAvailability(a)}
                 style={[
                   styles.availBtn,
                   i > 0 && styles.availBtnBorder,
-                  a === 'Available' && styles.availBtnActive,
+                  availability === a && styles.availBtnActive,
                 ]}
               >
-                <Text style={[styles.availText, a === 'Available' && styles.availTextActive]}>{a}</Text>
+                <Text style={[styles.availText, availability === a && styles.availTextActive]}>{a}</Text>
               </TouchableOpacity>
             ))}
           </View>
+        </View>
+
+        {/* Optional shop */}
+        <View style={styles.field}>
+          <Text style={styles.label}>Shop  <Text style={styles.labelHint}>optional</Text></Text>
+          <TouchableOpacity style={styles.shopRow}>
+            <Ionicons name="storefront-outline" size={20} color="#5C5C5C" />
+            <View style={styles.shopInfo}>
+              <Text style={styles.shopRowTitle}>No shop selected</Text>
+              <Text style={styles.shopRowSub}>Group items into a shop for a shareable storefront</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#5C5C5C" />
+          </TouchableOpacity>
+          {SHOPS.map((s) => (
+            <TouchableOpacity key={s.id} style={[styles.shopRow, styles.shopOption]}>
+              <View style={[styles.shopDot, { backgroundColor: s.theme }]} />
+              <Text style={styles.shopOptionName}>{s.name}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -108,7 +150,7 @@ export default function AddListingScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
-  content: { padding: 20, gap: 14 },
+  content: { padding: 20, gap: 16 },
   navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
   navCancel: { fontSize: 15, color: '#111111' },
   navTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
@@ -128,9 +170,9 @@ const styles = StyleSheet.create({
   },
   photoBtnText: { fontSize: 12, color: '#3D3D3D' },
   photoThumb: { width: 84, height: 84, borderRadius: 10, backgroundColor: '#EDEDED' },
-  field: { gap: 6 },
-  flex1: { flex: 1 },
+  field: { gap: 8 },
   label: { fontSize: 13, fontWeight: '500', color: '#111111' },
+  labelHint: { fontSize: 12, fontWeight: '400', color: '#5C5C5C' },
   input: {
     height: 44,
     borderWidth: 1,
@@ -140,18 +182,20 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#111111',
   },
-  row: { flexDirection: 'row', gap: 10 },
-  selectBox: {
-    height: 44,
+  tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tagChip: {
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 17,
     borderWidth: 1,
     borderColor: '#CFCFCF',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
   },
-  selectText: { fontSize: 15, color: '#111111' },
+  tagChipActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  tagChipText: { fontSize: 13, color: '#111111' },
+  tagChipTextActive: { color: '#FFFFFF' },
   chipsRow: { flexDirection: 'row', gap: 8 },
   chip: {
     height: 36,
@@ -167,7 +211,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, color: '#111111' },
   chipTextActive: { color: '#FFFFFF' },
   textarea: {
-    height: 80,
+    height: 88,
     borderWidth: 1,
     borderColor: '#CFCFCF',
     borderRadius: 10,
@@ -189,4 +233,23 @@ const styles = StyleSheet.create({
   availBtnActive: { backgroundColor: '#111111' },
   availText: { fontSize: 14, color: '#111111' },
   availTextActive: { color: '#FFFFFF', fontWeight: '500' },
+  shopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    borderRadius: 10,
+  },
+  shopOption: {
+    marginTop: 6,
+    borderColor: '#E0E0E0',
+  },
+  shopInfo: { flex: 1 },
+  shopRowTitle: { fontSize: 15, fontWeight: '500', color: '#111111' },
+  shopRowSub: { fontSize: 12, color: '#5C5C5C', marginTop: 1 },
+  shopDot: { width: 24, height: 24, borderRadius: 12 },
+  shopOptionName: { flex: 1, fontSize: 15, color: '#111111' },
 });

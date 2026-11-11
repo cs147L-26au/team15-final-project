@@ -1,15 +1,23 @@
 export type Status = 'Available' | 'Reserved' | 'Sold';
 export type Condition = 'New' | 'Like new' | 'Good' | 'Fair';
 
+export const ITEM_TAGS = [
+  'Moving sale', 'Furniture', 'Clothing', 'Electronics',
+  'Books', 'Appliances', 'Services', 'Kitchenware', 'Decor', 'Free',
+] as const;
+export type ItemTag = typeof ITEM_TAGS[number];
+
 export interface Item {
   id: string;
   name: string;
   price: number;
   status: Status;
-  shopId: string;
+  shopId?: string;
   condition: Condition;
-  category: string;
+  tags: string[];
   description: string;
+  cartCount: number;
+  bookmarkCount: number;
 }
 
 export interface Shop {
@@ -60,15 +68,18 @@ export const SHOPS: Shop[] = [
 ];
 
 export const ITEMS: Item[] = [
-  { id: 'item-1', name: 'IKEA desk lamp', price: 15, status: 'Available', shopId: 'shop-1', condition: 'Like new', category: 'Furniture', description: 'White IKEA desk lamp, used for one year. Works perfectly, no scratches.' },
-  { id: 'item-2', name: 'Stanford hoodie', price: 25, status: 'Available', shopId: 'shop-1', condition: 'Good', category: 'Clothing', description: 'Size M Stanford cardinal hoodie. Worn a handful of times, good condition.' },
-  { id: 'item-3', name: 'Mini fridge', price: 80, status: 'Reserved', shopId: 'shop-2', condition: 'Good', category: 'Appliances', description: 'Compact 1.7 cu ft mini fridge. Perfect for a dorm room, runs quietly.' },
-  { id: 'item-4', name: 'Ergonomic chair', price: 60, status: 'Available', shopId: 'shop-1', condition: 'Like new', category: 'Furniture', description: 'Adjustable office chair with lumbar support. Very comfortable for long study sessions.' },
-  { id: 'item-5', name: 'Calculus textbook', price: 20, status: 'Sold', shopId: 'shop-2', condition: 'Good', category: 'Books', description: 'Stewart Calculus 8th edition. Some highlighting in chapters 1–3, otherwise clean.' },
-  { id: 'item-6', name: 'Air purifier', price: 45, status: 'Available', shopId: 'shop-2', condition: 'Like new', category: 'Appliances', description: 'LEVOIT air purifier, used for 6 months. Includes one extra filter.' },
+  { id: 'item-1', name: 'IKEA desk lamp', price: 15, status: 'Available', shopId: 'shop-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'White IKEA desk lamp, used for one year. Works perfectly, no scratches.', cartCount: 4, bookmarkCount: 7 },
+  { id: 'item-2', name: 'Stanford hoodie', price: 25, status: 'Available', shopId: 'shop-1', condition: 'Good', tags: ['Clothing', 'Moving sale'], description: 'Size M Stanford cardinal hoodie. Worn a handful of times, good condition.', cartCount: 6, bookmarkCount: 9 },
+  { id: 'item-3', name: 'Mini fridge', price: 80, status: 'Reserved', shopId: 'shop-2', condition: 'Good', tags: ['Appliances', 'Moving sale'], description: 'Compact 1.7 cu ft mini fridge. Perfect for a dorm room, runs quietly.', cartCount: 3, bookmarkCount: 5 },
+  { id: 'item-4', name: 'Ergonomic chair', price: 60, status: 'Available', shopId: 'shop-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'Adjustable office chair with lumbar support. Very comfortable for long study sessions.', cartCount: 2, bookmarkCount: 4 },
+  { id: 'item-5', name: 'Calculus textbook', price: 20, status: 'Sold', shopId: 'shop-2', condition: 'Good', tags: ['Books'], description: 'Stewart Calculus 8th edition. Some highlighting in chapters 1–3, otherwise clean.', cartCount: 1, bookmarkCount: 3 },
+  { id: 'item-6', name: 'Air purifier', price: 45, status: 'Available', shopId: 'shop-2', condition: 'Like new', tags: ['Appliances'], description: 'LEVOIT air purifier, used for 6 months. Includes one extra filter.', cartCount: 5, bookmarkCount: 8 },
+  { id: 'item-7', name: 'Python tutoring', price: 30, status: 'Available', condition: 'New', tags: ['Services'], description: '1-on-1 Python tutoring for CS106A/B. Flexible scheduling. Message to arrange a time.', cartCount: 2, bookmarkCount: 5 },
+  { id: 'item-8', name: 'Dyson desk fan', price: 55, status: 'Available', condition: 'Like new', tags: ['Appliances', 'Moving sale'], description: 'Dyson AM07 tower fan, barely used. Quiet and energy-efficient. Pickup at Wilbur.', cartCount: 3, bookmarkCount: 6 },
 ];
 
-export const FAVORITE_ITEM_IDS = ['item-1', 'item-3', 'item-4', 'item-2', 'item-6'];
+export const CART_ITEM_IDS = ['item-1', 'item-4', 'item-6'];
+export const BOOKMARKED_ITEM_IDS = ['item-2', 'item-3'];
 
 export const PICKUP_RESULTS: PickupResult[] = [
   { id: 'loc-1', placeName: 'Huang Engineering Center', address: '475 Via Ortega, Stanford, CA', selected: true },

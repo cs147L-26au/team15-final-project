@@ -7,7 +7,7 @@ import StatusPill from '../components/StatusPill';
 
 export default function ItemDetailScreen() {
   const item = ITEMS[0];
-  const shop = SHOPS.find((s) => s.id === item.shopId)!;
+  const shop = item.shopId ? SHOPS.find((s) => s.id === item.shopId) : undefined;
 
   return (
     <View style={styles.root}>
@@ -23,7 +23,7 @@ export default function ItemDetailScreen() {
                 <Ionicons name="share-outline" size={20} color="#111111" />
               </TouchableOpacity>
               <TouchableOpacity style={styles.circleBtn}>
-                <Ionicons name="heart-outline" size={20} color="#111111" />
+                <Ionicons name="bookmark-outline" size={20} color="#111111" />
               </TouchableOpacity>
             </View>
           </SafeAreaView>
@@ -46,35 +46,50 @@ export default function ItemDetailScreen() {
 
           <View style={styles.tagsRow}>
             <View style={styles.tag}><Text style={styles.tagText}>Condition: {item.condition}</Text></View>
-            <View style={styles.tag}><Text style={styles.tagText}>{item.category}</Text></View>
+            {item.tags.map((t) => (
+              <View key={t} style={styles.tag}><Text style={styles.tagText}>{t}</Text></View>
+            ))}
           </View>
 
           <Text style={styles.description}>{item.description}</Text>
 
-          <TouchableOpacity style={styles.shopRow} onPress={() => router.push('/shop')}>
-            <View style={styles.shopAvatar} />
-            <View style={styles.shopInfo}>
-              <Text style={styles.shopName}>{shop.name}</Text>
-              <Text style={styles.shopSeller}>{shop.sellerName}</Text>
-            </View>
-            <Text style={styles.viewShop}>View shop</Text>
-          </TouchableOpacity>
+          <Text style={styles.socialProof}>
+            {item.cartCount} people have this in their cart · {item.bookmarkCount} saved
+          </Text>
 
-          <View style={styles.pickupRow}>
-            <Ionicons name="location-outline" size={20} color="#111111" />
-            <View>
-              <Text style={styles.pickupTitle}>Pickup at {shop.pickupSpot}</Text>
-              <Text style={styles.pickupSub}>{shop.pickupInstructions}</Text>
+          {shop && (
+            <TouchableOpacity style={styles.shopRow} onPress={() => router.push('/shop')}>
+              <View style={styles.shopAvatar} />
+              <View style={styles.shopInfo}>
+                <Text style={styles.shopName}>{shop.name}</Text>
+                <Text style={styles.shopSeller}>{shop.sellerName}</Text>
+              </View>
+              <Text style={styles.viewShop}>View shop</Text>
+            </TouchableOpacity>
+          )}
+
+          {shop && (
+            <View style={styles.pickupRow}>
+              <Ionicons name="location-outline" size={20} color="#111111" />
+              <View>
+                <Text style={styles.pickupTitle}>Pickup at {shop.pickupSpot}</Text>
+                <Text style={styles.pickupSub}>{shop.pickupInstructions}</Text>
+              </View>
             </View>
-          </View>
+          )}
         </View>
       </ScrollView>
 
       {/* CTA */}
       <View style={styles.cta}>
-        <TouchableOpacity style={styles.ctaBtn}>
-          <Text style={styles.ctaBtnText}>Contact seller</Text>
-        </TouchableOpacity>
+        <View style={styles.ctaRow}>
+          <TouchableOpacity style={styles.ctaBtnPrimary}>
+            <Text style={styles.ctaBtnPrimaryText}>Add to cart</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.ctaBtnSecondary}>
+            <Text style={styles.ctaBtnSecondaryText}>Contact seller</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -138,6 +153,7 @@ const styles = StyleSheet.create({
   pickupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   pickupTitle: { fontSize: 14, fontWeight: '500', color: '#111111' },
   pickupSub: { fontSize: 13, color: '#5C5C5C', marginTop: 2 },
+  socialProof: { fontSize: 13, color: '#5C5C5C' },
   cta: {
     position: 'absolute',
     left: 0,
@@ -150,12 +166,25 @@ const styles = StyleSheet.create({
     borderTopColor: '#E0E0E0',
     backgroundColor: '#FFFFFF',
   },
-  ctaBtn: {
+  ctaRow: { flexDirection: 'row', gap: 10 },
+  ctaBtnPrimary: {
+    flex: 1,
     height: 50,
     borderRadius: 12,
     backgroundColor: '#111111',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaBtnText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  ctaBtnPrimaryText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  ctaBtnSecondary: {
+    height: 50,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ctaBtnSecondaryText: { fontSize: 16, color: '#111111' },
 });

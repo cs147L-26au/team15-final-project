@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { SHOPS, FAVORITE_ITEM_IDS } from '../../mock-data';
+import { SHOPS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS } from '../../mock-data';
 
 export default function ProfileScreen() {
   return (
@@ -29,9 +29,9 @@ export default function ProfileScreen() {
             <Text style={styles.menuLabel}>My shops</Text>
             <Text style={styles.menuValue}>{SHOPS.length}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.menuRow} onPress={() => router.push('/(tabs)/favorites')}>
-            <Text style={styles.menuLabel}>Favorites</Text>
-            <Text style={styles.menuValue}>{FAVORITE_ITEM_IDS.length}</Text>
+          <TouchableOpacity style={styles.menuRow} onPress={() => router.push('/(tabs)/my-items')}>
+            <Text style={styles.menuLabel}>My Items</Text>
+            <Text style={styles.menuValue}>{CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.menuRow}>
             <Text style={styles.menuLabel}>Sign out</Text>
