@@ -1,4 +1,4 @@
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -21,7 +21,13 @@ export default function MapScreen() {
       <View style={[styles.pinSelected, styles.pin3]} />
       <View style={[styles.pin, styles.pin4]} />
 
-      <SafeAreaView style={styles.overlay} edges={['top']} pointerEvents="box-none">
+      <SafeAreaView style={styles.overlay} edges={['top']}>
+        <View style={styles.mapHeader}>
+          <Text style={styles.mapLogo}>Selli</Text>
+          <TouchableOpacity style={styles.mapMsgBtn} hitSlop={8}>
+            <Ionicons name="chatbubbles-outline" size={24} color="#111111" />
+          </TouchableOpacity>
+        </View>
         <View style={styles.searchContainer}>
           <View style={styles.searchBar}>
             <Ionicons name="search-outline" size={18} color="#5C5C5C" />
@@ -59,6 +65,23 @@ const styles = StyleSheet.create({
   },
   mapLabel: { fontSize: 13, color: '#5C5C5C' },
   overlay: { position: 'absolute', left: 0, right: 0, top: 0 },
+  mapHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+  },
+  mapLogo: {
+    fontSize: 28,
+    color: '#111111',
+    ...Platform.select({
+      ios: { fontFamily: 'Snell Roundhand' },
+      default: { fontFamily: 'serif', fontStyle: 'italic' as const },
+    }),
+  },
+  mapMsgBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   searchContainer: { paddingHorizontal: 16, paddingTop: 8 },
   searchBar: {
     flexDirection: 'row',

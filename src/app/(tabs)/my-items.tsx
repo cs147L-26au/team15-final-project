@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SHOPS } from '../../mock-data';
+import SelliHeader from '../../components/SelliHeader';
 import StatusPill from '../../components/StatusPill';
 
 export default function MyItemsScreen() {
@@ -32,6 +33,7 @@ export default function MyItemsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <SelliHeader />
         <Text style={styles.title}>My Items</Text>
 
         <Text style={styles.sectionHeader}>In cart ({cartItems.length})</Text>

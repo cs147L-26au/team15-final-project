@@ -38,15 +38,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="my-shops"
-        options={{
-          title: 'My Shops',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="storefront-outline" size={size} color={color as string | undefined} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="map"
         options={{
           title: 'Map',
@@ -58,9 +49,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: 'Me',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" size={size} color={color as string | undefined} />
+            <Ionicons name="person-circle-outline" size={size} color={color as string | undefined} />
           ),
         }}
       />

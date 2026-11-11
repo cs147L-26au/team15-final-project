@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { SHOPS, ITEMS, ITEM_TAGS } from '../../mock-data';
 import ShopCard from '../../components/ShopCard';
 import ItemCard from '../../components/ItemCard';
+import SelliHeader from '../../components/SelliHeader';
 
 const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
@@ -12,6 +13,7 @@ export default function BrowseScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <SelliHeader />
         <Text style={styles.title}>Browse</Text>
 
         <View style={styles.searchBar}>
@@ -24,6 +26,9 @@ export default function BrowseScreen() {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          <TouchableOpacity style={[styles.chip, { marginRight: 4 }]}>
+            <Text style={styles.chipText}>Sort: Price</Text>
+          </TouchableOpacity>
           {BROWSE_TAGS.map((f) => (
             <TouchableOpacity
               key={f}
@@ -32,9 +37,6 @@ export default function BrowseScreen() {
               <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity style={[styles.chip, { marginLeft: 4 }]}>
-            <Text style={styles.chipText}>Sort: Price</Text>
-          </TouchableOpacity>
         </ScrollView>
 
         <View style={styles.sectionHeader}>
