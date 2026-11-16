@@ -1,71 +1,127 @@
-# CS 147L final project starter
+# Selli
 
-A minimal Expo SDK 58 + TypeScript app with Expo Router.
+Selli is a Stanford-focused marketplace prototype built with Expo, React Native,
+Expo Router, and Supabase. The app combines the team's wireframe screens with a
+fully functional Sprint 1 authentication and shop-management flow.
 
-## Sprint 1: Supabase setup
+## Sprint 1 feature boundary
 
-Copy `.env.example` to `.env` and add the project URL and publishable key from
-the Supabase Dashboard's **Connect** dialog. Never put a secret or service-role
-key in the Expo app.
+The following behavior uses the hosted Supabase project and is functional:
 
-The shop schema and owner-only Row Level Security policies live in
-`supabase/migrations/`. Apply the migration to a local Supabase instance for
-development, or review and apply it to the hosted project through your team's
-normal migration workflow. The migration is not applied automatically.
+- Email/password sign-up, sign-in, and sign-out.
+- Persistent mobile sessions using AsyncStorage.
+- Auth-protected tab and shop-detail navigation.
+- Creating a shop with a name and description.
+- Fetching the authenticated user's shops in the **Me** tab.
+- Opening a real shop detail screen.
+- Owner-only database access enforced by Row Level Security.
 
-## Start with Expo Go
+The Browse, item, map, pickup, messaging, and listing-management experiences are
+currently wireframe prototypes backed by `src/mock-data.ts`. They communicate
+the intended product direction for feedback but are not presented as completed
+Sprint 1 features.
 
-Use **Node.js 22.23.3** and npm. In this directory, run:
+## Local setup
+
+Use Node.js **22.23.3** and npm:
 
 ```sh
-npm install
+nvm use
+npm ci
+cp .env.example .env
+```
+
+Fill in `.env` with the values from the Supabase Dashboard's **Connect** dialog:
+
+```dotenv
+EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Only use a publishable key in the mobile app. Never expose a secret or
+service-role key. `.env` is intentionally ignored by Git and must be shared with
+teammates through a secure channel.
+
+## Supabase schema
+
+The reproducible shop schema, constraints, grants, and owner-only RLS policies
+are in:
+
+```text
+supabase/migrations/20261116224945_create_shops.sql
+```
+
+The Team 15 hosted database already has this schema. Do not run the migration a
+second time against that project. For a new Supabase project, review and apply
+the migration through the team's normal migration workflow.
+
+Local pgTAP coverage is in `supabase/tests/shops_rls_test.sql`. With Docker
+running:
+
+```sh
+npx supabase start
+npx supabase test db
+```
+
+## Run the app
+
+Expo Go remains useful for quick testing:
+
+```sh
 npm start
 ```
 
-Make sure you have an **SDK 58-compatible Expo Go** app installed on your phone.
-Scan the QR code with your phone and edit `src/app/index.tsx`. Keep the computer
-and phone on the same network. If the network blocks local connections, try
-`npm start -- --tunnel` and follow any CLI setup prompts.
-
-## The two application files
-
-```text
-src/app/_layout.tsx    Router outlet; replace it with your own navigation layout
-src/app/index.tsx      Initial screen; replace it with your own UI
-```
-
-Route files go in `src/app/`. Put reusable components, helpers, and API/database
-code outside that directory.
-
-## Move to your group's development build
-
-**Before shared or EAS builds, the teaching team must configure your group.**
-The `com.example.cs147lfinalstarter` identifiers in `app.json` are placeholders
-for local native builds. The teaching team will push a commit that replaces both `ios.bundleIdentifier` and
-`android.package` with your group's unique identifiers and sets the Expo owner,
-EAS project ID (`extra.eas.projectId`), slug, and URL scheme. Do not register the
-placeholder identifiers for your group's app.
-
-After that configuration, one build leader installs the development client:
-
-```sh
-npx expo install expo-dev-client
-```
-
-Commit both `package.json` and `package-lock.json`. Teammates pull those changes
-and run `npm ci`. Build and install the matching development app as described
-below, then start its server:
+For the Sprint 1 requirement, install the course development build and run:
 
 ```sh
 npm run start:dev
 ```
 
-Scan the QR code to open your installed development app. 
+Keep the phone and computer on the same network. If local connections are
+blocked, use:
 
-## For build leaders: generate builds
+```sh
+npm run start:dev:tunnel
+```
 
-After the teaching team configures your EAS project and you have installed
-`expo-dev-client`, sign in with **your own invited Expo account**:
+## Sprint 1 demo
+
+1. Sign in with a confirmed Supabase account.
+2. Show the authenticated email in the **Me** tab.
+3. Point out the green **Supabase live** badge next to **My shops**.
+4. Pull down to demonstrate a live refresh.
+5. Tap **+ New shop**, enter a name and description, and save.
+6. Show the real shop detail screen.
+7. Return to **Me** and show that the new shop was fetched from Supabase.
+8. Open Supabase Table Editor → `shops` and show the matching row and `user_id`.
+9. Close and reopen the app to demonstrate session persistence.
+10. Sign out and show that protected routes return to authentication.
+
+For an RLS demonstration, sign in with a second account and show that the first
+account's shops are not visible.
+
+## Project structure
+
+```text
+src/app/(auth)/       Sign-in and sign-up routes
+src/app/(tabs)/       Primary wireframe tab navigation
+src/app/shops/[id]    Supabase-backed shop detail route
+src/app/create-shop   Supabase-backed wireframe shop form
+src/components/       Shared UI and wireframe components
+src/lib/              Supabase client and database types
+src/providers/        Authentication session provider
+src/mock-data.ts      Data used only by prototype experiences
+supabase/             Local config, migrations, and RLS tests
+wireframes/           Original HTML wireframe references
+```
+
+## Development builds
+
+The teaching team has already configured Team 15's Expo owner, EAS project ID,
+URL scheme, iOS bundle identifier, Android package, and `expo-dev-client`.
+Do not replace or register new identifiers.
+
+The build leader should authenticate with their invited course Expo account:
 
 ```sh
 npx eas-cli@latest login
@@ -73,63 +129,28 @@ npx eas-cli@latest whoami
 npx eas-cli@latest project:info
 ```
 
-Confirm that the owner and project are your assigned group. Run only the command
-for the platform and kind of build you need:
+Generate only the build needed for the target device:
 
 ```sh
-# Development app for a physical device; loads code from a development server.
+# Physical-device development builds
 npx eas-cli@latest build --profile development --platform ios
 npx eas-cli@latest build --profile development --platform android
 
-# Standalone preview; bundles the current code for independent testing.
+# iOS Simulator development build
+npx eas-cli@latest build --profile development-simulator --platform ios
+
+# Standalone preview builds
 npx eas-cli@latest build --profile preview --platform ios
 npx eas-cli@latest build --profile preview --platform android
 ```
 
-Share the resulting installation link. Physical iOS devices must be registered
-in the class Apple Developer account's provisioning profile, which the teaching team will contact you about.
+Physical iOS devices must be registered in the course Apple Developer
+provisioning profile. Installing a preview build replaces the development app
+because both use the same app identity.
 
-**One app identity:** The profiles use the same app identifiers. Installing a
-preview replaces the development app on that device. Reinstall the development
-app before returning to `npm run start:dev`.
+## Checks
 
-### Development builds for simulators
-
-An iPhone build cannot run in an iOS Simulator. For a simulator development app,
-use the separate profile, then install the completed simulator build:
-
-```sh
-npx eas-cli@latest build --profile development-simulator --platform ios
-npx eas-cli@latest build:run --platform ios
-```
-
-Select the simulator build when prompted, then use `npm run start:dev` and press
-`i`. For Android, install the development APK on your emulator and press `a`.
-
-Alternatively, with the native development tools installed and your group's
-configuration ready, build and install locally:
-
-```sh
-npx expo run:ios
-npx expo run:android
-```
-
-These commands compile native apps. They differ from `npm run ios` and
-`npm run android`, which open Expo Go. Rebuild your development app after adding
-native libraries or changing native configuration.
-
-## Replace the placeholder branding
-
-Change `expo.name` in `app.json`. Replace `assets/icon.png`,
-`assets/adaptive-icon.png`, and `assets/splash-icon.png` with your own PNGs. The
-included images are all 1024 x 1024; the app icon is opaque and the adaptive/splash
-images have transparent backgrounds. Adjust the splash plugin's background color
-and image width in `app.json` as needed.
-
-Verify the installed icon and splash screen in a **preview build**. Rebuild after
-changing these native assets.
-
-## Checks and credentials
+Run these before pushing:
 
 ```sh
 npm run typecheck
@@ -137,17 +158,28 @@ npx expo install --check
 npx expo-doctor@latest
 ```
 
-Keep passwords, signing files, and server-side keys out of the repository.
+Both iOS and Android bundles should also be verified after navigation or
+dependency changes:
 
-## Reference
+```sh
+npx expo export --platform ios --output-dir /tmp/selli-ios
+npx expo export --platform android --output-dir /tmp/selli-android
+```
 
-- [Expo CLI launch targets](https://docs.expo.dev/more/expo-cli/)
-- [Start developing and Expo Go sign-in](https://docs.expo.dev/get-started/start-developing/)
-- [SDK 58 release notes and tunnels](https://expo.dev/changelog/sdk-58)
-- [Expo Router setup](https://docs.expo.dev/router/installation/)
-- [Development builds](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Build profiles](https://docs.expo.dev/build/eas-json/)
-- [iOS Simulator builds](https://docs.expo.dev/build-reference/simulators/)
-- [Internal distribution](https://docs.expo.dev/build/internal-distribution/)
-- [Splash screen and app icon](https://docs.expo.dev/develop/user-interface/splash-screen-and-app-icon/)
-- [Environment variables](https://docs.expo.dev/guides/environment-variables/)
+## Remaining final-project work
+
+- Replace the starter icon and splash image with Selli branding.
+- Verify accessibility with VoiceOver and TalkBack.
+- Test layouts across multiple iOS and Android screen sizes.
+- Replace mock marketplace experiences with real data incrementally.
+- Configure the public environment variables for standalone EAS environments.
+- Produce and test the final standalone preview build.
+
+## References
+
+- [Expo development builds](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Expo Router](https://docs.expo.dev/router/installation/)
+- [EAS build profiles](https://docs.expo.dev/build/eas-json/)
+- [Expo environment variables](https://docs.expo.dev/guides/environment-variables/)
+- [Supabase React Native Auth](https://supabase.com/docs/guides/auth/quickstarts/react-native)
+- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
