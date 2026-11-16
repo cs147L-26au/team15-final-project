@@ -22,8 +22,6 @@ export default function ShopsLayout() {
         headerStyle: { backgroundColor: "#faf9fc" },
       }}
     >
-      <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="new" options={{ title: "Create shop" }} />
       <Stack.Screen name="[id]" options={{ title: "Shop details" }} />
     </Stack>
   );
