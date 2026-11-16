@@ -1,169 +1,207 @@
-import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-const THEMES = ['#E6DCCB', '#D5E3DA', '#DCDDEC', '#EED8D2', '#E3E3E3'];
+import { ErrorMessage } from "../components/ui";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../providers/AuthProvider";
 
 export default function CreateShopScreen() {
+  const { user } = useAuth();
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function saveShop() {
+    const trimmedName = name.trim();
+    const trimmedDescription = description.trim();
+    setError(null);
+
+    if (!user) {
+      setError("Your session expired. Sign in again and retry.");
+      return;
+    }
+    if (!trimmedName) {
+      setError("Shop name is required.");
+      return;
+    }
+    if (trimmedName.length > 80) {
+      setError("Shop name must be 80 characters or fewer.");
+      return;
+    }
+    if (trimmedDescription.length > 500) {
+      setError("Description must be 500 characters or fewer.");
+      return;
+    }
+
+    setIsSaving(true);
+    const { data, error: insertError } = await supabase
+      .from("shops")
+      .insert({
+        description: trimmedDescription,
+        name: trimmedName,
+        user_id: user.id,
+      })
+      .select()
+      .single();
+    setIsSaving(false);
+
+    if (insertError) {
+      setError(insertError.message);
+      return;
+    }
+
+    router.replace({ pathname: "/shops/[id]", params: { id: data.id } });
+  }
+
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.navBar}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text style={styles.navCancel}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.navTitle}>New shop</Text>
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text style={styles.navSave}>Save</Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity style={styles.coverPhotoBtn}>
-          <Text style={styles.coverPhotoText}>+ Add cover photo</Text>
-        </TouchableOpacity>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>Shop name</Text>
-          <TextInput
-            placeholder="e.g. Moving-out sale"
-            placeholderTextColor="#A8A8A8"
-            style={styles.input}
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            placeholder="What you are selling and why"
-            placeholderTextColor="#A8A8A8"
-            style={styles.textarea}
-            multiline
-            numberOfLines={3}
-          />
-        </View>
-
-        <View style={styles.field}>
-          <Text style={styles.label}>Theme</Text>
-          <View style={styles.themeRow}>
-            {THEMES.map((color, i) => (
-              <TouchableOpacity
-                key={color}
-                style={[
-                  styles.themeBtn,
-                  { backgroundColor: color },
-                  i === 0 && styles.themeBtnSelected,
-                ]}
-              />
-            ))}
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.flex}
+      >
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.navBar}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+              <Text style={styles.navCancel}>Cancel</Text>
+            </TouchableOpacity>
+            <Text style={styles.navTitle}>New shop</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={isSaving}
+              onPress={() => void saveShop()}
+              style={styles.saveButton}
+            >
+              {isSaving ? (
+                <ActivityIndicator color="#111111" size="small" />
+              ) : (
+                <Text style={styles.navSave}>Save</Text>
+              )}
+            </TouchableOpacity>
           </View>
-        </View>
 
-        <TouchableOpacity style={styles.pickupRow} onPress={() => router.push('/pickup-location')}>
-          <Ionicons name="location-outline" size={20} color="#111111" />
-          <View style={styles.pickupInfo}>
-            <Text style={styles.pickupTitle}>Pickup location</Text>
-            <Text style={styles.pickupSub}>Choose a public place</Text>
+          <View style={styles.coverPhotoPlaceholder}>
+            <Text style={styles.coverPhotoText}>Shop cover photos are coming later</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color="#5C5C5C" />
-        </TouchableOpacity>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Payment handles (optional)</Text>
-          <View style={styles.paymentRow}>
-            <View style={styles.paymentField}>
-              <Text style={styles.paymentLabel}>Venmo</Text>
-              <TextInput placeholder="@" style={styles.paymentInput} placeholderTextColor="#A8A8A8" />
-            </View>
-            <View style={styles.paymentField}>
-              <Text style={styles.paymentLabel}>Zelle</Text>
-              <TextInput style={styles.paymentInput} placeholderTextColor="#A8A8A8" />
-            </View>
-            <View style={styles.paymentField}>
-              <Text style={styles.paymentLabel}>Cash App</Text>
-              <TextInput placeholder="$" style={styles.paymentInput} placeholderTextColor="#A8A8A8" />
-            </View>
+          {error ? <ErrorMessage message={error} /> : null}
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Shop name</Text>
+            <TextInput
+              accessibilityLabel="Shop name"
+              autoCapitalize="words"
+              maxLength={80}
+              onChangeText={setName}
+              placeholder="e.g. Moving-out sale"
+              placeholderTextColor="#A8A8A8"
+              style={styles.input}
+              value={name}
+            />
           </View>
-        </View>
-      </ScrollView>
+
+          <View style={styles.field}>
+            <View style={styles.descriptionLabelRow}>
+              <Text style={styles.label}>Description</Text>
+              <Text style={styles.counter}>{description.length}/500</Text>
+            </View>
+            <TextInput
+              accessibilityLabel="Shop description"
+              maxLength={500}
+              multiline
+              numberOfLines={4}
+              onChangeText={setDescription}
+              placeholder="What you are selling and why"
+              placeholderTextColor="#A8A8A8"
+              style={styles.textarea}
+              value={description}
+            />
+          </View>
+
+          <View style={styles.sprintNote}>
+            <Text style={styles.sprintNoteTitle}>Sprint 1 shop setup</Text>
+            <Text style={styles.sprintNoteText}>
+              Themes, pickup locations, and payment handles will be added in a later sprint.
+            </Text>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: "#FFFFFF" },
+  flex: { flex: 1 },
   scroll: { flex: 1 },
-  content: { padding: 20, gap: 14 },
-  navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
-  navCancel: { fontSize: 15, color: '#111111' },
-  navTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
-  navSave: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  coverPhotoBtn: {
-    height: 100,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#A8A8A8',
-    borderRadius: 12,
-    backgroundColor: '#F7F7F7',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverPhotoText: { fontSize: 14, color: '#3D3D3D' },
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '500', color: '#111111' },
-  input: {
+  content: { padding: 20, gap: 18 },
+  navBar: {
+    alignItems: "center",
+    flexDirection: "row",
     height: 44,
+    justifyContent: "space-between",
+  },
+  navCancel: { fontSize: 15, color: "#111111" },
+  navTitle: { fontSize: 17, fontWeight: "600", color: "#111111" },
+  navSave: { fontSize: 15, fontWeight: "600", color: "#111111" },
+  saveButton: { alignItems: "flex-end", justifyContent: "center", minHeight: 44, minWidth: 52 },
+  coverPhotoPlaceholder: {
+    alignItems: "center",
+    backgroundColor: "#F7F7F7",
+    borderColor: "#A8A8A8",
+    borderRadius: 12,
+    borderStyle: "dashed",
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    height: 100,
+    justifyContent: "center",
+  },
+  coverPhotoText: { fontSize: 14, color: "#5C5C5C" },
+  field: { gap: 6 },
+  descriptionLabelRow: { flexDirection: "row", justifyContent: "space-between" },
+  label: { fontSize: 13, fontWeight: "500", color: "#111111" },
+  counter: { fontSize: 12, color: "#767676" },
+  input: {
+    borderColor: "#CFCFCF",
     borderRadius: 10,
-    paddingHorizontal: 12,
+    borderWidth: 1,
+    color: "#111111",
     fontSize: 15,
-    color: '#111111',
+    height: 44,
+    paddingHorizontal: 12,
   },
   textarea: {
-    height: 72,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: "#CFCFCF",
     borderRadius: 10,
+    borderWidth: 1,
+    color: "#111111",
+    fontSize: 15,
+    minHeight: 96,
     paddingHorizontal: 12,
     paddingTop: 10,
-    fontSize: 15,
-    color: '#111111',
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
-  themeRow: { flexDirection: 'row', gap: 12 },
-  themeBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
-  },
-  themeBtnSelected: { borderWidth: 3, borderColor: '#111111' },
-  pickupRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 56,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
+  sprintNote: {
+    backgroundColor: "#F7F7F7",
     borderRadius: 10,
+    gap: 4,
+    padding: 14,
   },
-  pickupInfo: { flex: 1 },
-  pickupTitle: { fontSize: 15, fontWeight: '500', color: '#111111' },
-  pickupSub: { fontSize: 12, color: '#5C5C5C' },
-  paymentRow: { flexDirection: 'row', gap: 8 },
-  paymentField: { flex: 1, gap: 4 },
-  paymentLabel: { fontSize: 12, color: '#3D3D3D' },
-  paymentInput: {
-    height: 40,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    fontSize: 14,
-    color: '#111111',
-    minWidth: 0,
-  },
+  sprintNoteTitle: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  sprintNoteText: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
 });

@@ -2,6 +2,17 @@
 
 A minimal Expo SDK 58 + TypeScript app with Expo Router.
 
+## Sprint 1: Supabase setup
+
+Copy `.env.example` to `.env` and add the project URL and publishable key from
+the Supabase Dashboard's **Connect** dialog. Never put a secret or service-role
+key in the Expo app.
+
+The shop schema and owner-only Row Level Security policies live in
+`supabase/migrations/`. Apply the migration to a local Supabase instance for
+development, or review and apply it to the hosted project through your team's
+normal migration workflow. The migration is not applied automatically.
+
 ## Start with Expo Go
 
 Use **Node.js 22.23.3** and npm. In this directory, run:

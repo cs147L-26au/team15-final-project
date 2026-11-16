@@ -1,7 +1,20 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { FullScreenLoader } from '../../components/ui';
+import { useAuth } from '../../providers/AuthProvider';
+
 export default function TabsLayout() {
+  const { isLoading, session } = useAuth();
+
+  if (isLoading) {
+    return <FullScreenLoader label="Loading Selli…" />;
+  }
+
+  if (!session) {
+    return <Redirect href="/sign-in" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
