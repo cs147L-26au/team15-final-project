@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,15 +25,19 @@ export default function MeScreen() {
   const { user } = useAuth();
   const [shops, setShops] = useState<Shop[]>([]);
   const [isLoadingShops, setIsLoadingShops] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const generalListings = ITEMS.filter((item) => !item.shopId);
   const displayName = user?.email?.split("@")[0] ?? "Selli seller";
 
-  const loadShops = useCallback(async () => {
-    if (!user) return;
+  const loadShops = useCallback(async (refresh = false) => {
+    if (!user) {
+      setIsLoadingShops(false);
+      return;
+    }
 
-    setIsLoadingShops(true);
+    refresh ? setIsRefreshing(true) : setIsLoadingShops(true);
     setError(null);
     const { data, error: queryError } = await supabase
       .from("shops")
@@ -46,6 +51,7 @@ export default function MeScreen() {
       setShops(data);
     }
     setIsLoadingShops(false);
+    setIsRefreshing(false);
   }, [user]);
 
   useFocusEffect(
@@ -70,6 +76,13 @@ export default function MeScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            onRefresh={() => void loadShops(true)}
+            refreshing={isRefreshing}
+            tintColor="#111111"
+          />
+        }
         showsVerticalScrollIndicator={false}
       >
         <SelliHeader />
@@ -135,7 +148,15 @@ export default function MeScreen() {
         )}
 
         <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>My shops ({shops.length})</Text>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionTitle}>My shops ({shops.length})</Text>
+            {!isLoadingShops && !error ? (
+              <View accessibilityLabel="Live Supabase data" style={styles.liveBadge}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveBadgeText}>Supabase live</Text>
+              </View>
+            ) : null}
+          </View>
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.newShopBtn}
@@ -257,7 +278,19 @@ const styles = StyleSheet.create({
   },
   listItemBtnText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  sectionTitleRow: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 8 },
   sectionTitle: { fontSize: 17, fontWeight: "600", color: "#111111" },
+  liveBadge: {
+    alignItems: "center",
+    backgroundColor: "#ECFDF3",
+    borderRadius: 10,
+    flexDirection: "row",
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  liveDot: { backgroundColor: "#17B26A", borderRadius: 3, height: 6, width: 6 },
+  liveBadgeText: { color: "#067647", fontSize: 10, fontWeight: "600" },
   sectionAction: { fontSize: 13, color: "#111111" },
   newShopBtn: {
     alignItems: "center",
