@@ -64,6 +64,23 @@ npx supabase start
 npx supabase test db
 ```
 
+## Supabase authentication redirect
+
+Email confirmations return to the installed Selli app through this callback:
+
+```text
+cs147l-26au-team15://auth/callback
+```
+
+In the hosted Supabase Dashboard, open **Authentication → URL Configuration**
+and add that exact value under **Additional Redirect URLs**. The app passes this
+URL during sign-up, consumes the confirmation tokens, and persists the resulting
+session. The same value is recorded in `supabase/config.toml` for local Supabase.
+
+Custom-scheme confirmation links require the course development build or a
+standalone build with Selli installed. Expo Go is still useful for other UI work,
+but it is not the target for this email-confirmation flow.
+
 ## Run the app
 
 Expo Go remains useful for quick testing:
