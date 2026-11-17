@@ -7,10 +7,13 @@ import ShopCard from '../../components/ShopCard';
 import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
+import { useAuth } from '../../providers/AuthProvider';
 
 const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
 export default function BrowseScreen() {
+  const { isGuest } = useAuth();
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -18,51 +21,64 @@ export default function BrowseScreen() {
         <GuestPreviewBanner />
         <Text style={styles.title}>Browse</Text>
 
-        <View style={styles.searchBar}>
-          <Ionicons name="search-outline" size={18} color="#5C5C5C" />
-          <TextInput
-            placeholder="Search items"
-            placeholderTextColor="#5C5C5C"
-            style={styles.searchInput}
-          />
-        </View>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-          <TouchableOpacity style={[styles.chip, { marginRight: 4 }]}>
-            <Text style={styles.chipText}>Sort: Price</Text>
-          </TouchableOpacity>
-          {BROWSE_TAGS.map((f) => (
-            <TouchableOpacity
-              key={f}
-              style={[styles.chip, f === 'All' && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Shops near campus</Text>
-          <TouchableOpacity onPress={() => router.push('/(tabs)/map')}>
-            <Text style={styles.seeMap}>See map</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.shopsRow}>
-          {SHOPS.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} />
-          ))}
-        </View>
-
-        <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
-
-        <View style={styles.grid}>
-          {ITEMS.map((item) => (
-            <View key={item.id} style={styles.gridItem}>
-              <ItemCard item={item} />
+        {isGuest ? (
+          <>
+            <View style={styles.searchBar}>
+              <Ionicons name="search-outline" size={18} color="#5C5C5C" />
+              <TextInput
+                placeholder="Search items"
+                placeholderTextColor="#5C5C5C"
+                style={styles.searchInput}
+              />
             </View>
-          ))}
-        </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              <TouchableOpacity style={[styles.chip, { marginRight: 4 }]}>
+                <Text style={styles.chipText}>Sort: Price</Text>
+              </TouchableOpacity>
+              {BROWSE_TAGS.map((f) => (
+                <TouchableOpacity
+                  key={f}
+                  style={[styles.chip, f === 'All' && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Shops near campus</Text>
+              <TouchableOpacity onPress={() => router.push('/(tabs)/map')}>
+                <Text style={styles.seeMap}>See map</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.shopsRow}>
+              {SHOPS.map((shop) => (
+                <ShopCard key={shop.id} shop={shop} />
+              ))}
+            </View>
+
+            <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
+
+            <View style={styles.grid}>
+              {ITEMS.map((item) => (
+                <View key={item.id} style={styles.gridItem}>
+                  <ItemCard item={item} />
+                </View>
+              ))}
+            </View>
+          </>
+        ) : (
+          <View style={styles.emptyState}>
+            <Ionicons name="storefront-outline" size={32} color="#767676" />
+            <Text style={styles.emptyTitle}>No marketplace listings yet</Text>
+            <Text style={styles.emptyDescription}>
+              Real shops and listings will appear here after marketplace data is connected. Sample
+              wireframes are only shown in Guest Preview.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -105,4 +121,14 @@ const styles = StyleSheet.create({
   shopsRow: { flexDirection: 'row', gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridItem: { width: '47%' },
+  emptyState: {
+    alignItems: 'center',
+    backgroundColor: '#F7F7F7',
+    borderRadius: 12,
+    gap: 8,
+    marginTop: 8,
+    padding: 24,
+  },
+  emptyTitle: { color: '#111111', fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyDescription: { color: '#5C5C5C', fontSize: 13, lineHeight: 20, textAlign: 'center' },
 });
