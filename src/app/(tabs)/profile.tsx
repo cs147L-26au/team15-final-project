@@ -20,12 +20,12 @@ import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import type { Shop } from "../../lib/database.types";
 import { supabase } from "../../lib/supabase";
-import { BOOKMARKED_ITEM_IDS, CART_ITEM_IDS, ITEMS } from "../../mock-data";
+import { ITEMS } from "../../mock-data";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
 
-type Counts = { cart: number; listings: number; saved: number };
-const EMPTY_COUNTS: Counts = { cart: 0, listings: 0, saved: 0 };
+type Counts = { listings: number; saved: number };
+const EMPTY_COUNTS: Counts = { listings: 0, saved: 0 };
 
 function memberSince(createdAt?: string) {
   if (!createdAt) return null;
@@ -52,10 +52,10 @@ function AccountMeScreen() {
       refresh ? setIsRefreshing(true) : setIsLoading(true);
       setError(null);
 
-      const countFor = (table: "listings" | "saved_items" | "cart_items") =>
+      const countFor = (table: "listings" | "saved_items") =>
         supabase.from(table).select("*", { count: "exact", head: true }).eq("user_id", user.id);
 
-      const [shopsResult, listingsResult, savedResult, cartResult] = await Promise.all([
+      const [shopsResult, listingsResult, savedResult] = await Promise.all([
         supabase
           .from("shops")
           .select("*")
@@ -63,18 +63,16 @@ function AccountMeScreen() {
           .order("created_at", { ascending: false }),
         countFor("listings"),
         countFor("saved_items"),
-        countFor("cart_items"),
         refresh ? refreshProfile() : Promise.resolve(),
       ]);
 
       const firstError =
-        shopsResult.error ?? listingsResult.error ?? savedResult.error ?? cartResult.error;
+        shopsResult.error ?? listingsResult.error ?? savedResult.error;
       if (firstError) {
         setError(firstError.message);
       } else {
         setShops(shopsResult.data ?? []);
         setCounts({
-          cart: cartResult.count ?? 0,
           listings: listingsResult.count ?? 0,
           saved: savedResult.count ?? 0,
         });
@@ -198,10 +196,9 @@ function AccountMeScreen() {
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
           <SettingsRow
-            icon="bag-outline"
-            label="My Items"
-            onPress={() => router.push("/(tabs)/my-items")}
-            value={isLoading ? undefined : String(counts.cart + counts.saved)}
+            icon="bookmark-outline"
+            label="Saved items"
+            onPress={() => router.push("/saved-items")}
           />
           <SettingsRow
             icon="settings-outline"
@@ -312,12 +309,6 @@ function GuestMeScreen() {
 
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
-          <SettingsRow
-            icon="bag-outline"
-            label="My Items"
-            onPress={() => router.push("/(tabs)/my-items")}
-            value={String(CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length)}
-          />
           <TouchableOpacity
             accessibilityRole="button"
             disabled={isLeaving}
