@@ -201,6 +201,11 @@ function AccountMeScreen() {
             onPress={() => router.push("/saved-items")}
           />
           <SettingsRow
+            icon="heart-outline"
+            label="Welcome tour & community norms"
+            onPress={() => router.push({ pathname: "/onboarding", params: { review: "1" } })}
+          />
+          <SettingsRow
             icon="settings-outline"
             label="Settings"
             onPress={() => router.push("/settings")}

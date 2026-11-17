@@ -165,22 +165,6 @@ export default function SettingsScreen() {
           </View>
           {passwordNotice ? <Text style={styles.notice}>{passwordNotice}</Text> : null}
 
-          <Text style={styles.sectionLabel}>COMMUNITY</Text>
-          <View style={styles.group}>
-            <TouchableOpacity
-              accessibilityHint="Opens the welcome tour and community norms"
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: "/onboarding", params: { review: "1" } })}
-              style={[styles.row, styles.rowNoBorder]}
-            >
-              <View style={styles.rowWithIcon}>
-                <Ionicons name="heart-outline" size={18} color="#3D3D3D" />
-                <Text style={styles.rowLabel}>Welcome tour & community norms</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color="#767676" />
-            </TouchableOpacity>
-          </View>
-
           <Text style={styles.sectionLabel}>PRIVACY</Text>
           <View style={styles.group}>
             <View style={[styles.rowStacked, styles.rowNoBorder]}>
@@ -240,7 +224,6 @@ const styles = StyleSheet.create({
   rowStacked: { borderBottomColor: "#E0E0E0", borderBottomWidth: 1, gap: 4, paddingVertical: 14 },
   rowNoBorder: { borderBottomWidth: 0 },
   rowLabel: { color: "#111111", fontSize: 15 },
-  rowWithIcon: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 10 },
   rowValue: { color: "#5C5C5C", flexShrink: 1, fontSize: 14 },
   rowHelp: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
   passwordForm: { borderTopColor: "#E0E0E0", borderTopWidth: 1, gap: 10, paddingVertical: 14 },
