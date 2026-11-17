@@ -56,6 +56,26 @@ npx supabase test db
 npx supabase db lint
 ```
 
+The hosted project currently has `public.shops`, but no corresponding migration
+history entry because the first shop migration was run manually. Before pushing
+new migrations, repair only that already-applied version:
+
+```sh
+npx supabase migration repair 20261116224945 --status applied --remote --yes
+npx supabase db push --dry-run --remote
+```
+
+Review the dry-run output and obtain team approval before running the mutating
+command:
+
+```sh
+npx supabase db push --remote --yes
+```
+
+Do not mark the three new migrations as applied until their SQL has actually
+run. Repairing migration history does not execute a migration; it only records
+the pre-existing shop schema so the CLI does not try to recreate it.
+
 After the migrations are approved and applied, regenerate client types instead
 of hand-editing them:
 
