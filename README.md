@@ -10,16 +10,17 @@ The following behavior uses the hosted Supabase project and is functional:
 
 - Email/password sign-up, sign-in, and sign-out.
 - Persistent mobile sessions using AsyncStorage.
-- Auth-protected tab and shop-detail navigation.
+- Persistent local guest previews without creating a Supabase user.
+- Auth-protected shop creation and real shop-detail navigation.
 - Creating a shop with a name and description.
 - Fetching the authenticated user's shops in the **Me** tab.
 - Opening a real shop detail screen.
 - Owner-only database access enforced by Row Level Security.
 
-The Browse, item, map, pickup, messaging, and listing-management experiences are
-currently wireframe prototypes backed by `src/mock-data.ts`. They communicate
+Guests can explore the Browse, item, map, shop, My Items, and listing-form
+wireframes. These experiences are backed by `src/mock-data.ts`; they communicate
 the intended product direction for feedback but are not presented as completed
-Sprint 1 features.
+or persisted Sprint 1 features.
 
 ## Local setup
 
@@ -86,19 +87,28 @@ npm run start:dev:tunnel
 
 ## Sprint 1 demo
 
-1. Sign in with a confirmed Supabase account.
-2. Show the authenticated email in the **Me** tab.
-3. Point out the green **Supabase live** badge next to **My shops**.
-4. Pull down to demonstrate a live refresh.
-5. Tap **+ New shop**, enter a name and description, and save.
-6. Show the real shop detail screen.
-7. Return to **Me** and show that the new shop was fetched from Supabase.
-8. Open Supabase Table Editor → `shops` and show the matching row and `user_id`.
-9. Close and reopen the app to demonstrate session persistence.
-10. Sign out and show that protected routes return to authentication.
+1. On the sign-in screen, tap **Continue as guest**.
+2. Tour Browse, Map, My Items, an item, a sample shop, and the listing form.
+3. Open **Me** and point out that guest preview data is clearly labeled and not
+   presented as saved Supabase data.
+4. Tap **Sign in**, then authenticate with a confirmed Supabase account.
+5. Show the authenticated email in the **Me** tab.
+6. Point out the green **Supabase live** badge next to **My shops**.
+7. Pull down to demonstrate a live refresh.
+8. Tap **+ New shop**, enter a name and description, and save.
+9. Show the real shop detail screen.
+10. Return to **Me** and show that the new shop was fetched from Supabase.
+11. Open Supabase Table Editor → `shops` and show the matching row and `user_id`.
+12. Close and reopen the app to demonstrate session persistence.
+13. Sign out and show that protected write routes return to authentication.
 
 For an RLS demonstration, sign in with a second account and show that the first
 account's shops are not visible.
+
+Before the graded demo, run this sequence on the actual course development build
+on both iOS and Android if the team has access to both. Also verify an invalid
+password, an empty shop name, airplane-mode loading errors, guest-mode restart,
+and returning from guest preview to sign-in.
 
 ## Project structure
 
