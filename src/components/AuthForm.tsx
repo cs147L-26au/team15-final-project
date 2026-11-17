@@ -152,6 +152,9 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Button onPress={() => void browseAsGuest()} variant="secondary">
               Continue as guest
             </Button>
+            <Text style={styles.guestNote}>
+              Guest mode previews wireframes with hardcoded sample data. Changes are not saved.
+            </Text>
           </View>
 
           <Text style={styles.switchText}>
@@ -188,6 +191,13 @@ const styles = StyleSheet.create({
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   divider: { backgroundColor: "#E0E0E0", flex: 1, height: 1 },
   dividerText: { color: "#767676", fontSize: 13 },
+  guestNote: {
+    color: "#767676",
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: -6,
+    textAlign: "center",
+  },
   noticeBox: {
     backgroundColor: "#F2F8F3",
     borderColor: "#B8D8BE",
