@@ -22,6 +22,10 @@ wireframes. These experiences are backed by `src/mock-data.ts`; they communicate
 the intended product direction for feedback but are not presented as completed
 or persisted Sprint 1 features.
 
+Authenticated accounts do not display this sample data. Browse, My Items, and
+Map show empty states until their corresponding live tables and relationships
+are implemented; the **Me** tab displays only shops fetched from Supabase.
+
 ## Local setup
 
 Use Node.js **22.23.3** and npm:
