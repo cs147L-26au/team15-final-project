@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { File } from "expo-file-system";
 
 import type { Tables } from "./database.types";
 import { supabase } from "./supabase";
@@ -87,7 +88,10 @@ export async function uploadAvatar(
     throw new Error("Choose a JPEG, PNG, WebP, or HEIC photo.");
   }
 
-  const body = await (await fetch(fileUri)).arrayBuffer();
+  const file = new File(fileUri);
+  if (!file.exists || file.size === 0) throw new Error("That photo is no longer available. Please choose it again.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("Choose a profile photo smaller than 10 MB.");
+  const body = await file.arrayBuffer();
   const path = `${userId}/avatars/${Date.now()}.${extension}`;
   const { error } = await supabase.storage
     .from(MEDIA_BUCKET)

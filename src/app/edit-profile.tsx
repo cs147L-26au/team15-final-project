@@ -43,18 +43,18 @@ export default function EditProfileScreen() {
   }
 
   async function pickPhoto() {
+    if (isSaving || isUpdatingPhoto) return;
     setError(null);
-    const result = await ImagePicker.launchImageLibraryAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      mediaTypes: ["images"],
-      quality: 0.7,
-    });
-    if (result.canceled || !result.assets[0]) return;
-
-    const asset = result.assets[0];
     setIsUpdatingPhoto(true);
     try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        mediaTypes: ["images"],
+        quality: 0.7,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
       await setAvatarFromFile(asset.uri, asset.mimeType ?? "image/jpeg");
     } catch (uploadError) {
       setError(messageFrom(uploadError, "Unable to upload that photo."));

@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "../../components/Avatar";
 import GuestPreviewBanner from "../../components/GuestPreviewBanner";
 import SelliHeader from "../../components/SelliHeader";
+import ShopCover from "../../components/ShopCover";
 import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import type { Shop } from "../../lib/database.types";
@@ -170,7 +171,9 @@ function AccountMeScreen() {
               onPress={() => router.push({ pathname: "/shops/[id]", params: { id: shop.id } })}
               style={styles.shopCard}
             >
-              <View style={styles.shopCover} />
+              {shop.cover_image_path
+                ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.shopCover} />
+                : <View style={styles.shopCover} />}
               <View style={styles.shopCardBody}>
                 <View style={styles.shopCardInfo}>
                   <Text style={styles.shopName}>{shop.name}</Text>

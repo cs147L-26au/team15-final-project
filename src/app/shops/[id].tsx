@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Button, ErrorMessage, FullScreenLoader } from "../../components/ui";
-import type { Shop } from "../../lib/database.types";
+import ShopCover from "../../components/ShopCover";
+import type { Shop, Tables } from "../../lib/database.types";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../providers/AuthProvider";
 
@@ -12,6 +13,7 @@ export default function ShopDetailScreen() {
   const shopId = Array.isArray(params.id) ? params.id[0] : params.id;
   const { user } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
+  const [pickup, setPickup] = useState<Tables<"pickup_locations"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -24,6 +26,7 @@ export default function ShopDetailScreen() {
 
     setIsLoading(true);
     setError(null);
+    setPickup(null);
     const { data, error: queryError } = await supabase
       .from("shops")
       .select("*")
@@ -39,6 +42,12 @@ export default function ShopDetailScreen() {
       setShop(null);
     } else {
       setShop(data);
+      if (data.pickup_location_id) {
+        const { data: location, error: locationError } = await supabase
+          .from("pickup_locations").select("*").eq("id", data.pickup_location_id).maybeSingle();
+        if (locationError) setError("The shop loaded, but its pickup location could not be loaded. Try again.");
+        else setPickup(location);
+      }
     }
     setIsLoading(false);
   }, [shopId, user]);
@@ -63,8 +72,9 @@ export default function ShopDetailScreen() {
   }
 
   return (
-    <View style={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <ErrorMessage message={error} /> : null}
+      {shop.cover_image_path ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.cover} /> : null}
       <View style={styles.card}>
         <Text style={styles.label}>SHOP NAME</Text>
         <Text style={styles.name}>{shop.name}</Text>
@@ -73,16 +83,32 @@ export default function ShopDetailScreen() {
         <Text style={styles.description}>
           {shop.description || "No description provided."}
         </Text>
+        {pickup ? <>
+          <View style={styles.divider} />
+          <Text style={styles.label}>PICKUP LOCATION</Text>
+          <Text style={styles.description}>{pickup.label}</Text>
+          <Text style={styles.description}>{pickup.address}</Text>
+          {pickup.instructions ? <Text style={styles.description}>{pickup.instructions}</Text> : null}
+          <Text style={styles.createdAt}>Location search © MapTiler © OpenStreetMap contributors</Text>
+          <Button variant="secondary" onPress={() => {
+            const destination = pickup.latitude !== null && pickup.longitude !== null
+              ? `${pickup.latitude},${pickup.longitude}` : pickup.address;
+            void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`)
+              .catch(() => setError("Could not open Maps. Please try again."));
+          }}>Open in Maps</Button>
+        </> : null}
       </View>
       <Text style={styles.createdAt}>
         Created {new Date(shop.created_at).toLocaleDateString()}
       </Text>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { backgroundColor: "#faf9fc", flex: 1, gap: 12, padding: 20 },
+  screen: { backgroundColor: "#faf9fc", flex: 1 },
+  content: { gap: 12, padding: 20 },
+  cover: { height: 200, borderRadius: 14 },
   centerState: {
     backgroundColor: "#faf9fc",
     flex: 1,

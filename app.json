@@ -35,7 +35,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Selli uses your photo library so you can choose a profile photo."
+          "photosPermission": "Allow Selli to use photos you choose for your profile and shop covers.",
+          "cameraPermission": "Allow Selli to take a photo for your shop cover.",
+          "microphonePermission": false
         }
       ]
     ],

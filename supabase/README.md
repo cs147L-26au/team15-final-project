@@ -38,8 +38,10 @@ transactions, and advanced themes.
 
 ## Review and apply
 
-These files have **not** been applied to the hosted project. Review them before
-approval:
+These files define the marketplace schema. Live app checks now confirm that the
+hosted project has its tables and media bucket. Inspect the migration history
+before applying them; existing objects do not prove that every migration was
+recorded, and replaying CREATE TABLE statements can fail:
 
 ```text
 supabase/migrations/20261117051136_create_marketplace_data.sql
@@ -84,6 +86,25 @@ npx supabase gen types typescript --local > /tmp/database.types.ts
 ```
 
 Review the generated file before replacing `src/lib/database.types.ts`.
+
+## Shop/listing media policy repair
+
+`20261117090000_fix_marketplace_media_paths.sql` fixes a correlated-column
+reference in the original Storage SELECT/INSERT policies. Inside the shop and
+listing subqueries, bare `name` resolves to the resource's display name instead
+of the outer Storage object path. The repair explicitly uses `objects.name`.
+It preserves the bucket, owner checks, draft visibility, and publication checks.
+
+This repair was applied through the hosted SQL Editor during integration. Before
+the next CLI migration push, the build/database lead should check and reconcile
+its migration-history entry with the existing migration history. Do not re-run
+the earlier table-creation SQL to apply this repair.
+
+The original failure was reproduced against PostgreSQL with the committed
+migrations; the repair was checked for owned uploads, foreign/missing-resource
+denial, private draft isolation, published media visibility, and owner-only
+deletion. Supabase pgTAP regression coverage is in
+`supabase/tests/marketplace_media_rls_test.sql` (`npx supabase test db`).
 
 ## Dashboard-only security setting
 

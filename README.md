@@ -15,6 +15,12 @@ The following behavior uses the hosted Supabase project and is functional:
 - Creating a shop with a name and description.
 - Fetching the authenticated user's shops in the **Me** tab.
 - Opening a real shop detail screen.
+- Capturing/selecting a cover photo, previewing or removing it, and saving it in
+  private Supabase Storage. Saved covers appear in My shops and shop details.
+- Loading and editing the account profile, choosing a profile photo, and opening
+  account settings.
+- Searching real pickup locations with MapTiler, selecting a place and pickup
+  instructions, and saving them with a shop in Supabase.
 - Owner-only database access enforced by Row Level Security.
 
 Guests can explore the Browse, item, map, shop, My Items, and listing-form
@@ -36,11 +42,13 @@ npm ci
 cp .env.example .env
 ```
 
-Fill in `.env` with the values from the Supabase Dashboard's **Connect** dialog:
+Fill in the Supabase values from the Dashboard's **Connect** dialog and the
+MapTiler search key described below:
 
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+EXPO_PUBLIC_MAPTILER_API_KEY=your-maptiler-api-key
 ```
 
 Only use a publishable key in the mobile app. Never expose a secret or
@@ -60,11 +68,11 @@ The Team 15 hosted database already has this schema. Do not run the migration a
 second time against that project. For a new Supabase project, review and apply
 the migration through the team's normal migration workflow.
 
-The broader marketplace schema and media policies are prepared in later
-migrations but have **not** been applied to the hosted project. They add
-profiles, listings, courses, tags, pickup locations, saved/cart relationships,
-listing images, and Storage RLS. Review [supabase/README.md](supabase/README.md)
-before approving them.
+Later migrations define profiles, listings, courses, tags, pickup locations,
+saved/cart relationships, listing images, and Storage RLS. These tables are now
+available in the hosted project. Check the actual migration history before
+applying SQL; do not replay existing table-creation migrations. See
+[supabase/README.md](supabase/README.md) for the targeted Storage-policy repair.
 
 Local pgTAP coverage is in `supabase/tests/shops_rls_test.sql`. With Docker
 running:
@@ -93,11 +101,75 @@ but it is not the target for this email-confirmation flow.
 
 ## Run the app
 
+### MapTiler pickup-location search
+
+Use a MapTiler Cloud Free account for the class prototype. Create a search API
+key with **Allowed user-agent header** set to `Selli/1.0` and leave **Allowed HTTP
+Origins** empty for native requests. Put it in `.env` as
+`EXPO_PUBLIC_MAPTILER_API_KEY` and restart Expo. The key is included in the mobile
+app, so it is not a server secret. Configure the same variable in the EAS
+development/preview environments when creating standalone builds.
+
+Sign in, open **Me → + New shop → Pickup location**, enter a place name such as
+**Green Library Stanford**, and tap **Search**. The app explicitly fetches
+MapTiler's Geocoding API with the required User-Agent, displays the returned
+places, and biases results toward Stanford without requesting device location.
+Search only runs on submit. Select a result, optionally add instructions, and
+tap **Use this location**. Saving the shop persists its location; the shop detail
+shows the saved pickup information and an **Open in Maps** link. Canceling the
+picker preserves the previous selection and shop form. New shops and locations
+remain private drafts. A failed shop insert attempts to remove its new location.
+
+The picker handles missing keys, rejected credentials/restrictions, quota
+errors, offline requests, timeouts, and empty results. Guest preview continues
+to use sample data. The native in-app map is still a separate implementation;
+this integration adds live location search and persistence without new native
+dependencies, so it can be tested in Expo Go.
+
+Location search data is provided by MapTiler / OpenStreetMap contributors.
+References: [Geocoding API](https://docs.maptiler.com/cloud/api/geocoding/),
+[API key settings](https://docs.maptiler.com/guides/developer/credentials/api-key/),
+[Free plan and quotas](https://www.maptiler.com/cloud/pricing/).
+
+Run the location integration unit checks with `npm run test:locations`.
+
+### Start Expo
+
 Expo Go remains useful for quick testing:
 
 ```sh
 npm start
 ```
+
+### Shop cover photos and the profile update
+
+In **Me → + New shop**, use **Camera** or **Photo library** to choose one cover.
+The preview can be replaced or removed before saving. Camera denial offers the
+photo library, with a Settings shortcut when camera permission is permanently
+denied. Canceling the system picker keeps the previous photo. Photos are
+normalized to JPEG with a maximum dimension of 1600 pixels and rejected above
+6 MB. No microphone permission is requested.
+
+The bottom **Save shop** button stays available while scrolling; photo controls
+and form fields lock while saving. Cancel/back navigation confirms discarding
+unsaved changes. Saving uploads under
+`<user-id>/shops/<shop-id>/cover.jpg`, then stores that path on the shop. Image
+reads use expiring signed URLs for the private `marketplace-media` bucket.
+Failed uploads or metadata writes attempt to remove temporary files and rows.
+
+The incoming profile feature is integrated with cover rendering in My shops.
+**Edit profile** retains display-name and avatar editing, and **Settings** retains
+account actions. Both avatar and cover uploads read local images as ArrayBuffers.
+
+ImagePicker, ImageManipulator, and FileSystem are included in the compatible
+Expo Go runtime. Gil must rebuild existing development clients to include the
+new native dependencies and camera permission configuration. Test camera capture
+on a physical phone; the iOS simulator has no camera. Verify library selection,
+denied camera permission, cancellation, replacing/removing a photo, and saving
+then reopening a shop on both platforms.
+
+Run `npm test` for location and cover-save failure/cleanup checks, and
+`npm run typecheck` for the combined profile, camera, and location code.
 
 For the Sprint 1 requirement, install the course development build and run:
 
