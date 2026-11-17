@@ -31,7 +31,13 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Selli uses your photo library so you can choose a profile photo."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -7,79 +7,91 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import SelliHeader from "../../components/SelliHeader";
+import Avatar from "../../components/Avatar";
 import GuestPreviewBanner from "../../components/GuestPreviewBanner";
+import SelliHeader from "../../components/SelliHeader";
 import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import type { Shop } from "../../lib/database.types";
 import { supabase } from "../../lib/supabase";
 import { BOOKMARKED_ITEM_IDS, CART_ITEM_IDS, ITEMS } from "../../mock-data";
 import { useAuth } from "../../providers/AuthProvider";
+import { useProfile } from "../../providers/ProfileProvider";
+
+type Counts = { cart: number; listings: number; saved: number };
+const EMPTY_COUNTS: Counts = { cart: 0, listings: 0, saved: 0 };
+
+function memberSince(createdAt?: string) {
+  if (!createdAt) return null;
+  return new Date(createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+}
 
 export default function MeScreen() {
-  const { exitGuest, isGuest, user } = useAuth();
+  const { isGuest } = useAuth();
+  return isGuest ? <GuestMeScreen /> : <AccountMeScreen />;
+}
+
+function AccountMeScreen() {
+  const { user } = useAuth();
+  const { avatarUrl, error: profileError, profile, refreshProfile } = useProfile();
   const [shops, setShops] = useState<Shop[]>([]);
-  const [isLoadingShops, setIsLoadingShops] = useState(true);
+  const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS);
+  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const generalListings = isGuest ? ITEMS.filter((item) => !item.shopId) : [];
-  const displayName = user?.email?.split("@")[0] ?? "Selli seller";
 
-  const loadShops = useCallback(async (refresh = false) => {
-    if (isGuest || !user) {
-      setShops([]);
-      setIsLoadingShops(false);
+  const loadAccountData = useCallback(
+    async (refresh = false) => {
+      if (!user) return;
+      refresh ? setIsRefreshing(true) : setIsLoading(true);
+      setError(null);
+
+      const countFor = (table: "listings" | "saved_items" | "cart_items") =>
+        supabase.from(table).select("*", { count: "exact", head: true }).eq("user_id", user.id);
+
+      const [shopsResult, listingsResult, savedResult, cartResult] = await Promise.all([
+        supabase
+          .from("shops")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+        countFor("listings"),
+        countFor("saved_items"),
+        countFor("cart_items"),
+        refresh ? refreshProfile() : Promise.resolve(),
+      ]);
+
+      const firstError =
+        shopsResult.error ?? listingsResult.error ?? savedResult.error ?? cartResult.error;
+      if (firstError) {
+        setError(firstError.message);
+      } else {
+        setShops(shopsResult.data ?? []);
+        setCounts({
+          cart: cartResult.count ?? 0,
+          listings: listingsResult.count ?? 0,
+          saved: savedResult.count ?? 0,
+        });
+      }
+      setIsLoading(false);
       setIsRefreshing(false);
-      return;
-    }
-
-    refresh ? setIsRefreshing(true) : setIsLoadingShops(true);
-    setError(null);
-    const { data, error: queryError } = await supabase
-      .from("shops")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (queryError) {
-      setError(queryError.message);
-    } else {
-      setShops(data);
-    }
-    setIsLoadingShops(false);
-    setIsRefreshing(false);
-  }, [isGuest, user]);
+    },
+    [user, refreshProfile],
+  );
 
   useFocusEffect(
     useCallback(() => {
-      void loadShops();
-    }, [loadShops]),
+      void loadAccountData();
+    }, [loadAccountData]),
   );
 
-  async function signOut() {
-    setIsSigningOut(true);
-    setError(null);
-    if (isGuest) {
-      await exitGuest();
-      setIsSigningOut(false);
-      router.replace("/sign-in");
-      return;
-    }
-
-    const { error: signOutError } = await supabase.auth.signOut();
-    setIsSigningOut(false);
-
-    if (signOutError) {
-      setError(signOutError.message);
-    }
-  }
+  const displayName = profile?.display_name ?? user?.email?.split("@")[0] ?? "";
+  const since = memberSince(profile?.created_at ?? user?.created_at);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -88,7 +100,7 @@ export default function MeScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            onRefresh={() => void loadShops(true)}
+            onRefresh={() => void loadAccountData(true)}
             refreshing={isRefreshing}
             tintColor="#111111"
           />
@@ -96,74 +108,36 @@ export default function MeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <SelliHeader />
-        <GuestPreviewBanner />
 
         <View style={styles.identitySection}>
-          <View style={styles.avatar} />
-          {isGuest ? (
-            <>
-              <Text style={styles.guestName}>Guest</Text>
-              <Text style={styles.guestDescription}>Preview mode</Text>
-            </>
-          ) : (
-            <>
-              <TouchableOpacity accessibilityRole="button">
-                <Text style={styles.changePhoto}>Change photo</Text>
-              </TouchableOpacity>
-              <View style={styles.nameField}>
-                <Text style={styles.fieldLabel}>Display name</Text>
-                <TextInput
-                  accessibilityLabel="Display name"
-                  defaultValue={displayName}
-                  style={styles.nameInput}
-                />
-              </View>
-              <Text style={styles.email}>{user?.email}</Text>
-            </>
-          )}
+          <Avatar name={displayName} size={96} uri={avatarUrl} />
+          <Text style={styles.displayName}>{displayName}</Text>
+          <Text style={styles.email}>{user?.email}</Text>
+          {since ? <Text style={styles.memberSince}>Member since {since}</Text> : null}
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => router.push("/edit-profile")}
+            style={styles.editProfileBtn}
+          >
+            <Text style={styles.editProfileText}>Edit profile</Text>
+          </TouchableOpacity>
         </View>
 
-        {isGuest ? (
-          <>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.listItemBtn}
-              onPress={() => router.push("/add-listing")}
-            >
-              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.listItemBtnText}>Preview listing form</Text>
-            </TouchableOpacity>
+        {profileError ? <ErrorMessage message={profileError} /> : null}
+        {error ? <ErrorMessage message={error} /> : null}
 
-            <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>Sample listings ({generalListings.length})</Text>
-            </View>
-
-            <View>
-              {generalListings.map((item) => (
-                <View key={item.id} style={styles.listingRow}>
-                  <View style={styles.listingThumb} />
-                  <View style={styles.listingInfo}>
-                    <Text style={styles.listingName}>{item.name}</Text>
-                    <Text style={styles.listingPrice}>${item.price}</Text>
-                    <View style={styles.tagsRow}>
-                      {item.tags.map((tag) => (
-                        <View key={tag} style={styles.tagChip}>
-                          <Text style={styles.tagText}>{tag}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  </View>
-                  <StatusPill status={item.status} />
-                </View>
-              ))}
-            </View>
-          </>
-        ) : null}
+        <View accessibilityRole="summary" style={styles.statsRow}>
+          <Stat label="Listings" loading={isLoading} value={counts.listings} />
+          <View style={styles.statDivider} />
+          <Stat label="Shops" loading={isLoading} value={shops.length} />
+          <View style={styles.statDivider} />
+          <Stat label="Saved" loading={isLoading} value={counts.saved} />
+        </View>
 
         <View style={styles.sectionRow}>
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitle}>My shops ({shops.length})</Text>
-            {!isGuest && !isLoadingShops && !error ? (
+            {!isLoading && !error ? (
               <View accessibilityLabel="Live Supabase data" style={styles.liveBadge}>
                 <View style={styles.liveDot} />
                 <Text style={styles.liveBadgeText}>Supabase live</Text>
@@ -173,86 +147,177 @@ export default function MeScreen() {
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.newShopBtn}
-            onPress={() =>
-              isGuest ? void signOut() : router.push("/create-shop")
-            }
+            onPress={() => router.push("/create-shop")}
           >
-            <Text style={styles.newShopText}>{isGuest ? "Sign in" : "+ New shop"}</Text>
+            <Text style={styles.newShopText}>+ New shop</Text>
           </TouchableOpacity>
         </View>
 
-        {error ? <ErrorMessage message={error} /> : null}
-
-        {isLoadingShops ? (
+        {isLoading ? (
           <View style={styles.shopLoadingState}>
             <ActivityIndicator color="#111111" />
             <Text style={styles.emptyText}>Loading your shops…</Text>
           </View>
         ) : shops.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>
-              {isGuest
-                ? "Sign in to create a shop and save it with Supabase."
-                : "No shops yet. Create one to start selling."}
-            </Text>
+            <Text style={styles.emptyText}>No shops yet. Create one to start selling.</Text>
           </View>
         ) : (
           shops.map((shop) => (
-            <View key={shop.id} style={styles.shopCard}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              key={shop.id}
+              onPress={() => router.push({ pathname: "/shops/[id]", params: { id: shop.id } })}
+              style={styles.shopCard}
+            >
               <View style={styles.shopCover} />
               <View style={styles.shopCardBody}>
-                <View style={styles.shopCardRow}>
-                  <View style={styles.shopCardInfo}>
-                    <Text style={styles.shopName}>{shop.name}</Text>
-                    <Text numberOfLines={2} style={styles.shopStats}>
-                      {shop.description || "No description provided"}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    onPress={() =>
-                      router.push({ pathname: "/shops/[id]", params: { id: shop.id } })
-                    }
-                  >
-                    <Text style={styles.viewLink}>View</Text>
-                  </TouchableOpacity>
+                <View style={styles.shopCardInfo}>
+                  <Text style={styles.shopName}>{shop.name}</Text>
+                  <Text numberOfLines={2} style={styles.shopStats}>
+                    {shop.description || "No description provided"}
+                  </Text>
                 </View>
-                <View style={styles.shopActionsRow}>
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={styles.shopActionSecondary}
-                    onPress={() =>
-                      router.push({ pathname: "/shops/[id]", params: { id: shop.id } })
-                    }
-                  >
-                    <Text style={styles.shopActionSecondaryText}>Shop details</Text>
-                  </TouchableOpacity>
-                </View>
+                <Ionicons name="chevron-forward" size={16} color="#767676" />
               </View>
-            </View>
+            </TouchableOpacity>
           ))
         )}
 
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.settingsRow}
+          <SettingsRow
+            icon="bag-outline"
+            label="My Items"
             onPress={() => router.push("/(tabs)/my-items")}
-          >
-            <Text style={styles.settingsLabel}>My Items</Text>
-            <Text style={styles.settingsValue}>
-              {isGuest ? CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length : 0}
-            </Text>
-          </TouchableOpacity>
+            value={isLoading ? undefined : String(counts.cart + counts.saved)}
+          />
+          <SettingsRow
+            icon="settings-outline"
+            label="Settings"
+            onPress={() => router.push("/settings")}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Stat({ label, loading, value }: { label: string; loading: boolean; value: number }) {
+  return (
+    <View accessibilityLabel={`${value} ${label}`} style={styles.stat}>
+      <Text style={styles.statValue}>{loading ? "–" : value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function SettingsRow({
+  icon,
+  label,
+  onPress,
+  value,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  onPress: () => void;
+  value?: string;
+}) {
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} style={styles.settingsRow}>
+      <View style={styles.settingsRowLeft}>
+        <Ionicons name={icon} size={20} color="#3D3D3D" />
+        <Text style={styles.settingsLabel}>{label}</Text>
+      </View>
+      <View style={styles.settingsRowLeft}>
+        {value ? <Text style={styles.settingsValue}>{value}</Text> : null}
+        <Ionicons name="chevron-forward" size={16} color="#767676" />
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+function GuestMeScreen() {
+  const { exitGuest } = useAuth();
+  const [isLeaving, setIsLeaving] = useState(false);
+  const generalListings = ITEMS.filter((item) => !item.shopId);
+
+  async function leaveGuestMode() {
+    setIsLeaving(true);
+    await exitGuest();
+    setIsLeaving(false);
+    router.replace("/sign-in");
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <SelliHeader />
+        <GuestPreviewBanner />
+
+        <View style={styles.identitySection}>
+          <Avatar name="Guest" size={96} />
+          <Text style={styles.displayName}>Guest</Text>
+          <Text style={styles.email}>Preview mode</Text>
+        </View>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.listItemBtn}
+          onPress={() => router.push("/add-listing")}
+        >
+          <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
+          <Text style={styles.listItemBtnText}>Preview listing form</Text>
+        </TouchableOpacity>
+
+        <Text style={styles.sectionTitle}>Sample listings ({generalListings.length})</Text>
+        <View>
+          {generalListings.map((item) => (
+            <View key={item.id} style={styles.listingRow}>
+              <View style={styles.listingThumb} />
+              <View style={styles.listingInfo}>
+                <Text style={styles.listingName}>{item.name}</Text>
+                <Text style={styles.listingPrice}>${item.price}</Text>
+                <View style={styles.tagsRow}>
+                  {item.tags.map((tag) => (
+                    <View key={tag} style={styles.tagChip}>
+                      <Text style={styles.tagText}>{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+              <StatusPill status={item.status} />
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyText}>Sign in to set up your profile and create shops.</Text>
+        </View>
+
+        <View style={styles.settingsList}>
+          <View style={styles.settingsDivider} />
+          <SettingsRow
+            icon="bag-outline"
+            label="My Items"
+            onPress={() => router.push("/(tabs)/my-items")}
+            value={String(CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length)}
+          />
           <TouchableOpacity
             accessibilityRole="button"
-            disabled={isSigningOut}
+            disabled={isLeaving}
+            onPress={() => void leaveGuestMode()}
             style={styles.settingsRow}
-            onPress={() => void signOut()}
           >
-            <Text style={styles.settingsLabel}>{isGuest ? "Exit guest preview" : "Sign out"}</Text>
-            {isSigningOut ? <ActivityIndicator color="#111111" size="small" /> : null}
+            <View style={styles.settingsRowLeft}>
+              <Ionicons name="log-in-outline" size={20} color="#3D3D3D" />
+              <Text style={styles.settingsLabel}>Exit guest preview</Text>
+            </View>
+            {isLeaving ? <ActivityIndicator color="#111111" size="small" /> : null}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -264,23 +329,32 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#FFFFFF" },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
-  identitySection: { alignItems: "center", gap: 8, paddingVertical: 4 },
-  avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#EDEDED" },
-  guestName: { color: "#111111", fontSize: 20, fontWeight: "600" },
-  guestDescription: { color: "#5C5C5C", fontSize: 13 },
-  changePhoto: { fontSize: 13, color: "#111111", textDecorationLine: "underline" },
-  nameField: { gap: 6, width: "100%" },
-  fieldLabel: { fontSize: 13, fontWeight: "500", color: "#111111" },
-  nameInput: {
-    borderColor: "#CFCFCF",
-    borderRadius: 10,
+  identitySection: { alignItems: "center", gap: 4, paddingVertical: 4 },
+  displayName: { color: "#111111", fontSize: 22, fontWeight: "700", marginTop: 8 },
+  email: { color: "#5C5C5C", fontSize: 13 },
+  memberSince: { color: "#767676", fontSize: 12 },
+  editProfileBtn: {
+    alignItems: "center",
+    borderColor: "#111111",
+    borderRadius: 18,
     borderWidth: 1,
-    color: "#111111",
-    fontSize: 15,
-    height: 44,
-    paddingHorizontal: 12,
+    height: 36,
+    justifyContent: "center",
+    marginTop: 10,
+    paddingHorizontal: 18,
   },
-  email: { fontSize: 13, color: "#5C5C5C", alignSelf: "flex-start" },
+  editProfileText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  statsRow: {
+    alignItems: "center",
+    backgroundColor: "#F7F7F7",
+    borderRadius: 12,
+    flexDirection: "row",
+    paddingVertical: 14,
+  },
+  stat: { alignItems: "center", flex: 1, gap: 2 },
+  statValue: { color: "#111111", fontSize: 20, fontWeight: "700" },
+  statLabel: { color: "#5C5C5C", fontSize: 12 },
+  statDivider: { backgroundColor: "#E0E0E0", height: 28, width: 1 },
   listItemBtn: {
     alignItems: "center",
     backgroundColor: "#111111",
@@ -305,7 +379,6 @@ const styles = StyleSheet.create({
   },
   liveDot: { backgroundColor: "#17B26A", borderRadius: 3, height: 6, width: 6 },
   liveBadgeText: { color: "#067647", fontSize: 10, fontWeight: "600" },
-  sectionAction: { fontSize: 13, color: "#111111" },
   newShopBtn: {
     alignItems: "center",
     borderColor: "#111111",
@@ -342,23 +415,10 @@ const styles = StyleSheet.create({
   shopLoadingState: { alignItems: "center", flexDirection: "row", gap: 8, paddingVertical: 12 },
   shopCard: { borderWidth: 1, borderColor: "#E0E0E0", borderRadius: 14, overflow: "hidden" },
   shopCover: { height: 72, backgroundColor: "#E6DCCB" },
-  shopCardBody: { padding: 12, gap: 10 },
-  shopCardRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  shopCardInfo: { flex: 1, paddingRight: 12 },
+  shopCardBody: { alignItems: "center", flexDirection: "row", gap: 12, padding: 12 },
+  shopCardInfo: { flex: 1 },
   shopName: { fontSize: 15, fontWeight: "600", color: "#111111" },
   shopStats: { fontSize: 12, color: "#5C5C5C", lineHeight: 17, marginTop: 2 },
-  viewLink: { fontSize: 13, color: "#111111", textDecorationLine: "underline" },
-  shopActionsRow: { flexDirection: "row", gap: 8 },
-  shopActionSecondary: {
-    alignItems: "center",
-    borderColor: "#CFCFCF",
-    borderRadius: 10,
-    borderWidth: 1,
-    flex: 1,
-    height: 38,
-    justifyContent: "center",
-  },
-  shopActionSecondaryText: { fontSize: 13, color: "#111111" },
   settingsList: { marginTop: 4 },
   settingsDivider: { height: 1, backgroundColor: "#E0E0E0" },
   settingsRow: {
@@ -369,6 +429,7 @@ const styles = StyleSheet.create({
     height: 52,
     justifyContent: "space-between",
   },
+  settingsRowLeft: { alignItems: "center", flexDirection: "row", gap: 10 },
   settingsLabel: { fontSize: 15, color: "#111111" },
   settingsValue: { fontSize: 13, color: "#5C5C5C" },
 });
