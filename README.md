@@ -60,6 +60,12 @@ The Team 15 hosted database already has this schema. Do not run the migration a
 second time against that project. For a new Supabase project, review and apply
 the migration through the team's normal migration workflow.
 
+The broader marketplace schema and media policies are prepared in later
+migrations but have **not** been applied to the hosted project. They add
+profiles, listings, courses, tags, pickup locations, saved/cart relationships,
+listing images, and Storage RLS. Review [supabase/README.md](supabase/README.md)
+before approving them.
+
 Local pgTAP coverage is in `supabase/tests/shops_rls_test.sql`. With Docker
 running:
 
