@@ -4,13 +4,13 @@ import { FullScreenLoader } from "../../components/ui";
 import { useAuth } from "../../providers/AuthProvider";
 
 export default function ShopsLayout() {
-  const { isLoading, session } = useAuth();
+  const { isGuest, isLoading, session } = useAuth();
 
   if (isLoading) {
     return <FullScreenLoader label="Loading your shops…" />;
   }
   if (!session) {
-    return <Redirect href="/sign-in" />;
+    return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
   }
 
   return (

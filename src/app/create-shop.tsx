@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Redirect, router } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -18,11 +18,15 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 
 export default function CreateShopScreen() {
-  const { user } = useAuth();
+  const { isGuest, user } = useAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  if (!user) {
+    return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
+  }
 
   async function saveShop() {
     const trimmedName = name.trim();
