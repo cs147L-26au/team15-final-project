@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AUTH_REDIRECT_URL } from "../lib/auth-deep-link";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
@@ -54,7 +55,11 @@ export function AuthForm({ mode }: AuthFormProps) {
 
     setIsSubmitting(true);
     const { data, error: authError } = isSignUp
-      ? await supabase.auth.signUp({ email: normalizedEmail, password })
+      ? await supabase.auth.signUp({
+          email: normalizedEmail,
+          password,
+          options: { emailRedirectTo: AUTH_REDIRECT_URL },
+        })
       : await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password,
@@ -71,7 +76,9 @@ export function AuthForm({ mode }: AuthFormProps) {
       return;
     }
 
-    setNotice("Account created. Check your email to confirm your address, then sign in.");
+    setNotice(
+      "Account created. Open the confirmation email on a phone with Selli installed. The link should reopen Selli and sign you in. If it does not, return here and try signing in after confirming.",
+    );
   }
 
   async function browseAsGuest() {
