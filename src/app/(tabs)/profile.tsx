@@ -29,7 +29,7 @@ export default function MeScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const generalListings = ITEMS.filter((item) => !item.shopId);
+  const generalListings = isGuest ? ITEMS.filter((item) => !item.shopId) : [];
   const displayName = user?.email?.split("@")[0] ?? "Selli seller";
 
   const loadShops = useCallback(async (refresh = false) => {
@@ -123,49 +123,42 @@ export default function MeScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.listItemBtn}
-          onPress={() => router.push("/add-listing")}
-        >
-          <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
-          <Text style={styles.listItemBtnText}>List an item</Text>
-        </TouchableOpacity>
+        {isGuest ? (
+          <>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.listItemBtn}
+              onPress={() => router.push("/add-listing")}
+            >
+              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
+              <Text style={styles.listItemBtnText}>Preview listing form</Text>
+            </TouchableOpacity>
 
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>General listings ({generalListings.length})</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.push("/add-listing")}>
-            <Text style={styles.sectionAction}>+ Add</Text>
-          </TouchableOpacity>
-        </View>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>Sample listings ({generalListings.length})</Text>
+            </View>
 
-        {generalListings.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>
-              No standalone listings yet. Tap “List an item” to post something without a shop.
-            </Text>
-          </View>
-        ) : (
-          <View>
-            {generalListings.map((item) => (
-              <View key={item.id} style={styles.listingRow}>
-                <View style={styles.listingThumb} />
-                <View style={styles.listingInfo}>
-                  <Text style={styles.listingName}>{item.name}</Text>
-                  <Text style={styles.listingPrice}>${item.price}</Text>
-                  <View style={styles.tagsRow}>
-                    {item.tags.map((tag) => (
-                      <View key={tag} style={styles.tagChip}>
-                        <Text style={styles.tagText}>{tag}</Text>
-                      </View>
-                    ))}
+            <View>
+              {generalListings.map((item) => (
+                <View key={item.id} style={styles.listingRow}>
+                  <View style={styles.listingThumb} />
+                  <View style={styles.listingInfo}>
+                    <Text style={styles.listingName}>{item.name}</Text>
+                    <Text style={styles.listingPrice}>${item.price}</Text>
+                    <View style={styles.tagsRow}>
+                      {item.tags.map((tag) => (
+                        <View key={tag} style={styles.tagChip}>
+                          <Text style={styles.tagText}>{tag}</Text>
+                        </View>
+                      ))}
+                    </View>
                   </View>
+                  <StatusPill status={item.status} />
                 </View>
-                <StatusPill status={item.status} />
-              </View>
-            ))}
-          </View>
-        )}
+              ))}
+            </View>
+          </>
+        ) : null}
 
         <View style={styles.sectionRow}>
           <View style={styles.sectionTitleRow}>
@@ -227,13 +220,6 @@ export default function MeScreen() {
                 <View style={styles.shopActionsRow}>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    style={styles.shopActionPrimary}
-                    onPress={() => router.push("/add-listing")}
-                  >
-                    <Text style={styles.shopActionPrimaryText}>Add listing</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    accessibilityRole="button"
                     style={styles.shopActionSecondary}
                     onPress={() =>
                       router.push({ pathname: "/shops/[id]", params: { id: shop.id } })
@@ -256,7 +242,7 @@ export default function MeScreen() {
           >
             <Text style={styles.settingsLabel}>My Items</Text>
             <Text style={styles.settingsValue}>
-              {CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length}
+              {isGuest ? CART_ITEM_IDS.length + BOOKMARKED_ITEM_IDS.length : 0}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -363,15 +349,6 @@ const styles = StyleSheet.create({
   shopStats: { fontSize: 12, color: "#5C5C5C", lineHeight: 17, marginTop: 2 },
   viewLink: { fontSize: 13, color: "#111111", textDecorationLine: "underline" },
   shopActionsRow: { flexDirection: "row", gap: 8 },
-  shopActionPrimary: {
-    alignItems: "center",
-    backgroundColor: "#111111",
-    borderRadius: 10,
-    flex: 1,
-    height: 38,
-    justifyContent: "center",
-  },
-  shopActionPrimaryText: { fontSize: 13, fontWeight: "600", color: "#FFFFFF" },
   shopActionSecondary: {
     alignItems: "center",
     borderColor: "#CFCFCF",

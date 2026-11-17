@@ -6,8 +6,10 @@ import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SHOPS } from '../../mock-dat
 import SelliHeader from '../../components/SelliHeader';
 import StatusPill from '../../components/StatusPill';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
+import { useAuth } from '../../providers/AuthProvider';
 
 export default function MyItemsScreen() {
+  const { isGuest } = useAuth();
   const cartItems = CART_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
   const bookmarkedItems = BOOKMARKED_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
 
@@ -38,29 +40,41 @@ export default function MyItemsScreen() {
         <GuestPreviewBanner />
         <Text style={styles.title}>My Items</Text>
 
-        <Text style={styles.sectionHeader}>In cart ({cartItems.length})</Text>
-        <View style={styles.list}>
-          {cartItems.map((item) =>
-            renderRow(
-              item,
-              <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
-                <Ionicons name="trash-outline" size={20} color="#5C5C5C" />
-              </TouchableOpacity>,
-            )
-          )}
-        </View>
+        {isGuest ? (
+          <>
+            <Text style={styles.sectionHeader}>In cart ({cartItems.length})</Text>
+            <View style={styles.list}>
+              {cartItems.map((item) =>
+                renderRow(
+                  item,
+                  <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
+                    <Ionicons name="trash-outline" size={20} color="#5C5C5C" />
+                  </TouchableOpacity>,
+                )
+              )}
+            </View>
 
-        <Text style={[styles.sectionHeader, styles.sectionHeaderSpaced]}>Saved ({bookmarkedItems.length})</Text>
-        <View style={styles.list}>
-          {bookmarkedItems.map((item) =>
-            renderRow(
-              item,
-              <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
-                <Ionicons name="bookmark" size={20} color="#111111" />
-              </TouchableOpacity>,
-            )
-          )}
-        </View>
+            <Text style={[styles.sectionHeader, styles.sectionHeaderSpaced]}>Saved ({bookmarkedItems.length})</Text>
+            <View style={styles.list}>
+              {bookmarkedItems.map((item) =>
+                renderRow(
+                  item,
+                  <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
+                    <Ionicons name="bookmark" size={20} color="#111111" />
+                  </TouchableOpacity>,
+                )
+              )}
+            </View>
+          </>
+        ) : (
+          <View style={styles.emptyState}>
+            <Ionicons name="bag-outline" size={32} color="#767676" />
+            <Text style={styles.emptyTitle}>No saved items yet</Text>
+            <Text style={styles.emptyDescription}>
+              Cart and saved-item data will appear here after live listings are connected.
+            </Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -89,4 +103,13 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   price: { fontSize: 14, fontWeight: '600', color: '#111111' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  emptyState: {
+    alignItems: 'center',
+    backgroundColor: '#F7F7F7',
+    borderRadius: 12,
+    gap: 8,
+    padding: 24,
+  },
+  emptyTitle: { color: '#111111', fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyDescription: { color: '#5C5C5C', fontSize: 13, lineHeight: 20, textAlign: 'center' },
 });
