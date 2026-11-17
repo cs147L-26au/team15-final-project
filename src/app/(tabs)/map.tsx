@@ -4,10 +4,31 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { SHOPS, ITEMS } from '../../mock-data';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
+import SelliHeader from '../../components/SelliHeader';
+import { useAuth } from '../../providers/AuthProvider';
 
 export default function MapScreen() {
+  const { isGuest } = useAuth();
   const featured = SHOPS[0];
   const itemCount = ITEMS.filter((i) => i.shopId === featured.id && i.status === 'Available').length;
+
+  if (!isGuest) {
+    return (
+      <SafeAreaView style={styles.authenticatedSafe} edges={['top']}>
+        <View style={styles.authenticatedContent}>
+          <SelliHeader />
+          <Text style={styles.authenticatedTitle}>Map</Text>
+          <View style={styles.emptyState}>
+            <Ionicons name="map-outline" size={32} color="#767676" />
+            <Text style={styles.emptyTitle}>No locations to show yet</Text>
+            <Text style={styles.emptyDescription}>
+              Live map pins will appear after listings and pickup locations are connected.
+            </Text>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -59,6 +80,18 @@ export default function MapScreen() {
 }
 
 const styles = StyleSheet.create({
+  authenticatedSafe: { backgroundColor: '#FFFFFF', flex: 1 },
+  authenticatedContent: { flex: 1, gap: 12, padding: 20 },
+  authenticatedTitle: { color: '#111111', fontSize: 28, fontWeight: '700' },
+  emptyState: {
+    alignItems: 'center',
+    backgroundColor: '#F7F7F7',
+    borderRadius: 12,
+    gap: 8,
+    padding: 24,
+  },
+  emptyTitle: { color: '#111111', fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyDescription: { color: '#5C5C5C', fontSize: 13, lineHeight: 20, textAlign: 'center' },
   root: { flex: 1, backgroundColor: '#E9E9E9' },
   mapPlaceholder: {
     ...StyleSheet.absoluteFill,
