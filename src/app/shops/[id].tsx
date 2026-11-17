@@ -33,7 +33,6 @@ export default function ShopDetailScreen() {
       .from("shops")
       .select("*")
       .eq("id", shopId)
-      .eq("user_id", user.id)
       .maybeSingle();
 
     if (queryError) {
@@ -62,7 +61,7 @@ export default function ShopDetailScreen() {
   );
 
   async function changePublished(published: boolean) {
-    if (!shop || isPublishing) return;
+    if (!shop || shop.user_id !== user?.id || isPublishing) return;
     setIsPublishing(true);
     setError(null);
     try {
@@ -104,7 +103,7 @@ export default function ShopDetailScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <ErrorMessage message={error} /> : null}
-      <View
+      {shop.user_id === user?.id ? <View
         accessibilityLabel={shop.is_published ? "Published. Visible to everyone signed in to Selli." : "Draft. Only you can see this shop."}
         style={[styles.statusCard, shop.is_published ? styles.statusPublished : styles.statusDraft]}
       >
@@ -137,7 +136,8 @@ export default function ShopDetailScreen() {
             </Button>
           </View>
         </View>
-      </View>
+        {shop.is_published ? <Button variant="secondary" onPress={() => router.push({ pathname: "/(tabs)/map", params: { shopId: shop.id } })}>View on campus map</Button> : null}
+      </View> : null}
       {shop.cover_image_path ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.cover} /> : null}
       <View style={styles.card}>
         <Text style={styles.label}>SHOP NAME</Text>

@@ -39,7 +39,8 @@
           "cameraPermission": "Allow Selli to take a photo for your shop cover.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

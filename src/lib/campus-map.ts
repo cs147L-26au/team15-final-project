@@ -1,0 +1,75 @@
+import type { ShopPin } from "./map-shops";
+
+export const STANFORD_CENTER: [number, number] = [-122.1697, 37.4275];
+export const CAMPUS_ZOOM = 13.8;
+export const MAP_USER_AGENT = "Selli/1.0";
+export type MapViewCommand = { sequence: number; kind: "campus" | "fit" | "shop"; shopId?: string };
+export type CampusMapUpdate = { pins: ShopPin[]; selectedId: string | null; command: MapViewCommand };
+
+// The map HTML is local, but strings can originate in seller-entered data.
+export function scriptJson(value: unknown): string {
+  return JSON.stringify(value).replace(/[<>&\u2028\u2029]/g, (character) =>
+    `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+export function mapStyleUrl(key: string): string {
+  return `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(key)}`;
+}
+
+/** Expo Go fallback; the standalone/development build uses native MapLibre. */
+export function campusMapHtml(key: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:system-ui,sans-serif}
+.pin{height:44px;min-width:44px;border:3px solid white;border-radius:24px;background:#111;color:white;font-weight:700;font-size:16px;box-shadow:0 2px 8px #0005;cursor:pointer}
+.pin.selected{background:#087f5b;outline:3px solid #087f5b55}
+#brand{position:absolute;left:8px;bottom:8px;z-index:4;background:#ffffffdd;border-radius:3px;padding:3px;line-height:0}
+#brand img{width:88px;height:22px}.maplibregl-ctrl-attrib{font-size:10px!important;max-width:210px}
+</style></head><body><div id="map" aria-label="Stanford campus shop map"></div>
+<a id="brand" href="https://www.maptiler.com/"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler"></a>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" onerror="window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'error'}))"></script>
+<script>
+(function(){
+ function send(value){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(value));}
+ if(!window.maplibregl){send({type:'error'});return;}
+ var map;
+ try{map=new maplibregl.Map({container:'map',style:${scriptJson(mapStyleUrl(key))},center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},attributionControl:false});}
+ catch(e){send({type:'error'});return;}
+ map.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right');
+ map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://www.maptiler.com/copyright/">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}),'bottom-right');
+ var markers=[],state=null,lastCommand=-1,loaded=false;
+ function update(next){
+  state=next;
+  if(!loaded)return;
+  markers.forEach(function(marker){marker.remove();});markers=[];
+  next.pins.forEach(function(pin){
+   var button=document.createElement('button');
+   button.className='pin'+(pin.shopIds.indexOf(next.selectedId)!==-1?' selected':'');
+   button.textContent=pin.shopIds.length>1?String(pin.shopIds.length):'S';
+   button.setAttribute('aria-label',pin.shopIds.length+' shops at '+pin.label);
+   button.addEventListener('click',function(event){event.stopPropagation();send({type:'select',id:pin.shopIds[0]});});
+   markers.push(new maplibregl.Marker({element:button}).setLngLat([pin.longitude,pin.latitude]).addTo(map));
+  });
+  var command=next.command;
+  if(command.sequence===lastCommand)return;
+  lastCommand=command.sequence;
+  if(command.kind==='campus'){map.easeTo({center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},duration:400});return;}
+  if(command.kind==='shop'){
+   var pin=next.pins.find(function(p){return p.shopIds.indexOf(command.shopId)!==-1;});
+   if(pin)map.easeTo({center:[pin.longitude,pin.latitude],zoom:16,duration:400});
+   return;
+  }
+  if(next.pins.length===1){map.easeTo({center:[next.pins[0].longitude,next.pins[0].latitude],zoom:15,duration:400});}
+  else if(next.pins.length>1){
+   var bounds=new maplibregl.LngLatBounds();next.pins.forEach(function(p){bounds.extend([p.longitude,p.latitude]);});
+   map.fitBounds(bounds,{padding:55,maxZoom:16,duration:400});
+  }
+ }
+ window.selliMapUpdate=update;
+ map.on('load',function(){loaded=true;if(state)update(state);send({type:'ready'});});
+ map.on('error',function(){send({type:'error'});});
+})();
+</script></body></html>`;
+}

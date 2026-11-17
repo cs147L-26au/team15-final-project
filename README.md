@@ -21,16 +21,19 @@ The following behavior uses the hosted Supabase project and is functional:
   account settings.
 - Searching real pickup locations with MapTiler, selecting a place and pickup
   instructions, and saving them with a shop in Supabase.
-- Owner-only database access enforced by Row Level Security.
+- Publishing/unpublishing shops and their pickup locations, with owner-only
+  editing enforced by Row Level Security.
+- A live campus map of published shops, selectable pickup pins, shop search,
+  and walking directions. Signed-in buyers can open published shop details.
 
 Guests can explore the Browse, item, map, shop, My Items, and listing-form
 wireframes. These experiences are backed by `src/mock-data.ts`; they communicate
 the intended product direction for feedback but are not presented as completed
 or persisted Sprint 1 features.
 
-Authenticated accounts do not display this sample data. Browse, My Items, and
-Map show empty states until their corresponding live tables and relationships
-are implemented; the **Me** tab displays only shops fetched from Supabase.
+Authenticated accounts do not display this sample data. The **Me** tab displays
+the user's Supabase shops, and **Map** displays published Supabase shops. The
+Browse and My Items tabs are separate work in progress.
 
 ## Local setup
 
@@ -122,9 +125,7 @@ remain private drafts. A failed shop insert attempts to remove its new location.
 
 The picker handles missing keys, rejected credentials/restrictions, quota
 errors, offline requests, timeouts, and empty results. Guest preview continues
-to use sample data. The native in-app map is still a separate implementation;
-this integration adds live location search and persistence without new native
-dependencies, so it can be tested in Expo Go.
+to use sample data. Location search can be tested in Expo Go.
 
 Location search data is provided by MapTiler / OpenStreetMap contributors.
 References: [Geocoding API](https://docs.maptiler.com/cloud/api/geocoding/),
@@ -132,6 +133,50 @@ References: [Geocoding API](https://docs.maptiler.com/cloud/api/geocoding/),
 [Free plan and quotas](https://www.maptiler.com/cloud/pricing/).
 
 Run the location integration unit checks with `npm run test:locations`.
+
+### Published shops on the campus map
+
+Sign in, create a shop with a pickup location selected from search, and publish
+it from the shop detail screen. Open **Map**, or tap **View on campus map** on
+your published shop. The map includes your own published shops and other
+sellers' published shops. Drafts and private pickup locations never get pins.
+If a published shop is missing pickup coordinates, its owner sees an **Edit
+pickup location** action; other shops still remain available in the shop list.
+
+Tap a pin or a shop in the list to select it. Search by shop name, description,
+pickup name, or address. **Stanford** returns to campus and **All pins** fits
+the current search results. Shops at the same coordinates share a counted pin;
+**Next shop** cycles through them. **Open shop** shows the published shop's
+details; only its owner sees editing and publishing controls. **Walking
+directions** opens Google Maps with the pickup coordinates and walking mode.
+That external link requires no Google API key or billing account. Selli does
+not request or track the buyer's device location.
+
+The shop feed refreshes on tab focus, when returning to the app, and every 20
+seconds while the tab is active. Pull down or tap refresh for an immediate
+update. A failed refresh keeps the last successfully loaded shops with an
+error message. No Supabase Realtime setup or additional SQL is needed.
+
+The map uses MapLibre with MapTiler's Streets style. It reuses
+`EXPO_PUBLIC_MAPTILER_API_KEY`; optionally set
+`EXPO_PUBLIC_MAPTILER_MAPS_API_KEY` to use a separate key with the same
+`Selli/1.0` User-Agent restriction and blank HTTP Origins. Both map renderers
+send that User-Agent. MapTiler branding and source attribution remain visible.
+Map loads consume the existing MapTiler plan's quota; no Google Cloud project
+is used. Missing keys or map/network errors retain the shop list and directions.
+
+In Expo Go or an older development client, the map runs inside WebView using
+MapLibre GL JS. New development builds use native MapLibre. Gil needs to rebuild
+and reinstall the iOS/Android development clients to include the MapLibre
+plugin and native dependencies; reloading JavaScript alone cannot add them.
+The JS/CSS fallback assets require access to `unpkg.com`. Map styles/tiles
+require access to `api.maptiler.com`.
+
+Run `npm test` and `npm run typecheck`. On each physical platform verify: publish
+then open Map, select a pin, search and clear, open another seller's shop, use
+walking directions, unpublish and refresh, and retry after losing connectivity.
+Also test two shops at the same pickup spot. Bundle exports check JavaScript
+compatibility but do not replace a native development-build/device check.
 
 ### Start Expo
 
@@ -202,7 +247,8 @@ npm run start:dev:tunnel
 13. Sign out and show that protected write routes return to authentication.
 
 For an RLS demonstration, sign in with a second account and show that the first
-account's shops are not visible.
+account's drafts are hidden, published shops are readable, and only the owner
+can edit or unpublish them.
 
 Before the graded demo, run this sequence on the actual course development build
 on both iOS and Android if the team has access to both. Also verify an invalid
