@@ -1,11 +1,27 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+/** Placeholder until messaging ships; shared by every screen with a messages icon. */
+export function showMessagesComingSoon() {
+  Alert.alert(
+    'Messages are coming soon',
+    "Soon you'll be able to chat with buyers and sellers right here. For now, use a shop's pickup details to plan your handoff.",
+    [{ text: 'Got it' }],
+  );
+}
 
 export default function SelliHeader() {
   return (
     <View style={styles.row}>
       <Text style={styles.logo}>Selli</Text>
-      <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
+      <TouchableOpacity
+        accessibilityHint="Messaging is coming soon"
+        accessibilityLabel="Messages"
+        accessibilityRole="button"
+        hitSlop={8}
+        onPress={showMessagesComingSoon}
+        style={styles.iconBtn}
+      >
         <Ionicons name="chatbubbles-outline" size={24} color="#111111" />
       </TouchableOpacity>
     </View>

@@ -1,5 +1,6 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { showMessagesComingSoon } from '../../components/SelliHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { SHOPS, ITEMS } from '../../mock-data';
@@ -32,7 +33,7 @@ export default function MapScreen() {
       <SafeAreaView style={styles.overlay} edges={['top']}>
         <View style={styles.mapHeader}>
           <Text style={styles.mapLogo}>Selli</Text>
-          <TouchableOpacity style={styles.mapMsgBtn} hitSlop={8}>
+          <TouchableOpacity accessibilityLabel="Messages" accessibilityRole="button" hitSlop={8} onPress={showMessagesComingSoon} style={styles.mapMsgBtn}>
             <Ionicons name="chatbubbles-outline" size={24} color="#111111" />
           </TouchableOpacity>
         </View>
