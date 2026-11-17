@@ -1,10 +1,11 @@
-import { useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Button, ErrorMessage, FullScreenLoader } from "../../components/ui";
 import ShopCover from "../../components/ShopCover";
 import type { Shop, Tables } from "../../lib/database.types";
+import { setShopPublished } from "../../lib/manage-shop";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../providers/AuthProvider";
 
@@ -16,6 +17,7 @@ export default function ShopDetailScreen() {
   const [pickup, setPickup] = useState<Tables<"pickup_locations"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const loadShop = useCallback(async () => {
     if (!shopId || !user) {
@@ -52,11 +54,39 @@ export default function ShopDetailScreen() {
     setIsLoading(false);
   }, [shopId, user]);
 
-  useEffect(() => {
-    void loadShop();
-  }, [loadShop]);
+  // Reload on focus so edits made on the Edit shop screen show up.
+  useFocusEffect(
+    useCallback(() => {
+      void loadShop();
+    }, [loadShop]),
+  );
 
-  if (isLoading) {
+  async function changePublished(published: boolean) {
+    if (!shop || isPublishing) return;
+    setIsPublishing(true);
+    setError(null);
+    try {
+      setShop(await setShopPublished(supabase, shop, published));
+      if (pickup) setPickup({ ...pickup, is_public: published });
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not update this shop. Please try again.");
+    } finally {
+      setIsPublishing(false);
+    }
+  }
+
+  function confirmUnpublish() {
+    Alert.alert(
+      "Unpublish this shop?",
+      "Other Selli users will no longer see it. You can publish it again anytime.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Unpublish", style: "destructive", onPress: () => void changePublished(false) },
+      ],
+    );
+  }
+
+  if (isLoading && !shop) {
     return <FullScreenLoader label="Loading shop…" />;
   }
 
@@ -74,6 +104,40 @@ export default function ShopDetailScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       {error ? <ErrorMessage message={error} /> : null}
+      <View
+        accessibilityLabel={shop.is_published ? "Published. Visible to everyone signed in to Selli." : "Draft. Only you can see this shop."}
+        style={[styles.statusCard, shop.is_published ? styles.statusPublished : styles.statusDraft]}
+      >
+        <View style={styles.statusRow}>
+          <View style={[styles.statusDot, shop.is_published ? styles.dotPublished : styles.dotDraft]} />
+          <Text style={styles.statusTitle}>{shop.is_published ? "Published" : "Draft"}</Text>
+        </View>
+        <Text style={styles.statusText}>
+          {shop.is_published
+            ? "Visible to everyone signed in to Selli, including its pickup location."
+            : "Only you can see this shop. Publish it when you are ready for buyers."}
+        </Text>
+        <View style={styles.actionsRow}>
+          <View style={styles.actionFlex}>
+            <Button
+              loading={isPublishing}
+              onPress={() => (shop.is_published ? confirmUnpublish() : void changePublished(true))}
+              variant={shop.is_published ? "secondary" : "primary"}
+            >
+              {shop.is_published ? "Unpublish" : "Publish shop"}
+            </Button>
+          </View>
+          <View style={styles.actionFlex}>
+            <Button
+              disabled={isPublishing}
+              onPress={() => router.push({ pathname: "/edit-shop", params: { id: shop.id } })}
+              variant="secondary"
+            >
+              Edit shop
+            </Button>
+          </View>
+        </View>
+      </View>
       {shop.cover_image_path ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.cover} /> : null}
       <View style={styles.card}>
         <Text style={styles.label}>SHOP NAME</Text>
@@ -128,4 +192,15 @@ const styles = StyleSheet.create({
   divider: { backgroundColor: "#eeeaf1", height: 1, marginVertical: 22 },
   description: { color: "#525252", fontSize: 16, lineHeight: 24, marginTop: 7 },
   createdAt: { color: "#737373", fontSize: 13, textAlign: "center" },
+  statusCard: { borderRadius: 14, borderWidth: 1, gap: 8, padding: 16 },
+  statusPublished: { backgroundColor: "#ECFDF3", borderColor: "#ABEFC6" },
+  statusDraft: { backgroundColor: "#F7F7F7", borderColor: "#E0E0E0" },
+  statusRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  statusDot: { borderRadius: 4, height: 8, width: 8 },
+  dotPublished: { backgroundColor: "#17B26A" },
+  dotDraft: { backgroundColor: "#A8A8A8" },
+  statusTitle: { color: "#111111", fontSize: 15, fontWeight: "700" },
+  statusText: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
+  actionsRow: { flexDirection: "row", gap: 10, marginTop: 4 },
+  actionFlex: { flex: 1 },
 });

@@ -166,6 +166,7 @@ function AccountMeScreen() {
         ) : (
           shops.map((shop) => (
             <TouchableOpacity
+              accessibilityLabel={`${shop.name}, ${shop.is_published ? "published" : "draft"}`}
               accessibilityRole="button"
               key={shop.id}
               onPress={() => router.push({ pathname: "/shops/[id]", params: { id: shop.id } })}
@@ -176,7 +177,14 @@ function AccountMeScreen() {
                 : <View style={styles.shopCover} />}
               <View style={styles.shopCardBody}>
                 <View style={styles.shopCardInfo}>
-                  <Text style={styles.shopName}>{shop.name}</Text>
+                  <View style={styles.shopNameRow}>
+                    <Text numberOfLines={1} style={[styles.shopName, styles.shopNameFlex]}>{shop.name}</Text>
+                    <View style={[styles.shopBadge, shop.is_published ? styles.shopBadgeLive : styles.shopBadgeDraft]}>
+                      <Text style={[styles.shopBadgeText, shop.is_published && styles.shopBadgeTextLive]}>
+                        {shop.is_published ? "Published" : "Draft"}
+                      </Text>
+                    </View>
+                  </View>
                   <Text numberOfLines={2} style={styles.shopStats}>
                     {shop.description || "No description provided"}
                   </Text>
@@ -421,6 +429,13 @@ const styles = StyleSheet.create({
   shopCardBody: { alignItems: "center", flexDirection: "row", gap: 12, padding: 12 },
   shopCardInfo: { flex: 1 },
   shopName: { fontSize: 15, fontWeight: "600", color: "#111111" },
+  shopNameRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  shopNameFlex: { flexShrink: 1 },
+  shopBadge: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  shopBadgeDraft: { backgroundColor: "#F1F1F1" },
+  shopBadgeLive: { backgroundColor: "#ECFDF3" },
+  shopBadgeText: { color: "#5C5C5C", fontSize: 11, fontWeight: "600" },
+  shopBadgeTextLive: { color: "#067647" },
   shopStats: { fontSize: 12, color: "#5C5C5C", lineHeight: 17, marginTop: 2 },
   settingsList: { marginTop: 4 },
   settingsDivider: { height: 1, backgroundColor: "#E0E0E0" },

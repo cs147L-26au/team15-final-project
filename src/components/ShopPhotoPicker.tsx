@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, Linking, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { prepareShopPhoto, removePreparedPhoto, type ShopPhoto } from "../lib/shop-photo";
@@ -11,9 +11,11 @@ type Props = {
   onChange: (photo: ShopPhoto | null) => void;
   onBusyChange: (busy: boolean) => void;
   onError: (message: string | null) => void;
+  /** Shown in the preview when no new photo is selected, e.g. an existing cover. */
+  currentPreview?: ReactNode;
 };
 
-export default function ShopPhotoPicker({ value, disabled, onChange, onBusyChange, onError }: Props) {
+export default function ShopPhotoPicker({ value, disabled, onChange, onBusyChange, onError, currentPreview }: Props) {
   const busy = useRef(false);
   const mounted = useRef(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -97,8 +99,8 @@ export default function ShopPhotoPicker({ value, disabled, onChange, onBusyChang
   return (
     <View style={styles.group}>
       <Text style={styles.label}>Cover photo <Text style={styles.hint}>(optional)</Text></Text>
-      <View style={[styles.preview, !value && styles.empty]}>
-        {value ? <Image source={{ uri: value.uri }} accessibilityLabel="Selected shop cover photo" resizeMode="cover" style={StyleSheet.absoluteFill} /> : <>
+      <View style={[styles.preview, !value && !currentPreview && styles.empty]}>
+        {value ? <Image source={{ uri: value.uri }} accessibilityLabel="Selected shop cover photo" resizeMode="cover" style={StyleSheet.absoluteFill} /> : currentPreview ? currentPreview : <>
           <Ionicons name="image-outline" size={32} color="#5C5C5C" />
           <Text style={styles.hint}>Show buyers a little of your shop</Text>
         </>}
