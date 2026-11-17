@@ -6,6 +6,7 @@ import { SHOPS, ITEMS, ITEM_TAGS } from '../../mock-data';
 import ShopCard from '../../components/ShopCard';
 import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
+import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 
 const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
@@ -14,6 +15,7 @@ export default function BrowseScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <SelliHeader />
+        <GuestPreviewBanner />
         <Text style={styles.title}>Browse</Text>
 
         <View style={styles.searchBar}>

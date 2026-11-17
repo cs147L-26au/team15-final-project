@@ -3,6 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { SHOPS, ITEMS } from '../../mock-data';
+import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 
 export default function MapScreen() {
   const featured = SHOPS[0];
@@ -37,6 +38,7 @@ export default function MapScreen() {
               style={styles.searchInput}
             />
           </View>
+          <GuestPreviewBanner />
         </View>
       </SafeAreaView>
 
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
     }),
   },
   mapMsgBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  searchContainer: { paddingHorizontal: 16, paddingTop: 8 },
+  searchContainer: { gap: 8, paddingHorizontal: 16, paddingTop: 8 },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',

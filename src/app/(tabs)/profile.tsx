@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import SelliHeader from "../../components/SelliHeader";
+import GuestPreviewBanner from "../../components/GuestPreviewBanner";
 import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import type { Shop } from "../../lib/database.types";
@@ -22,7 +23,7 @@ import { BOOKMARKED_ITEM_IDS, CART_ITEM_IDS, ITEMS } from "../../mock-data";
 import { useAuth } from "../../providers/AuthProvider";
 
 export default function MeScreen() {
-  const { user } = useAuth();
+  const { exitGuest, isGuest, user } = useAuth();
   const [shops, setShops] = useState<Shop[]>([]);
   const [isLoadingShops, setIsLoadingShops] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -32,8 +33,10 @@ export default function MeScreen() {
   const displayName = user?.email?.split("@")[0] ?? "Selli seller";
 
   const loadShops = useCallback(async (refresh = false) => {
-    if (!user) {
+    if (isGuest || !user) {
+      setShops([]);
       setIsLoadingShops(false);
+      setIsRefreshing(false);
       return;
     }
 
@@ -52,7 +55,7 @@ export default function MeScreen() {
     }
     setIsLoadingShops(false);
     setIsRefreshing(false);
-  }, [user]);
+  }, [isGuest, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -63,6 +66,13 @@ export default function MeScreen() {
   async function signOut() {
     setIsSigningOut(true);
     setError(null);
+    if (isGuest) {
+      await exitGuest();
+      setIsSigningOut(false);
+      router.replace("/sign-in");
+      return;
+    }
+
     const { error: signOutError } = await supabase.auth.signOut();
     setIsSigningOut(false);
 
@@ -86,21 +96,31 @@ export default function MeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <SelliHeader />
+        <GuestPreviewBanner />
 
         <View style={styles.identitySection}>
           <View style={styles.avatar} />
-          <TouchableOpacity accessibilityRole="button">
-            <Text style={styles.changePhoto}>Change photo</Text>
-          </TouchableOpacity>
-          <View style={styles.nameField}>
-            <Text style={styles.fieldLabel}>Display name</Text>
-            <TextInput
-              accessibilityLabel="Display name"
-              defaultValue={displayName}
-              style={styles.nameInput}
-            />
-          </View>
-          <Text style={styles.email}>{user?.email}</Text>
+          {isGuest ? (
+            <>
+              <Text style={styles.guestName}>Guest</Text>
+              <Text style={styles.guestDescription}>Preview mode</Text>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity accessibilityRole="button">
+                <Text style={styles.changePhoto}>Change photo</Text>
+              </TouchableOpacity>
+              <View style={styles.nameField}>
+                <Text style={styles.fieldLabel}>Display name</Text>
+                <TextInput
+                  accessibilityLabel="Display name"
+                  defaultValue={displayName}
+                  style={styles.nameInput}
+                />
+              </View>
+              <Text style={styles.email}>{user?.email}</Text>
+            </>
+          )}
         </View>
 
         <TouchableOpacity
@@ -150,7 +170,7 @@ export default function MeScreen() {
         <View style={styles.sectionRow}>
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitle}>My shops ({shops.length})</Text>
-            {!isLoadingShops && !error ? (
+            {!isGuest && !isLoadingShops && !error ? (
               <View accessibilityLabel="Live Supabase data" style={styles.liveBadge}>
                 <View style={styles.liveDot} />
                 <Text style={styles.liveBadgeText}>Supabase live</Text>
@@ -160,9 +180,11 @@ export default function MeScreen() {
           <TouchableOpacity
             accessibilityRole="button"
             style={styles.newShopBtn}
-            onPress={() => router.push("/create-shop")}
+            onPress={() =>
+              isGuest ? void signOut() : router.push("/create-shop")
+            }
           >
-            <Text style={styles.newShopText}>+ New shop</Text>
+            <Text style={styles.newShopText}>{isGuest ? "Sign in" : "+ New shop"}</Text>
           </TouchableOpacity>
         </View>
 
@@ -175,7 +197,11 @@ export default function MeScreen() {
           </View>
         ) : shops.length === 0 ? (
           <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No shops yet. Create one to start selling.</Text>
+            <Text style={styles.emptyText}>
+              {isGuest
+                ? "Sign in to create a shop and save it with Supabase."
+                : "No shops yet. Create one to start selling."}
+            </Text>
           </View>
         ) : (
           shops.map((shop) => (
@@ -239,7 +265,7 @@ export default function MeScreen() {
             style={styles.settingsRow}
             onPress={() => void signOut()}
           >
-            <Text style={styles.settingsLabel}>Sign out</Text>
+            <Text style={styles.settingsLabel}>{isGuest ? "Exit guest preview" : "Sign out"}</Text>
             {isSigningOut ? <ActivityIndicator color="#111111" size="small" /> : null}
           </TouchableOpacity>
         </View>
@@ -254,6 +280,8 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 },
   identitySection: { alignItems: "center", gap: 8, paddingVertical: 4 },
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: "#EDEDED" },
+  guestName: { color: "#111111", fontSize: 20, fontWeight: "600" },
+  guestDescription: { color: "#5C5C5C", fontSize: 13 },
   changePhoto: { fontSize: 13, color: "#111111", textDecorationLine: "underline" },
   nameField: { gap: 6, width: "100%" },
   fieldLabel: { fontSize: 13, fontWeight: "500", color: "#111111" },

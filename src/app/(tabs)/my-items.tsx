@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SHOPS } from '../../mock-data';
 import SelliHeader from '../../components/SelliHeader';
 import StatusPill from '../../components/StatusPill';
+import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 
 export default function MyItemsScreen() {
   const cartItems = CART_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
@@ -34,6 +35,7 @@ export default function MyItemsScreen() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <SelliHeader />
+        <GuestPreviewBanner />
         <Text style={styles.title}>My Items</Text>
 
         <Text style={styles.sectionHeader}>In cart ({cartItems.length})</Text>
