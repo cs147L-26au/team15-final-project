@@ -178,7 +178,12 @@ export default function MyItemsScreen() {
             <View style={styles.list}>
               {myListings.map((l) => (
                 <View key={l.id} style={styles.row}>
-                  <View style={styles.rowInner}>
+                  <TouchableOpacity
+                    style={styles.rowInner}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                    onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
+                  >
                     {l.imageUrl ? (
                       <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
                     ) : (
@@ -191,7 +196,7 @@ export default function MyItemsScreen() {
                         <StatusPill status={l.status} />
                       </View>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                 </View>
               ))}
             </View>

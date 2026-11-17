@@ -218,7 +218,13 @@ export default function BrowseScreen() {
 
             <View style={styles.grid}>
               {visibleListings.map((l) => (
-                <View key={l.id} style={styles.gridItem}>
+                <TouchableOpacity
+                  key={l.id}
+                  accessibilityRole="button"
+                  activeOpacity={0.8}
+                  onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
+                  style={styles.gridItem}
+                >
                   {l.imageUrl ? (
                     <Image source={{ uri: l.imageUrl }} style={styles.listingPhoto} />
                   ) : (
@@ -229,7 +235,7 @@ export default function BrowseScreen() {
                     <Text style={styles.listingPrice}>{formatPrice(l.priceCents)}</Text>
                     <StatusPill status={l.status} />
                   </View>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           </>
