@@ -83,7 +83,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.heading}>
-            <Text style={styles.brand}>Selli</Text>
+            <Text accessibilityRole="header" style={styles.brand}>
+              Selli
+            </Text>
             <Text style={styles.title}>
               {isSignUp ? "Create your account" : "Welcome back"}
             </Text>
@@ -150,31 +152,37 @@ export function AuthForm({ mode }: AuthFormProps) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { backgroundColor: "#faf9fc", flex: 1 },
+  safeArea: { backgroundColor: "#FFFFFF", flex: 1 },
   flex: { flex: 1 },
   content: {
     flexGrow: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 20,
   },
-  heading: { gap: 8, marginBottom: 30 },
-  brand: { color: "#6d28d9", fontSize: 20, fontWeight: "800" },
-  title: { color: "#171717", fontSize: 30, fontWeight: "800" },
-  subtitle: { color: "#666", fontSize: 16, lineHeight: 23 },
-  form: { gap: 17 },
+  heading: { alignItems: "center", gap: 8, marginBottom: 32 },
+  brand: {
+    color: "#111111",
+    fontFamily: Platform.select({ ios: "Snell Roundhand", default: "serif" }),
+    fontSize: 42,
+    fontStyle: Platform.OS === "ios" ? "normal" : "italic",
+    marginBottom: 22,
+  },
+  title: { color: "#111111", fontSize: 26, fontWeight: "700" },
+  subtitle: { color: "#5C5C5C", fontSize: 15, lineHeight: 22, textAlign: "center" },
+  form: { gap: 16 },
   noticeBox: {
-    backgroundColor: "#ecfdf3",
-    borderColor: "#abefc6",
-    borderRadius: 8,
+    backgroundColor: "#F2F8F3",
+    borderColor: "#B8D8BE",
+    borderRadius: 10,
     borderWidth: 1,
     padding: 12,
   },
-  noticeText: { color: "#067647", fontSize: 14, lineHeight: 20 },
+  noticeText: { color: "#246B35", fontSize: 14, lineHeight: 20 },
   switchText: {
-    color: "#666",
-    fontSize: 15,
+    color: "#5C5C5C",
+    fontSize: 14,
     marginTop: 24,
     textAlign: "center",
   },
-  link: { color: "#6d28d9", fontWeight: "700" },
+  link: { color: "#111111", fontWeight: "600", textDecorationLine: "underline" },
 });

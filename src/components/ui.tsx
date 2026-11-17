@@ -82,7 +82,7 @@ export function ErrorMessage({ message }: { message: string }) {
 export function FullScreenLoader({ label }: { label: string }) {
   return (
     <View style={styles.loader}>
-      <ActivityIndicator color="#6d28d9" size="large" />
+      <ActivityIndicator color="#111111" size="large" />
       <Text style={styles.loaderText}>{label}</Text>
     </View>
   );
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   primaryButton: {
-    backgroundColor: "#6d28d9",
+    backgroundColor: "#111111",
   },
   secondaryButton: {
     backgroundColor: "#f1f0f4",
@@ -110,8 +110,8 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "600",
   },
   secondaryButtonText: {
     color: "#262626",
@@ -120,20 +120,20 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   label: {
-    color: "#262626",
-    fontSize: 15,
-    fontWeight: "600",
+    color: "#111111",
+    fontSize: 13,
+    fontWeight: "500",
   },
   input: {
-    backgroundColor: "#fff",
-    borderColor: "#d7d4dc",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#CFCFCF",
     borderRadius: 10,
     borderWidth: 1,
-    color: "#171717",
-    fontSize: 16,
-    minHeight: 50,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    color: "#111111",
+    fontSize: 15,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   multilineInput: {
     minHeight: 120,
@@ -153,13 +153,13 @@ const styles = StyleSheet.create({
   },
   loader: {
     alignItems: "center",
-    backgroundColor: "#faf9fc",
+    backgroundColor: "#FFFFFF",
     flex: 1,
     gap: 12,
     justifyContent: "center",
   },
   loaderText: {
-    color: "#525252",
+    color: "#5C5C5C",
     fontSize: 15,
   },
 });
