@@ -1,0 +1,54 @@
+import { Redirect, router } from "expo-router";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { ErrorMessage, FullScreenLoader } from "../../components/ui";
+import { useAuth } from "../../providers/AuthProvider";
+
+export default function AuthCallbackScreen() {
+  const { authCallbackError, isHandlingAuthCallback, isLoading, session } = useAuth();
+
+  if (isLoading || isHandlingAuthCallback) {
+    return <FullScreenLoader label="Confirming your email…" />;
+  }
+  if (session) {
+    return <Redirect href="/(tabs)" />;
+  }
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.content}>
+        <Text accessibilityRole="header" style={styles.title}>
+          Email confirmation
+        </Text>
+        <ErrorMessage
+          message={
+            authCallbackError ??
+            "We could not finish signing you in. The link may have expired. Return to Selli and sign in with your email and password."
+          }
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => router.replace("/sign-in")}
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>Return to sign in</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { backgroundColor: "#FFFFFF", flex: 1 },
+  content: { flex: 1, gap: 18, justifyContent: "center", padding: 20 },
+  title: { color: "#111111", fontSize: 26, fontWeight: "700" },
+  button: {
+    alignItems: "center",
+    backgroundColor: "#111111",
+    borderRadius: 10,
+    height: 50,
+    justifyContent: "center",
+  },
+  buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+});
