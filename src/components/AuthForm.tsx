@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
 
 type AuthFormProps = {
@@ -20,6 +21,7 @@ type AuthFormProps = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthForm({ mode }: AuthFormProps) {
+  const { continueAsGuest } = useAuth();
   const isSignUp = mode === "sign-up";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,6 +72,11 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
 
     setNotice("Account created. Check your email to confirm your address, then sign in.");
+  }
+
+  async function browseAsGuest() {
+    await continueAsGuest();
+    router.replace("/(tabs)");
   }
 
   return (
@@ -137,6 +144,14 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Button loading={isSubmitting} onPress={() => void submit()}>
               {isSignUp ? "Create account" : "Sign in"}
             </Button>
+            <View style={styles.dividerRow}>
+              <View style={styles.divider} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.divider} />
+            </View>
+            <Button onPress={() => void browseAsGuest()} variant="secondary">
+              Continue as guest
+            </Button>
           </View>
 
           <Text style={styles.switchText}>
@@ -170,6 +185,9 @@ const styles = StyleSheet.create({
   title: { color: "#111111", fontSize: 26, fontWeight: "700" },
   subtitle: { color: "#5C5C5C", fontSize: 15, lineHeight: 22, textAlign: "center" },
   form: { gap: 16 },
+  dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
+  divider: { backgroundColor: "#E0E0E0", flex: 1, height: 1 },
+  dividerText: { color: "#767676", fontSize: 13 },
   noticeBox: {
     backgroundColor: "#F2F8F3",
     borderColor: "#B8D8BE",

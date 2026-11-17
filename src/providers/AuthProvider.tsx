@@ -1,7 +1,9 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Session, User } from "@supabase/supabase-js";
 import {
   createContext,
   type PropsWithChildren,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -12,34 +14,37 @@ import { AppState, Platform } from "react-native";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 
 type AuthContextValue = {
+  continueAsGuest: () => Promise<void>;
+  exitGuest: () => Promise<void>;
+  isGuest: boolean;
   isLoading: boolean;
   session: Session | null;
   user: User | null;
 };
 
+const GUEST_MODE_STORAGE_KEY = "@selli/guest-mode";
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setIsLoading(false);
-      return;
-    }
-
     let isMounted = true;
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      (_event, nextSession) => {
-        if (isMounted) {
+    const authListener = isSupabaseConfigured
+      ? supabase.auth.onAuthStateChange((_event, nextSession) => {
+          if (!isMounted) return;
+
           setSession(nextSession);
-          setIsLoading(false);
-        }
-      },
-    );
+          if (nextSession) {
+            setIsGuest(false);
+            void AsyncStorage.removeItem(GUEST_MODE_STORAGE_KEY);
+          }
+        }).data
+      : null;
     const appStateListener =
-      Platform.OS === "web"
+      Platform.OS === "web" || !isSupabaseConfigured
         ? null
         : AppState.addEventListener("change", (state) => {
             if (state === "active") {
@@ -49,33 +54,63 @@ export function AuthProvider({ children }: PropsWithChildren) {
             }
           });
 
-    if (Platform.OS !== "web" && AppState.currentState === "active") {
+    if (
+      isSupabaseConfigured &&
+      Platform.OS !== "web" &&
+      AppState.currentState === "active"
+    ) {
       supabase.auth.startAutoRefresh();
     }
 
-    void supabase.auth.getSession().then(({ data, error }) => {
+    async function initializeAuth() {
+      const [storedGuestMode, sessionResult] = await Promise.all([
+        AsyncStorage.getItem(GUEST_MODE_STORAGE_KEY),
+        isSupabaseConfigured
+          ? supabase.auth.getSession()
+          : Promise.resolve({ data: { session: null }, error: null }),
+      ]);
       if (!isMounted) return;
 
-      if (error) {
-        console.warn("Unable to restore Supabase session:", error.message);
+      if (sessionResult.error) {
+        console.warn("Unable to restore Supabase session:", sessionResult.error.message);
       }
-      setSession(data.session);
+      setSession(sessionResult.data.session);
+      setIsGuest(!sessionResult.data.session && storedGuestMode === "true");
       setIsLoading(false);
-    });
+    }
+
+    void initializeAuth();
 
     return () => {
       isMounted = false;
       appStateListener?.remove();
-      authListener.subscription.unsubscribe();
-      if (Platform.OS !== "web") {
+      authListener?.subscription.unsubscribe();
+      if (isSupabaseConfigured && Platform.OS !== "web") {
         supabase.auth.stopAutoRefresh();
       }
     };
   }, []);
 
+  const continueAsGuest = useCallback(async () => {
+    await AsyncStorage.setItem(GUEST_MODE_STORAGE_KEY, "true");
+    setIsGuest(true);
+  }, []);
+
+  const exitGuest = useCallback(async () => {
+    await AsyncStorage.removeItem(GUEST_MODE_STORAGE_KEY);
+    setIsGuest(false);
+  }, []);
+
   const value = useMemo(
-    () => ({ isLoading, session, user: session?.user ?? null }),
-    [isLoading, session],
+    () => ({
+      continueAsGuest,
+      exitGuest,
+      isGuest,
+      isLoading,
+      session,
+      user: session?.user ?? null,
+    }),
+    [continueAsGuest, exitGuest, isGuest, isLoading, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

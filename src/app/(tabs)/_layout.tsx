@@ -5,13 +5,13 @@ import { FullScreenLoader } from '../../components/ui';
 import { useAuth } from '../../providers/AuthProvider';
 
 export default function TabsLayout() {
-  const { isLoading, session } = useAuth();
+  const { isGuest, isLoading, session } = useAuth();
 
   if (isLoading) {
     return <FullScreenLoader label="Loading Selli…" />;
   }
 
-  if (!session) {
+  if (!session && !isGuest) {
     return <Redirect href="/sign-in" />;
   }
 
