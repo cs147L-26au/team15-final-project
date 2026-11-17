@@ -23,6 +23,7 @@ export default function RootLayout() {
           <Stack.Screen name="pickup-location" />
           <Stack.Screen name="edit-profile" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
       </ProfileProvider>
     </AuthProvider>
