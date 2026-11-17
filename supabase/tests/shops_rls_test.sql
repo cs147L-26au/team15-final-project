@@ -7,18 +7,20 @@ select ok(
 );
 select ok(
   has_table_privilege('authenticated', 'public.shops', 'select')
-    and has_table_privilege('authenticated', 'public.shops', 'insert'),
-  'signed-in users can select and insert shops'
+    and has_table_privilege('authenticated', 'public.shops', 'insert')
+    and has_table_privilege('authenticated', 'public.shops', 'update')
+    and has_table_privilege('authenticated', 'public.shops', 'delete'),
+  'signed-in users have shop CRUD privileges constrained by RLS'
 );
 select ok(
-  not has_table_privilege('authenticated', 'public.shops', 'update')
-    and not has_table_privilege('authenticated', 'public.shops', 'delete'),
-  'signed-in users cannot update or delete shops in Sprint 1'
+  has_table_privilege('authenticated', 'public.shops', 'update')
+    and has_table_privilege('authenticated', 'public.shops', 'delete'),
+  'signed-in users can update and delete shops through ownership policies'
 );
 select results_eq(
   $$select count(*)::bigint from pg_policies where schemaname = 'public' and tablename = 'shops'$$,
-  array[2::bigint],
-  'shops has one select policy and one insert policy'
+  array[4::bigint],
+  'shops has select, insert, update, and delete policies'
 );
 
 insert into auth.users (
