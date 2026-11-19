@@ -14,6 +14,7 @@ import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
 import SaveListingButton from '../../components/SaveListingButton';
+import { listingIconName } from '../../lib/listing-display';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -342,7 +343,11 @@ export default function BrowseScreen() {
                       <Image source={{ uri: l.imageUrl }} style={styles.listingPhoto} />
                     ) : (
                       <View style={[styles.listingPhoto, styles.listingPhotoEmpty]}>
-                        <Ionicons name="image-outline" size={26} color="#9A9A9A" />
+                        <Ionicons
+                          name={listingIconName(l.tags) as React.ComponentProps<typeof Ionicons>['name']}
+                          size={28}
+                          color="#8A8A8A"
+                        />
                       </View>
                     )}
                     <Text style={styles.listingName} numberOfLines={1}>{l.name}</Text>
@@ -462,7 +467,7 @@ const styles = StyleSheet.create({
   newListingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   errorText: { color: '#B00020', fontSize: 13, marginVertical: 8 },
   listingPhoto: { height: 112, backgroundColor: '#EDEDED', borderRadius: 10 },
-  listingPhotoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  listingPhotoEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F3F0' },
   cardSave: { position: 'absolute', top: 6, right: 6 },
   listingName: { fontSize: 14, fontWeight: '500', marginTop: 6, color: '#111111' },
   listingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },

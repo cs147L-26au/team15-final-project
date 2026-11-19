@@ -2,13 +2,11 @@ import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   ScrollView,
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,9 +16,12 @@ import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
 import { ITEMS, SHOPS } from '../mock-data';
 import Avatar from '../components/Avatar';
+import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import SaveListingButton from '../components/SaveListingButton';
 import { type ListingStatusValue, setListingStatus } from '../lib/manage-listing';
+import { formatPostedAgo, listingIconName } from '../lib/listing-display';
+import { formatPaymentSummary } from '../lib/payment-methods';
 import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
 import { useAuth } from '../providers/AuthProvider';
@@ -48,6 +49,8 @@ type ListingDetailRow = {
   price_cents: number;
   condition: string;
   status: string;
+  created_at: string;
+  published_at: string | null;
   listing_images: { storage_path: string; position: number }[] | null;
   listing_tags: { tags: { name: string } | null }[] | null;
 };
@@ -66,7 +69,6 @@ export default function ItemDetailScreen() {
 
 function LiveListingDetail({ id }: { id: string }) {
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
   const [listing, setListing] = useState<ListingDetailRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [sellerName, setSellerName] = useState<string | null>(null);
@@ -80,7 +82,6 @@ function LiveListingDetail({ id }: { id: string }) {
   const [pickup, setPickup] = useState<PickupSpot | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [statusSaving, setStatusSaving] = useState<ListingStatusValue | null>(null);
-  const [activePhoto, setActivePhoto] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -92,7 +93,7 @@ function LiveListingDetail({ id }: { id: string }) {
       const { data, error: queryError } = await supabase
         .from('listings')
         .select(
-          'id, user_id, shop_id, pickup_location_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tags(name))',
+          'id, user_id, shop_id, pickup_location_id, name, description, price_cents, condition, status, created_at, published_at, listing_images(storage_path, position), listing_tags(tags(name))',
         )
         .eq('id', id)
         .maybeSingle();
@@ -105,7 +106,6 @@ function LiveListingDetail({ id }: { id: string }) {
       }
       const row = data as unknown as ListingDetailRow;
       setListing(row);
-      setActivePhoto(0);
 
       const paths = [...(row.listing_images ?? [])]
         .sort((a, b) => a.position - b.position)
@@ -208,66 +208,115 @@ function LiveListingDetail({ id }: { id: string }) {
     .map((t) => t.tags?.name)
     .filter((n): n is string => Boolean(n));
 
+  const sellerLabel = sellerName ?? 'Seller';
+  const sellerFirstName = sellerLabel.split(' ')[0];
+  const posted = formatPostedAgo(listing.published_at ?? listing.created_at);
+  const conditionLabel = CONDITION_LABEL[listing.condition] ?? listing.condition;
+  const payment = formatPaymentSummary(sellerContact.paymentMethods, sellerContact.venmoUsername);
+  const openEdit = () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
+  const openShop = listing.shop_id && shopName
+    ? () => router.push({ pathname: '/shops/[id]', params: { id: listing.shop_id! } })
+    : undefined;
+
   return (
     <View style={styles.root}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        <View style={styles.photoArea}>
-          {photoUrls.length > 0 ? (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(e) =>
-                setActivePhoto(Math.round(e.nativeEvent.contentOffset.x / width))
-              }
-              style={StyleSheet.absoluteFill}
-            >
-              {photoUrls.map((url) => (
-                <Image key={url} source={{ uri: url }} style={{ width, height: 330 }} resizeMode="cover" />
-              ))}
-            </ScrollView>
-          ) : (
-            <Text style={styles.photoLabel}>No photos</Text>
-          )}
-          {photoUrls.length > 1 ? (
-            <View style={styles.dotRow}>
-              {photoUrls.map((url, i) => (
-                <View key={url} style={[styles.dot, i === activePhoto && styles.dotActive]} />
-              ))}
-            </View>
-          ) : null}
-        </View>
+        <ListingPhotoGallery
+          emptyAction={isOwner ? { label: 'Add photos', onPress: openEdit } : undefined}
+          emptyHint={
+            isOwner
+              ? 'Listings with photos get more interest from buyers.'
+              : `Ask ${sellerFirstName} for a photo when you reach out.`
+          }
+          iconName={listingIconName(tags)}
+          urls={photoUrls}
+        />
 
         <View style={styles.body}>
-          <View style={styles.titleRow}>
-            <Text style={styles.itemName}>{listing.name}</Text>
-            <StatusPill status={STATUS_LABEL[listing.status] ?? 'Available'} />
-          </View>
-
-          <Text style={styles.price}>{formatPrice(listing.price_cents)}</Text>
-
-          <View style={styles.tagsRow}>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>Condition: {CONDITION_LABEL[listing.condition] ?? listing.condition}</Text>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.itemName}>{listing.name}</Text>
+            <View style={styles.priceRow}>
+              <Text style={styles.price}>{formatPrice(listing.price_cents)}</Text>
+              <StatusPill size="large" status={STATUS_LABEL[listing.status] ?? 'Available'} />
             </View>
-            {tags.map((t) => (
-              <View key={t} style={styles.tag}>
-                <Text style={styles.tagText}>{t}</Text>
-              </View>
-            ))}
+            {posted ? <Text style={styles.meta}>{posted}</Text> : null}
           </View>
 
-          {listing.description ? (
-            <Text style={styles.description}>{listing.description}</Text>
+          {!isOwner && listing.status !== 'available' ? (
+            <View style={[styles.notice, listing.status === 'sold' ? styles.noticeSold : styles.noticeReserved]}>
+              <Ionicons
+                color={listing.status === 'sold' ? '#4D4D4D' : '#7A4F00'}
+                name={listing.status === 'sold' ? 'checkmark-done-outline' : 'time-outline'}
+                size={18}
+              />
+              <Text style={[styles.noticeText, listing.status === 'reserved' && styles.noticeTextReserved]}>
+                {listing.status === 'sold'
+                  ? 'This item has sold. Save similar items from Browse so you catch the next one.'
+                  : `${sellerFirstName} is holding this for someone. You can still ask to be next in line.`}
+              </Text>
+            </View>
           ) : null}
 
-          <View style={styles.shopRow}>
-            <Avatar name={sellerName ?? 'Seller'} size={44} uri={sellerAvatarUrl} />
-            <View style={styles.shopInfo}>
-              <Text style={styles.shopName}>{sellerName ?? 'Seller'}</Text>
-              {shopName ? <Text style={styles.shopSeller}>{shopName}</Text> : null}
+          {listing.description ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>About this item</Text>
+              <Text style={styles.description}>{listing.description}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Details</Text>
+            <View style={styles.detailsCard}>
+              <DetailRow icon="sparkles-outline" label="Condition" value={conditionLabel} />
+              {tags.length > 0 || isOwner ? (
+                <DetailRow
+                  icon="pricetags-outline"
+                  label="Category"
+                  value={tags.length > 0 ? tags.join(', ') : 'None yet. Add one so buyers find it'}
+                />
+              ) : null}
+              <DetailRow
+                icon="location-outline"
+                label="Pickup"
+                last
+                value={pickup ? pickup.name : 'Arrange with the seller'}
+              />
             </View>
           </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
+            <TouchableOpacity
+              accessibilityHint={openShop ? `Opens ${shopName}` : undefined}
+              accessibilityRole={openShop ? 'button' : undefined}
+              activeOpacity={openShop ? 0.7 : 1}
+              disabled={!openShop}
+              onPress={openShop}
+              style={styles.sellerCard}
+            >
+              <Avatar name={sellerLabel} size={48} uri={sellerAvatarUrl} />
+              <View style={styles.sellerInfo}>
+                <Text style={styles.sellerName}>{sellerLabel}</Text>
+                <Text numberOfLines={1} style={styles.sellerSub}>
+                  {shopName ? `Sells at ${shopName}` : 'Stanford student'}
+                </Text>
+                <View style={styles.paymentLine}>
+                  <Ionicons color="#5C5C5C" name="wallet-outline" size={14} />
+                  <Text numberOfLines={1} style={styles.paymentText}>
+                    {payment ? `Accepts ${payment}` : 'Payment: ask when you reach out'}
+                  </Text>
+                </View>
+              </View>
+              {openShop ? <Ionicons color="#8A8A8A" name="chevron-forward" size={18} /> : null}
+            </TouchableOpacity>
+          </View>
+
+          {!isOwner ? (
+            <View style={styles.safety}>
+              <Ionicons color="#5C5C5C" name="shield-checkmark-outline" size={16} />
+              <Text style={styles.safetyText}>Meet in a public spot on campus and inspect the item before paying.</Text>
+            </View>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -307,7 +356,7 @@ function LiveListingDetail({ id }: { id: string }) {
             </View>
             <TouchableOpacity
               accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/add-listing', params: { id: listing.id } })}
+              onPress={openEdit}
               style={styles.editBtn}
             >
               <Ionicons name="create-outline" size={18} color="#111111" />
@@ -316,13 +365,21 @@ function LiveListingDetail({ id }: { id: string }) {
           </View>
         ) : (
           <View style={styles.ctaRow}>
+            <View style={styles.ctaPrice}>
+              <Text style={styles.ctaPriceValue}>{formatPrice(listing.price_cents)}</Text>
+              <Text style={styles.ctaPriceLabel}>{conditionLabel}</Text>
+            </View>
             <TouchableOpacity
               accessibilityHint="Shows how to reach the seller, pay, and pick up"
               accessibilityRole="button"
-              style={styles.ctaBtnPrimary}
+              accessibilityState={{ disabled: listing.status === 'sold' }}
+              disabled={listing.status === 'sold'}
+              style={[styles.ctaBtnPrimary, listing.status === 'sold' && styles.ctaBtnDisabled]}
               onPress={() => setIsContactOpen(true)}
             >
-              <Text style={styles.ctaBtnPrimaryText}>Contact seller</Text>
+              <Text style={[styles.ctaBtnPrimaryText, listing.status === 'sold' && styles.ctaBtnDisabledText]}>
+                {listing.status === 'sold' ? 'Sold' : 'Contact seller'}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -335,6 +392,26 @@ function LiveListingDetail({ id }: { id: string }) {
         seller={{ name: sellerName ?? 'Seller', avatarUrl: sellerAvatarUrl, ...sellerContact }}
         visible={isContactOpen}
       />
+    </View>
+  );
+}
+
+function DetailRow({
+  icon,
+  label,
+  value,
+  last = false,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  value: string;
+  last?: boolean;
+}) {
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.detailRow, !last && styles.detailRowDivider]}>
+      <Ionicons color="#5C5C5C" name={icon} size={18} />
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text numberOfLines={2} style={styles.detailValue}>{value}</Text>
     </View>
   );
 }
@@ -458,7 +535,43 @@ const styles = StyleSheet.create({
   editBtnText: { fontSize: 15, fontWeight: '600', color: '#111111' },
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
-  content: { paddingBottom: 100 },
+  content: { paddingBottom: 120 },
+  header: { gap: 6 },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  meta: { fontSize: 13, color: '#767676' },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, padding: 12 },
+  noticeSold: { backgroundColor: '#F2F2F2' },
+  noticeReserved: { backgroundColor: '#FFF6E5' },
+  noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: '#3D3D3D' },
+  noticeTextReserved: { color: '#5C3D00' },
+  section: { gap: 8, marginTop: 6 },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#111111' },
+  detailsCard: { borderWidth: 1, borderColor: '#E6E6E6', borderRadius: 12, paddingHorizontal: 14 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDDDDD' },
+  detailLabel: { width: 82, fontSize: 14, color: '#5C5C5C' },
+  detailValue: { flex: 1, fontSize: 14, fontWeight: '500', color: '#111111', textAlign: 'right' },
+  sellerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E6E6E6',
+    borderRadius: 12,
+  },
+  sellerInfo: { flex: 1, gap: 2 },
+  sellerName: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  sellerSub: { fontSize: 13, color: '#5C5C5C' },
+  paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
+  paymentText: { flex: 1, fontSize: 12, color: '#5C5C5C' },
+  safety: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  safetyText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#5C5C5C' },
+  ctaPrice: { justifyContent: 'center', minWidth: 72 },
+  ctaPriceValue: { fontSize: 18, fontWeight: '700', color: '#111111' },
+  ctaPriceLabel: { fontSize: 12, color: '#5C5C5C' },
+  ctaBtnDisabled: { backgroundColor: '#E6E6E6' },
+  ctaBtnDisabledText: { color: '#767676' },
   photoArea: {
     height: 330,
     backgroundColor: '#EDEDED',
@@ -497,8 +610,8 @@ const styles = StyleSheet.create({
   dotActive: { backgroundColor: '#111111' },
   body: { padding: 20, gap: 12 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
-  itemName: { flex: 1, fontSize: 22, fontWeight: '700', color: '#111111' },
-  price: { fontSize: 22, fontWeight: '600', color: '#111111' },
+  itemName: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: '#111111', lineHeight: 30 },
+  price: { fontSize: 22, fontWeight: '700', color: '#111111' },
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { backgroundColor: '#F2F2F2', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   tagText: { fontSize: 12, color: '#111111' },

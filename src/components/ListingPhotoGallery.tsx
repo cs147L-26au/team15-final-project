@@ -1,0 +1,215 @@
+import { Ionicons } from "@expo/vector-icons";
+import { type ComponentProps, useState } from "react";
+import {
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+type Props = {
+  urls: string[];
+  /** Category icon shown when there are no photos. */
+  iconName: string;
+  /** Under the "No photos yet" title, e.g. what the viewer can do about it. */
+  emptyHint: string;
+  emptyAction?: { label: string; onPress: () => void };
+};
+
+/** Swipeable listing photos that open full screen, or a clear "no photos" state. */
+export default function ListingPhotoGallery({ urls, iconName, emptyHint, emptyAction }: Props) {
+  const { width, height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [active, setActive] = useState(0);
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  // Near-square, like the photos people take of items, but never most of the screen.
+  const photoHeight = Math.round(Math.min(width * 0.95, screenHeight * 0.52));
+
+  if (urls.length === 0) {
+    return (
+      <View style={[styles.empty, { paddingTop: insets.top + 56 }]}>
+        <View style={styles.emptyIcon}>
+          <Ionicons color="#6B6B6B" name={iconName as IconName} size={38} />
+        </View>
+        <Text style={styles.emptyTitle}>No photos yet</Text>
+        <Text style={styles.emptyHint}>{emptyHint}</Text>
+        {emptyAction ? (
+          <TouchableOpacity accessibilityRole="button" onPress={emptyAction.onPress} style={styles.emptyAction}>
+            <Ionicons color="#111111" name="camera-outline" size={16} />
+            <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={{ height: photoHeight }}>
+      <ScrollView
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.x / width))}
+      >
+        {urls.map((url, i) => (
+          <Pressable
+            key={url}
+            accessibilityHint="Opens the photo full screen"
+            accessibilityLabel={`Photo ${i + 1} of ${urls.length}`}
+            accessibilityRole="imagebutton"
+            onPress={() => setViewerIndex(i)}
+          >
+            <Image resizeMode="cover" source={{ uri: url }} style={{ width, height: photoHeight }} />
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {urls.length > 1 ? (
+        <View pointerEvents="none" style={styles.dotRow}>
+          {urls.map((url, i) => (
+            <View key={url} style={[styles.dot, i === active && styles.dotActive]} />
+          ))}
+        </View>
+      ) : null}
+      <View pointerEvents="none" style={styles.counter}>
+        <Ionicons color="#FFFFFF" name="expand-outline" size={12} />
+        {urls.length > 1 ? <Text style={styles.counterText}>{active + 1} / {urls.length}</Text> : null}
+      </View>
+
+      <PhotoViewer
+        index={viewerIndex}
+        onClose={() => setViewerIndex(null)}
+        urls={urls}
+      />
+    </View>
+  );
+}
+
+function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number | null; onClose: () => void }) {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const [current, setCurrent] = useState(0);
+
+  return (
+    <Modal
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={() => setCurrent(index ?? 0)}
+      statusBarTranslucent
+      visible={index !== null}
+    >
+      <View style={styles.viewer}>
+        <ScrollView
+          contentOffset={{ x: (index ?? 0) * width, y: 0 }}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
+        >
+          {urls.map((url, i) => (
+            <Image
+              key={url}
+              accessibilityLabel={`Photo ${i + 1} of ${urls.length}`}
+              resizeMode="contain"
+              source={{ uri: url }}
+              style={{ width, height }}
+            />
+          ))}
+        </ScrollView>
+        <View style={[styles.viewerBar, { top: insets.top + 8 }]}>
+          <Text style={styles.viewerCount}>{urls.length > 1 ? `${current + 1} / ${urls.length}` : ""}</Text>
+          <TouchableOpacity
+            accessibilityLabel="Close photo"
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={onClose}
+            style={styles.viewerClose}
+          >
+            <Ionicons color="#FFFFFF" name="close" size={24} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  empty: {
+    alignItems: "center",
+    backgroundColor: "#F4F3F0",
+    paddingBottom: 28,
+    paddingHorizontal: 32,
+  },
+  emptyIcon: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 40,
+    height: 80,
+    justifyContent: "center",
+    marginBottom: 12,
+    width: 80,
+  },
+  emptyTitle: { color: "#111111", fontSize: 16, fontWeight: "600" },
+  emptyHint: { color: "#5C5C5C", fontSize: 13, lineHeight: 18, marginTop: 4, textAlign: "center" },
+  emptyAction: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#CFCFCF",
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 6,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  emptyActionText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  dotRow: {
+    alignSelf: "center",
+    bottom: 12,
+    flexDirection: "row",
+    gap: 6,
+    position: "absolute",
+  },
+  dot: { backgroundColor: "rgba(255,255,255,0.55)", borderRadius: 4, height: 7, width: 7 },
+  dotActive: { backgroundColor: "#FFFFFF" },
+  counter: {
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.55)",
+    borderRadius: 999,
+    bottom: 10,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    position: "absolute",
+    right: 12,
+  },
+  counterText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  viewer: { backgroundColor: "#000000", flex: 1 },
+  viewerBar: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    left: 16,
+    position: "absolute",
+    right: 16,
+  },
+  viewerCount: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  viewerClose: {
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.18)",
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+});
