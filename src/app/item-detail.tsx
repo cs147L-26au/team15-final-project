@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   ScrollView,
   View,
@@ -11,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
@@ -19,6 +20,7 @@ import { ITEMS, SHOPS } from '../mock-data';
 import Avatar from '../components/Avatar';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import SaveListingButton from '../components/SaveListingButton';
+import { type ListingStatusValue, setListingStatus } from '../lib/manage-listing';
 import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
 import { useAuth } from '../providers/AuthProvider';
@@ -77,11 +79,12 @@ function LiveListingDetail({ id }: { id: string }) {
   });
   const [pickup, setPickup] = useState<PickupSpot | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [statusSaving, setStatusSaving] = useState<ListingStatusValue | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let cancelled = false;
     async function load() {
       setIsLoading(true);
@@ -95,12 +98,14 @@ function LiveListingDetail({ id }: { id: string }) {
         .maybeSingle();
       if (cancelled) return;
       if (queryError || !data) {
+        setListing(null);
         setError(queryError?.message ?? 'This listing could not be found.');
         setIsLoading(false);
         return;
       }
       const row = data as unknown as ListingDetailRow;
       setListing(row);
+      setActivePhoto(0);
 
       const paths = [...(row.listing_images ?? [])]
         .sort((a, b) => a.position - b.position)
@@ -162,9 +167,24 @@ function LiveListingDetail({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id]));
 
-  if (isLoading || !listing) {
+  async function changeStatus(next: ListingStatusValue) {
+    if (!listing || listing.status === next || statusSaving) return;
+    const previous = listing.status;
+    setListing({ ...listing, status: next });
+    setStatusSaving(next);
+    try {
+      await setListingStatus(supabase, listing.id, next);
+    } catch (e) {
+      setListing((current) => (current ? { ...current, status: previous } : current));
+      Alert.alert('Could not update status', e instanceof Error ? e.message : 'Please try again.');
+    } finally {
+      setStatusSaving(null);
+    }
+  }
+
+  if (!listing) {
     return (
       <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.liveNav}>
@@ -266,7 +286,34 @@ function LiveListingDetail({ id }: { id: string }) {
 
       <View style={styles.cta}>
         {isOwner ? (
-          <Text style={styles.ownerNote}>This is your listing.</Text>
+          <View style={styles.ownerControls}>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Listing status" style={styles.statusRow}>
+              {(['available', 'reserved', 'sold'] as const).map((value) => {
+                const active = listing.status === value;
+                return (
+                  <TouchableOpacity
+                    key={value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active, busy: statusSaving === value }}
+                    onPress={() => void changeStatus(value)}
+                    style={[styles.statusOption, active && styles.statusOptionActive]}
+                  >
+                    <Text style={[styles.statusOptionText, active && styles.statusOptionTextActive]}>
+                      {STATUS_LABEL[value]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/add-listing', params: { id: listing.id } })}
+              style={styles.editBtn}
+            >
+              <Ionicons name="create-outline" size={18} color="#111111" />
+              <Text style={styles.editBtnText}>Edit</Text>
+            </TouchableOpacity>
+          </View>
         ) : (
           <View style={styles.ctaRow}>
             <TouchableOpacity
@@ -385,7 +432,30 @@ function MockItemDetail() {
 const styles = StyleSheet.create({
   liveNav: { paddingHorizontal: 16, paddingTop: 8 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  ownerNote: { textAlign: 'center', fontSize: 15, color: '#5C5C5C', paddingVertical: 14 },
+  ownerControls: { flexDirection: 'row', gap: 10 },
+  statusRow: {
+    flex: 1,
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  statusOption: { flex: 1, height: 48, alignItems: 'center', justifyContent: 'center' },
+  statusOptionActive: { backgroundColor: '#111111' },
+  statusOptionText: { fontSize: 14, fontWeight: '500', color: '#3D3D3D' },
+  statusOptionTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  editBtn: {
+    height: 50,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  editBtnText: { fontSize: 15, fontWeight: '600', color: '#111111' },
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { paddingBottom: 100 },

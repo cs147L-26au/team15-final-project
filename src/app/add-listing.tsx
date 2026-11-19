@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -14,8 +15,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { goBack } from '../lib/navigation';
+import {
+  LISTING_MEDIA_BUCKET,
+  MAX_LISTING_PHOTOS,
+  deleteListing,
+  formatPriceInput,
+  removeListingFiles,
+  replaceListingImages,
+  replaceListingTags,
+  validateListingFields,
+} from '../lib/manage-listing';
 
 import { ErrorMessage } from '../components/ui';
 import { prepareShopPhoto, readShopPhoto, removePreparedPhoto, type ShopPhoto } from '../lib/shop-photo';
@@ -34,23 +45,75 @@ const CONDITION_DB: Record<string, string> = {
   Fair: 'fair',
 };
 
-const MEDIA_BUCKET = 'marketplace-media';
-const MAX_PHOTOS = 10;
+const CONDITION_LABEL: Record<string, string> = Object.fromEntries(
+  Object.entries(CONDITION_DB).map(([label, value]) => [value, label]),
+);
+
+const MEDIA_BUCKET = LISTING_MEDIA_BUCKET;
+const MAX_PHOTOS = MAX_LISTING_PHOTOS;
 
 type ShopOption = { id: string; name: string; color: string };
 type TagOption = { id: string; name: string };
+/** A photo already on the listing (has a storage path) or one picked in this session. */
+type FormPhoto = { uri: string; path?: string; prepared?: ShopPhoto };
+type EditableListingRow = {
+  user_id: string;
+  shop_id: string | null;
+  name: string;
+  description: string;
+  price_cents: number;
+  condition: string;
+  status: string;
+  listing_images: { storage_path: string; position: number }[] | null;
+  listing_tags: { tag_id: string; tags: { name: string } | null }[] | null;
+};
 
-// Returns price in cents, or null if the text is not a valid price. Blank = free.
-function parsePriceCents(raw: string): number | null {
-  const cleaned = raw.replace(/[$,\s]/g, '');
-  if (cleaned === '') return 0;
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
-  const cents = Math.round(parseFloat(cleaned) * 100);
-  return cents <= 100000000 ? cents : null;
+type FormValues = {
+  name: string;
+  price: string;
+  description: string;
+  selectedTags: string[];
+  condition: string;
+  availability: string;
+  selectedShopId: string | null;
+  photos: FormPhoto[];
+};
+
+/** Comparable fingerprint of the form, used to tell whether anything changed. */
+function formSnapshot(v: FormValues) {
+  return JSON.stringify({ ...v, selectedTags: [...v.selectedTags].sort(), photos: v.photos.map((p) => p.path ?? p.uri) });
 }
 
+const EMPTY_FORM: FormValues = {
+  name: '',
+  price: '',
+  description: '',
+  selectedTags: [],
+  condition: 'Like new',
+  availability: 'Available',
+  selectedShopId: null,
+  photos: [],
+};
+
+type ListingFields = {
+  shop_id: string | null;
+  name: string;
+  description: string;
+  price_cents: number;
+  condition: string;
+  status: string;
+};
+
+function errorMessage(e: unknown) {
+  return e instanceof Error ? e.message : (e as { message?: string })?.message;
+}
+
+/** New listing, or editing an existing one when opened with `?id=`. */
 export default function AddListingScreen() {
   const { isGuest, user } = useAuth();
+  const { id: editParam } = useLocalSearchParams<{ id?: string }>();
+  const editId = typeof editParam === 'string' && editParam ? editParam : null;
+  const isEditing = editId !== null;
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -58,11 +121,99 @@ export default function AddListingScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [condition, setCondition] = useState<string>('Like new');
   const [availability, setAvailability] = useState<string>('Available');
-  const [photos, setPhotos] = useState<ShopPhoto[]>([]);
+  const [photos, setPhotos] = useState<FormPhoto[]>([]);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
   const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [allowLeave, setAllowLeave] = useState(false);
+  // What the listing looked like when editing started (null until loaded).
+  const [original, setOriginal] = useState<{ tagIds: string[]; photoPaths: string[] } | null>(null);
+  const [baseline, setBaseline] = useState(() => formSnapshot(EMPTY_FORM));
+
+  const snapshot = formSnapshot({
+    name, price, description, selectedTags, condition, availability, selectedShopId, photos,
+  });
+  const hasChanges = snapshot !== baseline;
+  const isBusy = isSaving || isDeleting;
+
+  const disablePrevention = usePreventRemove(!allowLeave && (hasChanges || isBusy), ({ repeat }) => {
+    if (isBusy) {
+      Alert.alert('Please wait', isDeleting ? 'Your listing is being deleted.' : 'Your listing is being saved.');
+      return;
+    }
+    Alert.alert(
+      isEditing ? 'Discard your changes?' : 'Discard this listing?',
+      isEditing ? 'Your edits will not be saved.' : 'What you entered and the photos you picked will be removed.',
+      [
+        { text: 'Keep editing', style: 'cancel' },
+        { text: 'Discard', style: 'destructive', onPress: () => { setAllowLeave(true); repeat(); } },
+      ],
+    );
+  });
+
+  // Clean up photos prepared on this device when the screen closes.
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => () => photosRef.current.forEach((p) => removePreparedPhoto(p.prepared ?? null)), []);
+
+  // Editing: load the listing and fill in the form.
+  useEffect(() => {
+    if (!editId || !user) return;
+    let cancelled = false;
+    async function loadListing() {
+      const { data, error: loadError } = await supabase
+        .from('listings')
+        .select(
+          'user_id, shop_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tag_id, tags(name))',
+        )
+        .eq('id', editId!)
+        .maybeSingle();
+      if (cancelled) return;
+      const row = data as unknown as EditableListingRow | null;
+      if (loadError || !row) {
+        setError(loadError ? `Could not load this listing: ${loadError.message}` : 'This listing no longer exists.');
+        return;
+      }
+      if (row.user_id !== user!.id) {
+        setError('You can only edit your own listings.');
+        return;
+      }
+      const paths = [...(row.listing_images ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((i) => i.storage_path);
+      const signed = paths.length > 0
+        ? (await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600)).data ?? []
+        : [];
+      if (cancelled) return;
+      const urlByPath = new Map(signed.map((s) => [s.path, s.signedUrl]));
+      const loaded: FormValues = {
+        name: row.name,
+        price: formatPriceInput(row.price_cents),
+        description: row.description,
+        selectedTags: (row.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
+        condition: CONDITION_LABEL[row.condition] ?? 'Good',
+        availability: row.status.charAt(0).toUpperCase() + row.status.slice(1),
+        selectedShopId: row.shop_id,
+        photos: paths.map((path) => ({ path, uri: urlByPath.get(path) ?? '' })),
+      };
+      setName(loaded.name);
+      setPrice(loaded.price);
+      setDescription(loaded.description);
+      setSelectedTags(loaded.selectedTags);
+      setCondition(loaded.condition);
+      setAvailability(loaded.availability);
+      setSelectedShopId(loaded.selectedShopId);
+      setPhotos(loaded.photos);
+      setBaseline(formSnapshot(loaded));
+      setOriginal({ tagIds: (row.listing_tags ?? []).map((t) => t.tag_id), photoPaths: paths });
+    }
+    void loadListing();
+    return () => {
+      cancelled = true;
+    };
+  }, [editId, user]);
 
   // Live data for signed-in users; guests keep the local sample options.
   const [dbTags, setDbTags] = useState<TagOption[]>([]);
@@ -101,7 +252,7 @@ export default function AddListingScreen() {
     );
 
   async function addPhotos(source: 'camera' | 'library') {
-    if (isProcessingPhoto || isSaving) return;
+    if (isProcessingPhoto || isBusy) return;
     setError(null);
     if (photos.length >= MAX_PHOTOS) {
       setError(`You can add up to ${MAX_PHOTOS} photos.`);
@@ -137,7 +288,7 @@ export default function AddListingScreen() {
       for (const asset of result.assets.slice(0, MAX_PHOTOS - photos.length)) {
         prepared.push(await prepareShopPhoto(asset));
       }
-      setPhotos((prev) => [...prev, ...prepared]);
+      setPhotos((prev) => [...prev, ...prepared.map((photo) => ({ uri: photo.uri, prepared: photo }))]);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Could not add that photo. Try again.');
     } finally {
@@ -146,54 +297,76 @@ export default function AddListingScreen() {
   }
 
   const removePhoto = (index: number) => {
-    removePreparedPhoto(photos[index] ?? null);
+    removePreparedPhoto(photos[index]?.prepared ?? null);
     setPhotos((prev) => prev.filter((_, i) => i !== index));
   };
 
-  async function postListing() {
-    setError(null);
+  /** Storage paths for every photo in order, uploading the ones picked in this session. */
+  async function uploadNewPhotos(listingId: string, uploaded: string[]) {
+    const paths: string[] = [];
+    for (let i = 0; i < photos.length; i++) {
+      const photo = photos[i];
+      if (photo.path) {
+        paths.push(photo.path);
+        continue;
+      }
+      const path = `${user!.id}/listings/${listingId}/${Date.now()}-${i}.jpg`;
+      const body = await readShopPhoto(photo.prepared!);
+      const { error: uploadError } = await supabase.storage
+        .from(MEDIA_BUCKET)
+        .upload(path, body, { contentType: 'image/jpeg', upsert: false });
+      if (uploadError) throw uploadError;
+      uploaded.push(path);
+      paths.push(path);
+    }
+    return paths;
+  }
 
+  function leave(navigate: () => void) {
+    disablePrevention();
+    setAllowLeave(true);
+    navigate();
+  }
+
+  async function submit() {
+    setError(null);
     if (!user) {
       setError('Sign in to post a listing. Guest preview listings are not saved.');
       return;
     }
-
-    const trimmedName = name.trim();
-    const trimmedDescription = description.trim();
-    const priceCents = parsePriceCents(price);
-
-    if (!trimmedName) {
-      setError('Item name is required.');
+    const checked = validateListingFields({ name, price, description });
+    if ('error' in checked) {
+      setError(checked.error);
       return;
     }
-    if (trimmedName.length > 100) {
-      setError('Item name must be 100 characters or fewer.');
-      return;
-    }
-    if (priceCents === null) {
-      setError('Enter a valid price like 12 or 12.50, or leave it blank if free.');
-      return;
-    }
-    if (trimmedDescription.length > 2000) {
-      setError('Description must be 2000 characters or fewer.');
-      return;
-    }
+    const fields: ListingFields = {
+      shop_id: selectedShopId,
+      name: checked.value.name,
+      description: checked.value.description,
+      price_cents: checked.value.priceCents,
+      condition: CONDITION_DB[condition],
+      status: availability.toLowerCase(),
+    };
+    const tagIds = dbTags.filter((t) => selectedTags.includes(t.name)).map((t) => t.id);
 
     setIsSaving(true);
+    try {
+      if (editId) await saveChanges(editId, fields, tagIds);
+      else await createListing(fields, tagIds);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function createListing(fields: ListingFields, tagIds: string[]) {
     let listingId: string | null = null;
     const uploadedPaths: string[] = [];
-
     try {
       const { data: listing, error: listingError } = await supabase
         .from('listings')
         .insert({
-          user_id: user.id,
-          shop_id: selectedShopId,
-          name: trimmedName,
-          description: trimmedDescription,
-          price_cents: priceCents,
-          condition: CONDITION_DB[condition],
-          status: availability.toLowerCase(),
+          ...fields,
+          user_id: user!.id,
           published_at: new Date().toISOString(),
         })
         .select('id')
@@ -201,7 +374,6 @@ export default function AddListingScreen() {
       if (listingError) throw listingError;
       listingId = listing.id;
 
-      const tagIds = dbTags.filter((t) => selectedTags.includes(t.name)).map((t) => t.id);
       if (tagIds.length > 0) {
         const { error: tagError } = await supabase
           .from('listing_tags')
@@ -209,61 +381,106 @@ export default function AddListingScreen() {
         if (tagError) throw tagError;
       }
 
-      for (let i = 0; i < photos.length; i++) {
-        const photo = photos[i];
-        const path = `${user.id}/listings/${listing.id}/${Date.now()}-${i}.jpg`;
-        const body = await readShopPhoto(photo);
-        const { error: uploadError } = await supabase.storage
-          .from(MEDIA_BUCKET)
-          .upload(path, body, { contentType: 'image/jpeg', upsert: false });
-        if (uploadError) throw uploadError;
-        uploadedPaths.push(path);
-      }
-
-      if (uploadedPaths.length > 0) {
+      const paths = await uploadNewPhotos(listing.id, uploadedPaths);
+      if (paths.length > 0) {
         const { error: imageError } = await supabase
           .from('listing_images')
-          .insert(
-            uploadedPaths.map((storage_path, position) => ({
-              listing_id: listing.id,
-              storage_path,
-              position,
-            })),
-          );
+          .insert(paths.map((storage_path, position) => ({ listing_id: listing.id, storage_path, position })));
         if (imageError) throw imageError;
       }
 
-      photos.forEach((p) => removePreparedPhoto(p));
-      router.dismissTo('/(tabs)/my-items');
+      const postedId = listing.id;
+      leave(() => router.dismissTo('/(tabs)/my-items'));
+      Alert.alert('Listing posted', `"${fields.name}" is now live on Browse.`, [
+        { text: 'View listing', onPress: () => router.push({ pathname: '/item-detail', params: { id: postedId } }) },
+        { text: 'Done', style: 'cancel' },
+      ]);
     } catch (e) {
       // Roll back so a failed post never leaves a half-created listing behind.
-      if (uploadedPaths.length > 0) {
-        await supabase.storage.from(MEDIA_BUCKET).remove(uploadedPaths);
-      }
+      await removeListingFiles(supabase, uploadedPaths);
       if (listingId) {
         await supabase.from('listings').delete().eq('id', listingId);
       }
-      const message = e instanceof Error ? e.message : (e as { message?: string })?.message;
+      const message = errorMessage(e);
       setError(message ? `Could not post listing: ${message}` : 'Could not post listing. Try again.');
-    } finally {
-      setIsSaving(false);
     }
   }
+
+  async function saveChanges(listingId: string, fields: ListingFields, tagIds: string[]) {
+    if (!original) return;
+    const uploadedPaths: string[] = [];
+    try {
+      const { error: updateError } = await supabase.from('listings').update(fields).eq('id', listingId);
+      if (updateError) throw updateError;
+      await replaceListingTags(supabase, listingId, original.tagIds, tagIds);
+
+      const paths = await uploadNewPhotos(listingId, uploadedPaths);
+      const photosChanged =
+        paths.length !== original.photoPaths.length || paths.some((path, i) => path !== original.photoPaths[i]);
+      if (photosChanged) {
+        await replaceListingImages(supabase, listingId, original.photoPaths, paths);
+        await removeListingFiles(supabase, original.photoPaths.filter((path) => !paths.includes(path)));
+      }
+
+      leave(() => goBack({ pathname: '/item-detail', params: { id: listingId } }));
+    } catch (e) {
+      await removeListingFiles(supabase, uploadedPaths);
+      const message = errorMessage(e);
+      setError(message ? `Could not save changes: ${message}` : 'Could not save changes. Try again.');
+    }
+  }
+
+  function confirmDelete() {
+    if (!editId || !original || isBusy) return;
+    Alert.alert(
+      'Delete this listing?',
+      "It will be removed from Browse and from anyone's saved items. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void runDelete(editId, original.photoPaths) },
+      ],
+    );
+  }
+
+  async function runDelete(listingId: string, photoPaths: string[]) {
+    setError(null);
+    setIsDeleting(true);
+    try {
+      await deleteListing(supabase, listingId, photoPaths);
+      leave(() => router.dismissTo('/(tabs)/my-items'));
+    } catch (e) {
+      const message = errorMessage(e);
+      setError(message ? `Could not delete listing: ${message}` : 'Could not delete listing. Try again.');
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  const isFormReady = !isEditing || original !== null;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.navBar}>
-          <TouchableOpacity accessibilityRole="button" onPress={() => goBack('/(tabs)/my-items')}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/my-items')}
+          >
             <Text style={styles.navCancel}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={styles.navTitle}>New listing</Text>
-          <TouchableOpacity accessibilityRole="button" disabled={isSaving} onPress={() => void postListing()}>
+          <Text style={styles.navTitle}>{isEditing ? 'Edit listing' : 'New listing'}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={isBusy || !isFormReady || (isEditing && !hasChanges)}
+            onPress={() => void submit()}
+          >
             {isSaving ? (
               <ActivityIndicator color="#111111" size="small" />
             ) : (
-              <Text style={styles.navPost}>Post</Text>
+              <Text style={[styles.navPost, isEditing && !hasChanges && styles.navPostDisabled]}>
+                {isEditing ? 'Save' : 'Post'}
+              </Text>
             )}
           </TouchableOpacity>
         </View>
@@ -273,13 +490,18 @@ export default function AddListingScreen() {
         ) : null}
         {error ? <ErrorMessage message={error} /> : null}
 
+        {!isFormReady ? (
+          error ? null : <ActivityIndicator color="#111111" size="large" style={styles.formLoader} />
+        ) : (
+        <>
+
         {/* Photos */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photosRow}>
-          <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isSaving} onPress={() => void addPhotos('camera')}>
+          <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isBusy} onPress={() => void addPhotos('camera')}>
             <Ionicons name="camera-outline" size={22} color="#3D3D3D" />
             <Text style={styles.photoBtnText}>Take photo</Text>
           </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isSaving} onPress={() => void addPhotos('library')}>
+          <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isBusy} onPress={() => void addPhotos('library')}>
             <Ionicons name="image-outline" size={22} color="#3D3D3D" />
             <Text style={styles.photoBtnText}>Library</Text>
           </TouchableOpacity>
@@ -428,6 +650,27 @@ export default function AddListingScreen() {
             <Text style={styles.shopRowSub}>You have no shops yet. Create one from the Me tab.</Text>
           ) : null}
         </View>
+
+        {isEditing ? (
+          <TouchableOpacity
+            accessibilityHint="Asks for confirmation before deleting"
+            accessibilityRole="button"
+            disabled={isBusy}
+            onPress={confirmDelete}
+            style={styles.deleteBtn}
+          >
+            {isDeleting ? (
+              <ActivityIndicator color="#B42318" size="small" />
+            ) : (
+              <>
+                <Ionicons name="trash-outline" size={18} color="#B42318" />
+                <Text style={styles.deleteText}>Delete listing</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        ) : null}
+        </>
+        )}
       </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -438,6 +681,21 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
+  formLoader: { marginTop: 40 },
+  navPostDisabled: { color: '#A8A8A8' },
+  deleteBtn: {
+    alignItems: 'center',
+    borderColor: '#F1C7C3',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 8,
+    height: 48,
+    justifyContent: 'center',
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  deleteText: { color: '#B42318', fontSize: 15, fontWeight: '600' },
   navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
   navCancel: { fontSize: 15, color: '#111111' },
   navTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
