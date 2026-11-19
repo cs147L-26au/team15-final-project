@@ -1,0 +1,148 @@
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+
+import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/collections";
+
+type Props = {
+  visible: boolean;
+  title: string;
+  confirmLabel: string;
+  initialName?: string;
+  /** Names already in use, to catch duplicates before saving. */
+  existingNames: readonly string[];
+  onCancel: () => void;
+  /** Throw to show the error in the dialog and keep it open. */
+  onSubmit: (name: string) => Promise<void>;
+};
+
+/** Small cross-platform prompt for creating or renaming a collection. */
+export default function CollectionNameDialog({
+  visible,
+  title,
+  confirmLabel,
+  initialName = "",
+  existingNames,
+  onCancel,
+  onSubmit,
+}: Props) {
+  const [name, setName] = useState(initialName);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (visible) {
+      setName(initialName);
+      setError(null);
+    }
+  }, [visible, initialName]);
+
+  async function submit() {
+    const validationError = validateCollectionName(name, existingNames, initialName || undefined);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    setIsSaving(true);
+    setError(null);
+    try {
+      await onSubmit(name.trim());
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Unable to save this collection.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <Modal animationType="fade" onRequestClose={onCancel} transparent visible={visible}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={styles.backdrop}
+      >
+        <Pressable accessibilityLabel="Close" onPress={onCancel} style={StyleSheet.absoluteFill} />
+        <View accessibilityViewIsModal style={styles.card}>
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+          <TextInput
+            accessibilityLabel="Collection name"
+            autoFocus
+            maxLength={COLLECTION_NAME_MAX_LENGTH}
+            onChangeText={(value) => {
+              setName(value);
+              if (error) setError(null);
+            }}
+            onSubmitEditing={() => void submit()}
+            placeholder="e.g. Dorm ideas"
+            placeholderTextColor="#A8A8A8"
+            returnKeyType="done"
+            style={styles.input}
+            value={name}
+          />
+          <View style={styles.metaRow}>
+            <Text accessibilityLiveRegion="polite" style={styles.error}>{error ?? ""}</Text>
+            <Text style={styles.counter}>
+              {name.length}/{COLLECTION_NAME_MAX_LENGTH}
+            </Text>
+          </View>
+          <View style={styles.actions}>
+            <TouchableOpacity accessibilityRole="button" onPress={onCancel} style={styles.button}>
+              <Text style={styles.cancelText}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isSaving }}
+              disabled={isSaving}
+              onPress={() => void submit()}
+              style={[styles.button, styles.confirmButton]}
+            >
+              {isSaving ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.confirmText}>{confirmLabel}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.4)",
+    flex: 1,
+    justifyContent: "center",
+    padding: 24,
+  },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 16, gap: 10, maxWidth: 400, padding: 20, width: "100%" },
+  title: { color: "#111111", fontSize: 17, fontWeight: "700" },
+  input: {
+    borderColor: "#CFCFCF",
+    borderRadius: 10,
+    borderWidth: 1,
+    color: "#111111",
+    fontSize: 15,
+    height: 44,
+    paddingHorizontal: 12,
+  },
+  metaRow: { flexDirection: "row", gap: 8, justifyContent: "space-between", minHeight: 16 },
+  error: { color: "#B42318", flex: 1, fontSize: 12 },
+  counter: { color: "#767676", fontSize: 12 },
+  actions: { flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 4 },
+  button: { alignItems: "center", borderRadius: 10, height: 42, justifyContent: "center", minWidth: 88, paddingHorizontal: 16 },
+  confirmButton: { backgroundColor: "#111111" },
+  cancelText: { color: "#111111", fontSize: 15, fontWeight: "500" },
+  confirmText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+});

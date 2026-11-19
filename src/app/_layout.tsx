@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="edit-profile" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="saved-items" />
+          <Stack.Screen name="collection" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
       </ProfileProvider>

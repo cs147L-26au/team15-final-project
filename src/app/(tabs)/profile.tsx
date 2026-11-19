@@ -227,7 +227,7 @@ function AccountMeScreen() {
           <View style={styles.settingsDivider} />
           <SettingsRow
             icon="bookmark-outline"
-            label="Saved items"
+            label="Saved & collections"
             onPress={() => router.push("/saved-items")}
           />
           <SettingsRow

@@ -16,6 +16,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
 import { ITEMS, SHOPS } from '../mock-data';
+import SaveListingButton from '../components/SaveListingButton';
 import StatusPill from '../components/StatusPill';
 import { useAuth } from '../providers/AuthProvider';
 
@@ -168,6 +169,7 @@ function LiveListingDetail({ id }: { id: string }) {
             <TouchableOpacity style={styles.circleBtn} onPress={() => router.back()} accessibilityLabel="Go back">
               <Ionicons name="chevron-back" size={20} color="#111111" />
             </TouchableOpacity>
+            {isOwner ? null : <SaveListingButton listingId={listing.id} />}
           </SafeAreaView>
           {photoUrls.length > 1 ? (
             <View style={styles.dotRow}>

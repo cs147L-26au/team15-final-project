@@ -1,0 +1,367 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import {
+  addToCollection,
+  type Collection,
+  createCollection,
+  fetchCollections,
+  fetchListingSaveState,
+  removeFromCollection,
+  saveListing,
+  unsaveListing,
+} from "../lib/collections";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../providers/AuthProvider";
+import CollectionNameDialog from "./CollectionNameDialog";
+
+function messageFrom(error: unknown) {
+  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
+}
+
+/**
+ * Bookmark button for a listing. The first tap saves it and opens a sheet to
+ * file it into collections; later taps reopen the sheet.
+ */
+export default function SaveListingButton({ listingId }: { listingId: string }) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [saved, setSaved] = useState(false);
+  const [memberOf, setMemberOf] = useState<string[]>([]);
+  const [isReady, setIsReady] = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetchListingSaveState(supabase, userId, listingId)
+      .then((state) => {
+        if (cancelled) return;
+        setSaved(state.saved);
+        setMemberOf(state.collectionIds);
+      })
+      .catch(() => {
+        // Leave the button usable; saving will surface any real error.
+      })
+      .finally(() => {
+        if (!cancelled) setIsReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, listingId]);
+
+  if (!userId) return null;
+
+  async function onPress() {
+    if (!userId) return;
+    if (!saved) {
+      setSaved(true);
+      try {
+        await saveListing(supabase, userId, listingId);
+      } catch (error) {
+        setSaved(false);
+        Alert.alert("Couldn't save", messageFrom(error));
+        return;
+      }
+    }
+    setIsSheetOpen(true);
+  }
+
+  return (
+    <>
+      <TouchableOpacity
+        accessibilityHint={saved ? "Choose collections for this item" : "Saves this item"}
+        accessibilityLabel={saved ? "Saved" : "Save"}
+        accessibilityRole="button"
+        accessibilityState={{ selected: saved, busy: !isReady }}
+        disabled={!isReady}
+        hitSlop={6}
+        onPress={() => void onPress()}
+        style={styles.circleBtn}
+      >
+        <Ionicons color="#111111" name={saved ? "bookmark" : "bookmark-outline"} size={20} />
+      </TouchableOpacity>
+      <SaveToCollectionSheet
+        listingId={listingId}
+        memberOf={memberOf}
+        onChangeMembership={setMemberOf}
+        onChangeSaved={setSaved}
+        onClose={() => setIsSheetOpen(false)}
+        saved={saved}
+        userId={userId}
+        visible={isSheetOpen}
+      />
+    </>
+  );
+}
+
+type SheetProps = {
+  visible: boolean;
+  userId: string;
+  listingId: string;
+  saved: boolean;
+  memberOf: string[];
+  onChangeSaved: (saved: boolean) => void;
+  onChangeMembership: (collectionIds: string[]) => void;
+  onClose: () => void;
+};
+
+function SaveToCollectionSheet({
+  visible,
+  userId,
+  listingId,
+  saved,
+  memberOf,
+  onChangeSaved,
+  onChangeMembership,
+  onClose,
+}: SheetProps) {
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isNaming, setIsNaming] = useState(false);
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      setCollections(await fetchCollections(supabase, userId));
+    } catch (loadError) {
+      setError(messageFrom(loadError));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId]);
+
+  useEffect(() => {
+    if (visible) void load();
+  }, [visible, load]);
+
+  async function toggleCollection(collectionId: string) {
+    if (busyId) return;
+    const isMember = memberOf.includes(collectionId);
+    setBusyId(collectionId);
+    setError(null);
+    try {
+      if (isMember) {
+        await removeFromCollection(supabase, collectionId, listingId);
+        onChangeMembership(memberOf.filter((id) => id !== collectionId));
+      } else {
+        // A collection holds saved items, so make sure this one is saved.
+        if (!saved) {
+          await saveListing(supabase, userId, listingId);
+          onChangeSaved(true);
+        }
+        await addToCollection(supabase, userId, collectionId, listingId);
+        onChangeMembership([...memberOf, collectionId]);
+      }
+    } catch (toggleError) {
+      setError(messageFrom(toggleError));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeFromSaved() {
+    setBusyId("saved");
+    setError(null);
+    try {
+      await unsaveListing(supabase, userId, listingId);
+      onChangeSaved(false);
+      onChangeMembership([]);
+      onClose();
+    } catch (unsaveError) {
+      setError(messageFrom(unsaveError));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function confirmRemoveFromSaved() {
+    if (memberOf.length === 0) {
+      void removeFromSaved();
+      return;
+    }
+    Alert.alert(
+      "Remove from saved?",
+      `It will also be removed from ${memberOf.length === 1 ? "1 collection" : `${memberOf.length} collections`}.`,
+      [
+        { style: "cancel", text: "Cancel" },
+        { onPress: () => void removeFromSaved(), style: "destructive", text: "Remove" },
+      ],
+    );
+  }
+
+  async function createAndAdd(name: string) {
+    const created = await createCollection(supabase, userId, name);
+    if (!saved) {
+      await saveListing(supabase, userId, listingId);
+      onChangeSaved(true);
+    }
+    await addToCollection(supabase, userId, created.id, listingId);
+    setCollections((current) => [...current, { ...created, listingIds: [listingId] }]);
+    onChangeMembership([...memberOf, created.id]);
+    setIsNaming(false);
+  }
+
+  return (
+    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+      <View style={styles.backdrop}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.sheet}>
+          <View style={styles.handle} />
+          <View style={styles.sheetHeader}>
+            <View style={styles.savedBadge}>
+              <Ionicons color="#FFFFFF" name={saved ? "checkmark" : "bookmark-outline"} size={14} />
+            </View>
+            <Text accessibilityRole="header" style={styles.sheetTitle}>
+              {saved ? "Saved" : "Not saved"}
+            </Text>
+            <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={onClose} style={styles.doneBtn}>
+              <Text style={styles.doneText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.sheetSubtitle}>Add it to a collection to find it faster later.</Text>
+
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => setIsNaming(true)}
+              style={styles.row}
+            >
+              <View style={[styles.rowIcon, styles.newIcon]}>
+                <Ionicons color="#111111" name="add" size={22} />
+              </View>
+              <Text style={styles.rowLabel}>New collection</Text>
+            </TouchableOpacity>
+
+            {isLoading && collections.length === 0 ? (
+              <ActivityIndicator color="#111111" style={styles.loader} />
+            ) : null}
+
+            {collections.map((collection) => {
+              const checked = memberOf.includes(collection.id);
+              return (
+                <TouchableOpacity
+                  accessibilityLabel={collection.name}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ busy: busyId === collection.id, checked }}
+                  disabled={busyId !== null}
+                  key={collection.id}
+                  onPress={() => void toggleCollection(collection.id)}
+                  style={styles.row}
+                >
+                  <View style={styles.rowIcon}>
+                    <Ionicons color="#3B4E8A" name="albums-outline" size={20} />
+                  </View>
+                  <Text numberOfLines={1} style={styles.rowLabel}>{collection.name}</Text>
+                  {busyId === collection.id ? (
+                    <ActivityIndicator color="#111111" size="small" />
+                  ) : (
+                    <Ionicons
+                      color={checked ? "#111111" : "#BDBDBD"}
+                      name={checked ? "checkmark-circle" : "ellipse-outline"}
+                      size={24}
+                    />
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {saved ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={busyId !== null}
+              onPress={confirmRemoveFromSaved}
+              style={styles.removeBtn}
+            >
+              <Text style={styles.removeText}>Remove from saved</Text>
+            </TouchableOpacity>
+          ) : null}
+        </SafeAreaView>
+      </View>
+
+      <CollectionNameDialog
+        confirmLabel="Create"
+        existingNames={collections.map((c) => c.name)}
+        onCancel={() => setIsNaming(false)}
+        onSubmit={createAndAdd}
+        title="New collection"
+        visible={isNaming}
+      />
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  circleBtn: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { height: 1, width: 0 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    width: 40,
+    elevation: 2,
+  },
+  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: "75%",
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 12, width: 40 },
+  sheetHeader: { alignItems: "center", flexDirection: "row", gap: 10 },
+  savedBadge: {
+    alignItems: "center",
+    backgroundColor: "#111111",
+    borderRadius: 12,
+    height: 24,
+    justifyContent: "center",
+    width: 24,
+  },
+  sheetTitle: { color: "#111111", flex: 1, fontSize: 18, fontWeight: "700" },
+  doneBtn: { minHeight: 44, justifyContent: "center", paddingLeft: 12 },
+  doneText: { color: "#111111", fontSize: 15, fontWeight: "600" },
+  sheetSubtitle: { color: "#5C5C5C", fontSize: 13, marginBottom: 8 },
+  error: { color: "#B42318", fontSize: 13, marginBottom: 6 },
+  list: { flexGrow: 0 },
+  listContent: { paddingBottom: 8 },
+  row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56 },
+  rowIcon: {
+    alignItems: "center",
+    backgroundColor: "#E6E9F4",
+    borderRadius: 10,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+  newIcon: { backgroundColor: "#F2F2F2" },
+  rowLabel: { color: "#111111", flex: 1, fontSize: 15, fontWeight: "500" },
+  loader: { marginVertical: 12 },
+  removeBtn: { alignItems: "center", borderTopColor: "#EEEEEE", borderTopWidth: 1, paddingVertical: 14 },
+  removeText: { color: "#B42318", fontSize: 15, fontWeight: "500" },
+});
