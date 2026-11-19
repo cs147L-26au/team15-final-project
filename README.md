@@ -232,6 +232,29 @@ on both iOS and Android if the team has access to both. Also verify an invalid
 password, an empty shop name, airplane-mode loading errors, guest-mode restart,
 and returning from guest preview to sign-in.
 
+## Accessibility
+
+Selli follows WCAG 2.2 AA and the iOS/Android accessibility guidelines:
+
+- **Screen readers:** every icon button, photo, and pin has a spoken label;
+  screen and section titles are headers; option groups use radio/checkbox
+  roles with their state. Errors, saves, status changes, and search result
+  counts are spoken as they happen (iOS announcements, Android live regions).
+- **Text size:** all text follows the phone's text size (Dynamic Type / Font
+  size); buttons and rows grow with it instead of clipping.
+- **Contrast and targets:** text and icons meet 4.5:1 (3:1 for large text and
+  icons); controls are at least 44×44 points.
+- **Reduce Motion:** follows the phone's setting, or can be forced on or off in
+  **Settings → Accessibility**. Screens and sheets fade instead of sliding, the
+  map camera jumps instead of gliding, and the welcome tour stops scaling and
+  shifting.
+- **Settings → Accessibility** also turns spoken confirmations on or off and
+  shows the current text size and screen reader state.
+
+Preferences live in `src/providers/AccessibilityProvider.tsx` (stored on the
+device); helpers and tests are in `src/lib/accessibility.ts` and
+`tests/accessibility.test.mjs`.
+
 ## Project structure
 
 ```text
