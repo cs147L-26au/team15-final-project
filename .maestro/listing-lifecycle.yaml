@@ -70,6 +70,12 @@ env:
 - assertVisible: ".*\\$12.50.*"
 - assertVisible: ".*, Edit"
 - assertNotVisible: "Contact seller"
+# No photos: the seller gets the empty state with a way to add some.
+- assertVisible: "No photos yet"
+- assertVisible: ".*Add photos"
+- assertVisible: "Posted just now"
+- assertVisible: "Details"
+- assertVisible: "You’re the seller"
 - takeScreenshot: 1-owner-view
 
 # --- Status switch ---

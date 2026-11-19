@@ -74,8 +74,21 @@ appId: host.exp.Exponent
     visible: "Contact seller"
     timeout: 15000
 - assertNotVisible: ".*, Edit"
+# Listing page layout with a photo, and the full-screen viewer.
+- assertVisible: "Posted .*"
+- assertNotVisible: "No photos yet"
+- tapOn: "Photo 1 of \\d+"
+- assertVisible: "Close photo"
+- tapOn: "Close photo"
+- assertNotVisible: "Close photo"
+- scrollUntilVisible:
+    element: "Seller"
+    direction: DOWN
+- assertVisible: "Details"
+- assertVisible: "Condition: .*"
+- assertVisible: ".*Meet in a public spot.*"
 - tapOn: "Contact seller"
-- assertVisible: "Contact .*"
+- assertVisible: "Contact (?!seller).*"
 - assertVisible: "Payment"
 - assertVisible: "Pickup"
 - assertVisible: "Stay safe"
