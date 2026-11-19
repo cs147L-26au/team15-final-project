@@ -25,8 +25,14 @@ type ProfileContextValue = {
   profile: Profile | null;
   refreshProfile: () => Promise<void>;
   removeAvatar: () => Promise<void>;
-  saveDisplayName: (displayName: string) => Promise<void>;
+  saveProfileDetails: (details: ProfileDetails) => Promise<void>;
   setAvatarFromFile: (fileUri: string, mimeType?: string) => Promise<void>;
+};
+
+type ProfileDetails = {
+  displayName: string;
+  paymentMethods: string[];
+  venmoUsername: string | null;
 };
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
@@ -69,10 +75,16 @@ export function ProfileProvider({ children }: PropsWithChildren) {
     void refreshProfile();
   }, [userId, refreshProfile]);
 
-  const saveDisplayName = useCallback(
-    async (displayName: string) => {
+  const saveProfileDetails = useCallback(
+    async ({ displayName, paymentMethods, venmoUsername }: ProfileDetails) => {
       if (!userId) throw new Error("Sign in again to update your profile.");
-      await applyProfile(await updateProfile(userId, { display_name: displayName.trim() }));
+      await applyProfile(
+        await updateProfile(userId, {
+          display_name: displayName.trim(),
+          payment_methods: paymentMethods,
+          venmo_username: venmoUsername,
+        }),
+      );
     },
     [userId, applyProfile],
   );
@@ -108,10 +120,10 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       profile,
       refreshProfile,
       removeAvatar,
-      saveDisplayName,
+      saveProfileDetails,
       setAvatarFromFile,
     }),
-    [avatarUrl, error, isLoading, profile, refreshProfile, removeAvatar, saveDisplayName, setAvatarFromFile],
+    [avatarUrl, error, isLoading, profile, refreshProfile, removeAvatar, saveProfileDetails, setAvatarFromFile],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

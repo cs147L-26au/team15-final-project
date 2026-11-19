@@ -6,8 +6,10 @@ transactions, and advanced themes.
 
 ## Data model
 
-- `profiles`: public-safe display names and avatar paths. Emails stay private in
-  `auth.users`.
+- `profiles`: public-safe display names, avatar paths, and optional payment
+  info (accepted methods plus a Venmo username). Selli does not process
+  payments; Zelle contacts are shared in person, not stored. Emails stay
+  private in `auth.users`.
 - `shops`: seller-owned shops with optional cover image, pickup location,
   moving-out date, and an explicit publication flag.
 - `listings`: standalone or shop-linked listings with price in integer cents,

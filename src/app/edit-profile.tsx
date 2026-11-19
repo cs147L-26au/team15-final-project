@@ -1,6 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { Redirect, router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -16,6 +17,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../components/Avatar";
 import { ErrorMessage } from "../components/ui";
+import {
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
+  type PaymentMethod,
+  paymentChanges,
+  toPaymentMethods,
+  validateVenmoUsername,
+} from "../lib/payment-methods";
 import { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from "../lib/profile";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
@@ -26,17 +35,29 @@ function messageFrom(error: unknown, fallback: string) {
 
 export default function EditProfileScreen() {
   const { isGuest, user } = useAuth();
-  const { avatarUrl, profile, removeAvatar, saveDisplayName, setAvatarFromFile } = useProfile();
+  const { avatarUrl, profile, removeAvatar, saveProfileDetails, setAvatarFromFile } = useProfile();
   const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingPhoto, setIsUpdatingPhoto] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(() =>
+    toPaymentMethods(profile?.payment_methods),
+  );
+  const [venmoUsername, setVenmoUsername] = useState(profile?.venmo_username ?? "");
+  const loadedPaymentFor = useRef(profile ? profile.id : null);
 
   // The profile may still be loading when this screen opens.
   useEffect(() => {
     if (profile && !displayName) setDisplayName(profile.display_name);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.display_name]);
+
+  useEffect(() => {
+    if (!profile || loadedPaymentFor.current === profile.id) return;
+    loadedPaymentFor.current = profile.id;
+    setPaymentMethods(toPaymentMethods(profile.payment_methods));
+    setVenmoUsername(profile.venmo_username ?? "");
+  }, [profile]);
 
   if (!user) {
     return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
@@ -75,17 +96,31 @@ export default function EditProfileScreen() {
     }
   }
 
+  function togglePaymentMethod(method: PaymentMethod) {
+    setPaymentMethods((current) =>
+      current.includes(method) ? current.filter((m) => m !== method) : toPaymentMethods([...current, method]),
+    );
+  }
+
+  const acceptsVenmo = paymentMethods.includes("venmo");
+
   async function save() {
     setError(null);
-    const validationError = validateDisplayName(displayName);
+    const validationError =
+      validateDisplayName(displayName) ?? (acceptsVenmo ? validateVenmoUsername(venmoUsername) : null);
     if (validationError) {
       setError(validationError);
       return;
     }
 
+    const payment = paymentChanges(paymentMethods, venmoUsername);
     setIsSaving(true);
     try {
-      await saveDisplayName(displayName);
+      await saveProfileDetails({
+        displayName,
+        paymentMethods: payment.payment_methods,
+        venmoUsername: payment.venmo_username,
+      });
       router.back();
     } catch (saveError) {
       setError(messageFrom(saveError, "Unable to save your profile."));
@@ -176,6 +211,67 @@ export default function EditProfileScreen() {
           </View>
 
           <View style={styles.field}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>How buyers can pay you</Text>
+              <Text style={styles.counter}>Optional</Text>
+            </View>
+            <Text style={styles.hint}>
+              Selli doesn't handle payments. Sharing this helps buyers come ready to pay at pickup.
+            </Text>
+            <View style={styles.chips}>
+              {PAYMENT_METHODS.map((method) => {
+                const selected = paymentMethods.includes(method);
+                return (
+                  <TouchableOpacity
+                    accessibilityLabel={PAYMENT_METHOD_LABELS[method]}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected, disabled: isBusy }}
+                    disabled={isBusy}
+                    key={method}
+                    onPress={() => togglePaymentMethod(method)}
+                    style={[styles.chip, selected && styles.chipSelected]}
+                  >
+                    <Ionicons
+                      color={selected ? "#FFFFFF" : "#111111"}
+                      name={selected ? "checkmark" : "add"}
+                      size={16}
+                    />
+                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                      {PAYMENT_METHOD_LABELS[method]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {acceptsVenmo ? (
+              <View style={styles.venmoField}>
+                <Text style={styles.label}>Venmo username</Text>
+                <View style={styles.prefixedInput}>
+                  <Text style={styles.prefix}>@</Text>
+                  <TextInput
+                    accessibilityLabel="Venmo username"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!isBusy}
+                    maxLength={31}
+                    onChangeText={setVenmoUsername}
+                    placeholder="your-username"
+                    placeholderTextColor="#A8A8A8"
+                    style={styles.prefixedTextInput}
+                    value={venmoUsername.replace(/^@+/, "")}
+                  />
+                </View>
+                <Text style={styles.hint}>Optional. Buyers can look you up before pickup.</Text>
+              </View>
+            ) : null}
+            {paymentMethods.includes("zelle") ? (
+              <Text style={styles.hint}>
+                Share your Zelle phone or email in person. Your profile is visible to other users.
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.field}>
             <Text style={styles.label}>Email</Text>
             <Text style={styles.readOnly}>{user.email}</Text>
             <Text style={styles.hint}>Only you can see your email.</Text>
@@ -229,5 +325,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  hint: { fontSize: 12, color: "#767676" },
+  hint: { fontSize: 12, color: "#767676", lineHeight: 17 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
+  chip: {
+    alignItems: "center",
+    borderColor: "#CFCFCF",
+    borderRadius: 18,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 4,
+    minHeight: 36,
+    paddingHorizontal: 14,
+  },
+  chipSelected: { backgroundColor: "#111111", borderColor: "#111111" },
+  chipText: { color: "#111111", fontSize: 14, fontWeight: "500" },
+  chipTextSelected: { color: "#FFFFFF" },
+  venmoField: { gap: 6, marginTop: 8 },
+  prefixedInput: {
+    alignItems: "center",
+    borderColor: "#CFCFCF",
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    height: 44,
+    paddingHorizontal: 12,
+  },
+  prefix: { color: "#767676", fontSize: 15, marginRight: 2 },
+  prefixedTextInput: { color: "#111111", flex: 1, fontSize: 15, height: 44 },
 });

@@ -17,6 +17,12 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   "image/webp": "webp",
 };
 
+// Supabase returns plain error objects; wrap them so screens can show the
+// real message instead of a generic fallback.
+function toError(error: { message?: string }) {
+  return error instanceof Error ? error : new Error(error.message || "Something went wrong.");
+}
+
 export function defaultDisplayName(user: User) {
   const fromEmail = user.email?.split("@")[0]?.trim() ?? "";
   return (fromEmail || "Selli seller").slice(0, DISPLAY_NAME_MAX_LENGTH);
@@ -41,7 +47,7 @@ export async function fetchOrCreateProfile(user: User): Promise<Profile> {
     .select("*")
     .eq("id", user.id)
     .maybeSingle();
-  if (error) throw error;
+  if (error) throw toError(error);
   if (data) return data;
 
   const { data: created, error: insertError } = await supabase
@@ -57,16 +63,21 @@ export async function fetchOrCreateProfile(user: User): Promise<Profile> {
       .select("*")
       .eq("id", user.id)
       .single();
-    if (refetchError) throw refetchError;
+    if (refetchError) throw toError(refetchError);
     return existing;
   }
-  if (insertError) throw insertError;
+  if (insertError) throw toError(insertError);
   return created;
 }
 
 export async function updateProfile(
   userId: string,
-  changes: { display_name?: string; avatar_path?: string | null },
+  changes: {
+    avatar_path?: string | null;
+    display_name?: string;
+    payment_methods?: string[];
+    venmo_username?: string | null;
+  },
 ): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
@@ -74,7 +85,7 @@ export async function updateProfile(
     .eq("id", userId)
     .select()
     .single();
-  if (error) throw error;
+  if (error) throw toError(error);
   return data;
 }
 
@@ -96,7 +107,7 @@ export async function uploadAvatar(
   const { error } = await supabase.storage
     .from(MEDIA_BUCKET)
     .upload(path, body, { contentType: mimeType });
-  if (error) throw error;
+  if (error) throw toError(error);
   return path;
 }
 

@@ -19,6 +19,7 @@ import ShopCover from "../../components/ShopCover";
 import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import type { Shop } from "../../lib/database.types";
+import { formatPaymentSummary } from "../../lib/payment-methods";
 import { supabase } from "../../lib/supabase";
 import { ITEMS } from "../../mock-data";
 import { useAuth } from "../../providers/AuthProvider";
@@ -91,6 +92,7 @@ function AccountMeScreen() {
 
   const displayName = profile?.display_name ?? user?.email?.split("@")[0] ?? "";
   const since = memberSince(profile?.created_at ?? user?.created_at);
+  const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -121,6 +123,34 @@ function AccountMeScreen() {
             <Text style={styles.editProfileText}>Edit profile</Text>
           </TouchableOpacity>
         </View>
+
+        {profile ? (
+          paymentSummary ? (
+            <View style={styles.paymentRow}>
+              <Ionicons name="wallet-outline" size={18} color="#3D3D3D" />
+              <Text style={styles.paymentText}>Accepts {paymentSummary}</Text>
+            </View>
+          ) : (
+            // Optional, but nudge sellers to share it so buyers come ready.
+            <TouchableOpacity
+              accessibilityHint="Opens Edit profile"
+              accessibilityRole="button"
+              onPress={() => router.push("/edit-profile")}
+              style={styles.paymentPrompt}
+            >
+              <View style={styles.paymentPromptIcon}>
+                <Ionicons name="wallet-outline" size={20} color="#3B4E8A" />
+              </View>
+              <View style={styles.paymentPromptCopy}>
+                <Text style={styles.paymentPromptTitle}>Let buyers know how to pay</Text>
+                <Text style={styles.paymentPromptText}>
+                  Add Cash, Venmo, or Zelle so buyers come ready at pickup.
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#767676" />
+            </TouchableOpacity>
+          )
+        ) : null}
 
         {profileError ? <ErrorMessage message={profileError} /> : null}
         {error ? <ErrorMessage message={error} /> : null}
@@ -351,6 +381,34 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   editProfileText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  paymentRow: {
+    alignItems: "center",
+    alignSelf: "center",
+    flexDirection: "row",
+    gap: 6,
+  },
+  paymentText: { color: "#3D3D3D", flexShrink: 1, fontSize: 13 },
+  paymentPrompt: {
+    alignItems: "center",
+    backgroundColor: "#F3F5FB",
+    borderColor: "#DCE1F0",
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 12,
+    padding: 14,
+  },
+  paymentPromptIcon: {
+    alignItems: "center",
+    backgroundColor: "#E6E9F4",
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  paymentPromptCopy: { flex: 1, gap: 2 },
+  paymentPromptTitle: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  paymentPromptText: { color: "#5C5C5C", fontSize: 12, lineHeight: 17 },
   statsRow: {
     alignItems: "center",
     backgroundColor: "#F7F7F7",

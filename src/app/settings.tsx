@@ -170,8 +170,9 @@ export default function SettingsScreen() {
             <View style={[styles.rowStacked, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>What others can see</Text>
               <Text style={styles.rowHelp}>
-                Other Selli users see your display name, profile photo, and published shops and
-                listings. Your email, cart, and saved items stay private.
+                Other Selli users see your display name, profile photo, payment methods you
+                choose to share, and published shops and listings. Your email, cart, and saved
+                items stay private.
               </Text>
             </View>
           </View>

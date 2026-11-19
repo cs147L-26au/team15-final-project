@@ -244,21 +244,27 @@ export type Database = {
           created_at: string
           display_name: string
           id: string
+          payment_methods: string[]
           updated_at: string
+          venmo_username: string | null
         }
         Insert: {
           avatar_path?: string | null
           created_at?: string
           display_name: string
           id: string
+          payment_methods?: string[]
           updated_at?: string
+          venmo_username?: string | null
         }
         Update: {
           avatar_path?: string | null
           created_at?: string
           display_name?: string
           id?: string
+          payment_methods?: string[]
           updated_at?: string
+          venmo_username?: string | null
         }
         Relationships: []
       }
