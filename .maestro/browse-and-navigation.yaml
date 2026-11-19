@@ -119,15 +119,17 @@ appId: host.exp.Exponent
 - tapOn: "Me, tab.*"
 - assertVisible: "Edit profile"
 
-- scrollUntilVisible:
-    element: ".*Saved & collections.*"
-    direction: DOWN
-    centerElement: true
-- tapOn: ".*Saved & collections.*"
+- assertVisible: "My collections.*"
+- assertVisible: "\\d+ Collections"
+- tapOn: "See all"
 - assertVisible: "Back"
 - tapOn: "Back"
-- assertVisible: ".*Saved & collections.*"
+- assertVisible: "My collections.*"
 
+- scrollUntilVisible:
+    element: ".*Welcome tour & community norms.*"
+    direction: DOWN
+    centerElement: true
 - tapOn: ".*Welcome tour & community norms.*"
 - assertVisible: "Step 1 of \\d+"
 - tapOn: "Close"

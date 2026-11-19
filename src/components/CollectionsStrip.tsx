@@ -1,0 +1,245 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
+import {
+  type CollectionSummary,
+  createCollection,
+  fetchCollections,
+  fetchSavedListings,
+  signImagePaths,
+  summarizeCollections,
+} from "../lib/collections";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../providers/AuthProvider";
+import CollectionNameDialog from "./CollectionNameDialog";
+
+type Props = {
+  title: string;
+  /** Show the number of collections next to the title. */
+  showCount?: boolean;
+  /** Change this to reload, e.g. on the parent's pull-to-refresh. */
+  refreshKey?: number;
+  /** Lets the parent show counts without loading the same data twice. */
+  onCounts?: (counts: { collections: number; saved: number }) => void;
+};
+
+/** Your collections as a swipeable row, with All saved first and New at the end. */
+export default function CollectionsStrip({ title, showCount = false, refreshKey = 0, onCounts }: Props) {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const [collections, setCollections] = useState<CollectionSummary[]>([]);
+  const [savedCount, setSavedCount] = useState(0);
+  const [allSavedCover, setAllSavedCover] = useState<string | null>(null);
+  const [imageUrls, setImageUrls] = useState<Map<string, string>>(new Map());
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isNaming, setIsNaming] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!userId) return;
+    setError(null);
+    try {
+      const [saved, raw] = await Promise.all([
+        fetchSavedListings(supabase, userId),
+        fetchCollections(supabase, userId),
+      ]);
+      const summaries = summarizeCollections(raw, saved);
+      const firstSavedImage = saved.map((l) => l.imagePath).find(Boolean) ?? null;
+      setCollections(summaries);
+      setSavedCount(saved.length);
+      setAllSavedCover(firstSavedImage);
+      onCounts?.({ collections: summaries.length, saved: saved.length });
+      setImageUrls(
+        await signImagePaths(supabase, [firstSavedImage, ...summaries.map((c) => c.coverPath)]),
+      );
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load your collections.");
+    } finally {
+      setHasLoaded(true);
+    }
+    // onCounts is a notification callback; reloading when it changes identity would loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  useEffect(() => {
+    if (refreshKey > 0) void load();
+  }, [refreshKey, load]);
+
+  async function create(name: string) {
+    if (!userId) return;
+    const created = await createCollection(supabase, userId, name);
+    setIsNaming(false);
+    router.push({ pathname: "/collection", params: { id: created.id } });
+  }
+
+  if (!userId) return null;
+
+  const isEmpty = hasLoaded && savedCount === 0 && collections.length === 0;
+  const coverFor = (path: string | null) => (path ? imageUrls.get(path) : undefined);
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>
+          {title}
+          {showCount && hasLoaded ? ` (${collections.length})` : ""}
+        </Text>
+        {!isEmpty ? (
+          <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={() => router.push("/saved-items")}>
+            <Text style={styles.seeAll}>See all</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {!hasLoaded ? (
+        <ActivityIndicator color="#111111" style={styles.loader} />
+      ) : isEmpty ? (
+        <View style={styles.empty}>
+          <View style={styles.emptyIcon}>
+            <Ionicons color="#3B4E8A" name="albums-outline" size={22} />
+          </View>
+          <View style={styles.emptyCopy}>
+            <Text style={styles.emptyTitle}>Start a collection</Text>
+            <Text style={styles.emptyText}>
+              Tap the bookmark on any listing to save it, then group saves into collections like “Dorm ideas.”
+            </Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => router.dismissTo("/(tabs)")}>
+              <Text style={styles.emptyLink}>Browse listings</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.row}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
+          <Tile
+            cover={coverFor(allSavedCover)}
+            icon="bookmark"
+            label={`All saved, ${savedCount} ${savedCount === 1 ? "item" : "items"}`}
+            meta={`${savedCount} ${savedCount === 1 ? "item" : "items"}`}
+            name="All saved"
+            onPress={() => router.push("/saved-items")}
+          />
+          {collections.map((collection) => (
+            <Tile
+              key={collection.id}
+              cover={coverFor(collection.coverPath)}
+              icon="albums-outline"
+              label={`${collection.name}, ${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
+              meta={`${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
+              name={collection.name}
+              onPress={() => router.push({ pathname: "/collection", params: { id: collection.id } })}
+            />
+          ))}
+          <TouchableOpacity
+            accessibilityLabel="New collection"
+            accessibilityRole="button"
+            onPress={() => setIsNaming(true)}
+            style={styles.tile}
+          >
+            <View style={[styles.cover, styles.newCover]}>
+              <Ionicons color="#111111" name="add" size={28} />
+            </View>
+            <Text numberOfLines={1} style={styles.tileName}>New collection</Text>
+            <Text style={styles.tileMeta}>Group your saves</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      )}
+
+      <CollectionNameDialog
+        confirmLabel="Create"
+        existingNames={collections.map((c) => c.name)}
+        onCancel={() => setIsNaming(false)}
+        onSubmit={create}
+        title="New collection"
+        visible={isNaming}
+      />
+    </View>
+  );
+}
+
+function Tile({
+  cover,
+  icon,
+  label,
+  meta,
+  name,
+  onPress,
+}: {
+  cover: string | undefined;
+  icon: "bookmark" | "albums-outline";
+  label: string;
+  meta: string;
+  name: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={styles.tile}>
+      {cover ? (
+        <Image source={{ uri: cover }} style={styles.cover} />
+      ) : (
+        <View style={[styles.cover, styles.coverEmpty]}>
+          <Ionicons color="#3B4E8A" name={icon} size={26} />
+        </View>
+      )}
+      <Text numberOfLines={1} style={styles.tileName}>{name}</Text>
+      <Text style={styles.tileMeta}>{meta}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const TILE = 124;
+
+const styles = StyleSheet.create({
+  section: { gap: 10 },
+  header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  title: { color: "#111111", fontSize: 17, fontWeight: "600" },
+  seeAll: { color: "#111111", fontSize: 14, fontWeight: "500", textDecorationLine: "underline" },
+  error: { color: "#B42318", fontSize: 13 },
+  loader: { alignSelf: "flex-start", marginVertical: 12 },
+  row: { gap: 12, paddingRight: 4 },
+  tile: { width: TILE },
+  cover: { backgroundColor: "#EDEDED", borderRadius: 14, height: TILE, marginBottom: 6, width: TILE },
+  coverEmpty: { alignItems: "center", backgroundColor: "#E6E9F4", justifyContent: "center" },
+  newCover: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#CFCFCF",
+    borderStyle: "dashed",
+    borderWidth: 1.5,
+    justifyContent: "center",
+  },
+  tileName: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  tileMeta: { color: "#5C5C5C", fontSize: 12 },
+  empty: {
+    backgroundColor: "#F5F6FA",
+    borderRadius: 14,
+    flexDirection: "row",
+    gap: 12,
+    padding: 14,
+  },
+  emptyIcon: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+  emptyCopy: { flex: 1, gap: 4 },
+  emptyTitle: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  emptyText: { color: "#5C5C5C", fontSize: 13, lineHeight: 18 },
+  emptyLink: { color: "#111111", fontSize: 13, fontWeight: "600", marginTop: 2, textDecorationLine: "underline" },
+});

@@ -13,20 +13,19 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
+import CollectionsStrip from "../../components/CollectionsStrip";
 import GuestPreviewBanner from "../../components/GuestPreviewBanner";
 import SelliHeader from "../../components/SelliHeader";
-import ShopCover from "../../components/ShopCover";
 import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
-import type { Shop } from "../../lib/database.types";
 import { formatPaymentSummary } from "../../lib/payment-methods";
 import { supabase } from "../../lib/supabase";
 import { ITEMS } from "../../mock-data";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
 
-type Counts = { listings: number; saved: number };
-const EMPTY_COUNTS: Counts = { listings: 0, saved: 0 };
+type Counts = { listings: number; collections: number; saved: number };
+const EMPTY_COUNTS: Counts = { listings: 0, collections: 0, saved: 0 };
 
 function memberSince(createdAt?: string) {
   if (!createdAt) return null;
@@ -41,7 +40,7 @@ export default function MeScreen() {
 function AccountMeScreen() {
   const { user } = useAuth();
   const { avatarUrl, error: profileError, profile, refreshProfile } = useProfile();
-  const [shops, setShops] = useState<Shop[]>([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -53,30 +52,18 @@ function AccountMeScreen() {
       refresh ? setIsRefreshing(true) : setIsLoading(true);
       setError(null);
 
-      const countFor = (table: "listings" | "saved_items") =>
-        supabase.from(table).select("*", { count: "exact", head: true }).eq("user_id", user.id);
+      if (refresh) setRefreshKey((key) => key + 1);
 
-      const [shopsResult, listingsResult, savedResult] = await Promise.all([
-        supabase
-          .from("shops")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false }),
-        countFor("listings"),
-        countFor("saved_items"),
+      // Collections and saved counts come from the collections strip, which loads them anyway.
+      const [listingsResult] = await Promise.all([
+        supabase.from("listings").select("*", { count: "exact", head: true }).eq("user_id", user.id),
         refresh ? refreshProfile() : Promise.resolve(),
       ]);
 
-      const firstError =
-        shopsResult.error ?? listingsResult.error ?? savedResult.error;
-      if (firstError) {
-        setError(firstError.message);
+      if (listingsResult.error) {
+        setError(listingsResult.error.message);
       } else {
-        setShops(shopsResult.data ?? []);
-        setCounts({
-          listings: listingsResult.count ?? 0,
-          saved: savedResult.count ?? 0,
-        });
+        setCounts((current) => ({ ...current, listings: listingsResult.count ?? 0 }));
       }
       setIsLoading(false);
       setIsRefreshing(false);
@@ -158,78 +145,20 @@ function AccountMeScreen() {
         <View accessibilityRole="summary" style={styles.statsRow}>
           <Stat label="Listings" loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
           <View style={styles.statDivider} />
-          <Stat label="Shops" loading={isLoading} value={shops.length} />
+          <Stat label="Collections" loading={isLoading} onPress={() => router.push("/saved-items")} value={counts.collections} />
           <View style={styles.statDivider} />
           <Stat label="Saved" loading={isLoading} onPress={() => router.push("/saved-items")} value={counts.saved} />
         </View>
 
-        <View style={styles.sectionRow}>
-          <View style={styles.sectionTitleRow}>
-            <Text style={styles.sectionTitle}>My shops ({shops.length})</Text>
-            {!isLoading && !error ? (
-              <View accessibilityLabel="Live Supabase data" style={styles.liveBadge}>
-                <View style={styles.liveDot} />
-                <Text style={styles.liveBadgeText}>Supabase live</Text>
-              </View>
-            ) : null}
-          </View>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.newShopBtn}
-            onPress={() => router.push("/create-shop")}
-          >
-            <Text style={styles.newShopText}>+ New shop</Text>
-          </TouchableOpacity>
-        </View>
-
-        {isLoading ? (
-          <View style={styles.shopLoadingState}>
-            <ActivityIndicator color="#111111" />
-            <Text style={styles.emptyText}>Loading your shops…</Text>
-          </View>
-        ) : shops.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Text style={styles.emptyText}>No shops yet. Create one to start selling.</Text>
-          </View>
-        ) : (
-          shops.map((shop) => (
-            <TouchableOpacity
-              accessibilityLabel={`${shop.name}, ${shop.is_published ? "published" : "draft"}`}
-              accessibilityRole="button"
-              key={shop.id}
-              onPress={() => router.push({ pathname: "/shops/[id]", params: { id: shop.id } })}
-              style={styles.shopCard}
-            >
-              {shop.cover_image_path
-                ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.shopCover} />
-                : <View style={styles.shopCover} />}
-              <View style={styles.shopCardBody}>
-                <View style={styles.shopCardInfo}>
-                  <View style={styles.shopNameRow}>
-                    <Text numberOfLines={1} style={[styles.shopName, styles.shopNameFlex]}>{shop.name}</Text>
-                    <View style={[styles.shopBadge, shop.is_published ? styles.shopBadgeLive : styles.shopBadgeDraft]}>
-                      <Text style={[styles.shopBadgeText, shop.is_published && styles.shopBadgeTextLive]}>
-                        {shop.is_published ? "Published" : "Draft"}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text numberOfLines={2} style={styles.shopStats}>
-                    {shop.description || "No description provided"}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color="#767676" />
-              </View>
-            </TouchableOpacity>
-          ))
-        )}
+        <CollectionsStrip
+          onCounts={({ collections, saved }) => setCounts((current) => ({ ...current, collections, saved }))}
+          refreshKey={refreshKey}
+          showCount
+          title="My collections"
+        />
 
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
-          <SettingsRow
-            icon="bookmark-outline"
-            label="Saved & collections"
-            onPress={() => router.push("/saved-items")}
-          />
           <SettingsRow
             icon="heart-outline"
             label="Welcome tour & community norms"
@@ -458,30 +387,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   listItemBtnText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
-  sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  sectionTitleRow: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 8 },
   sectionTitle: { fontSize: 17, fontWeight: "600", color: "#111111" },
-  liveBadge: {
-    alignItems: "center",
-    backgroundColor: "#ECFDF3",
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  liveDot: { backgroundColor: "#17B26A", borderRadius: 3, height: 6, width: 6 },
-  liveBadgeText: { color: "#067647", fontSize: 10, fontWeight: "600" },
-  newShopBtn: {
-    alignItems: "center",
-    borderColor: "#111111",
-    borderRadius: 16,
-    borderWidth: 1,
-    height: 32,
-    justifyContent: "center",
-    paddingHorizontal: 12,
-  },
-  newShopText: { fontSize: 13, fontWeight: "600", color: "#111111" },
   emptyState: { backgroundColor: "#F7F7F7", borderRadius: 10, padding: 14 },
   emptyText: { fontSize: 13, color: "#5C5C5C", lineHeight: 20 },
   listingRow: {
@@ -505,20 +411,6 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   tagText: { fontSize: 10, color: "#5C5C5C" },
-  shopLoadingState: { alignItems: "center", flexDirection: "row", gap: 8, paddingVertical: 12 },
-  shopCard: { borderWidth: 1, borderColor: "#E0E0E0", borderRadius: 14, overflow: "hidden" },
-  shopCover: { height: 72, backgroundColor: "#E6DCCB" },
-  shopCardBody: { alignItems: "center", flexDirection: "row", gap: 12, padding: 12 },
-  shopCardInfo: { flex: 1 },
-  shopName: { fontSize: 15, fontWeight: "600", color: "#111111" },
-  shopNameRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  shopNameFlex: { flexShrink: 1 },
-  shopBadge: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  shopBadgeDraft: { backgroundColor: "#F1F1F1" },
-  shopBadgeLive: { backgroundColor: "#ECFDF3" },
-  shopBadgeText: { color: "#5C5C5C", fontSize: 11, fontWeight: "600" },
-  shopBadgeTextLive: { color: "#067647" },
-  shopStats: { fontSize: 12, color: "#5C5C5C", lineHeight: 17, marginTop: 2 },
   settingsList: { marginTop: 4 },
   settingsDivider: { height: 1, backgroundColor: "#E0E0E0" },
   settingsRow: {

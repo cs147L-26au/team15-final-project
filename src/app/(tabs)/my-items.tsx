@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, Touch
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import CollectionsStrip from '../../components/CollectionsStrip';
 import { supabase } from '../../lib/supabase';
 import type { Status } from '../../mock-data';
 import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SHOPS } from '../../mock-data';
@@ -44,6 +45,7 @@ export default function MyItemsScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const loadListings = useCallback(async () => {
     if (!user) return;
@@ -131,6 +133,7 @@ export default function MyItemsScreen() {
               tintColor="#111111"
               onRefresh={() => {
                 setIsRefreshing(true);
+                setRefreshKey((key) => key + 1);
                 void loadListings().finally(() => setIsRefreshing(false));
               }}
             />
@@ -219,6 +222,10 @@ export default function MyItemsScreen() {
                 </View>
               ))}
             </View>
+
+            <View style={styles.collectionsSection}>
+              <CollectionsStrip refreshKey={refreshKey} title="Saved & collections" />
+            </View>
           </>
         )}
       </ScrollView>
@@ -244,6 +251,7 @@ const styles = StyleSheet.create({
   rowInner: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
   thumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#EDEDED' },
   thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  collectionsSection: { marginTop: 28 },
   info: { flex: 1, gap: 2 },
   itemName: { fontSize: 15, fontWeight: '600', color: '#111111' },
   shopName: { fontSize: 13, color: '#5C5C5C' },
