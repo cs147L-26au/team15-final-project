@@ -169,6 +169,9 @@ export default function BrowseScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        // Taps on buttons and cards work while the search keyboard is open.
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           user ? <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} /> : undefined
         }
@@ -188,7 +191,7 @@ export default function BrowseScreen() {
               />
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
               <TouchableOpacity style={[styles.chip, { marginRight: 4 }]}>
                 <Text style={styles.chipText}>Sort: Price</Text>
               </TouchableOpacity>
@@ -271,7 +274,7 @@ export default function BrowseScreen() {
             </View>
 
             {usedCategories.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
                 {[null, ...usedCategories].map((category) => {
                   const selected = filters.tag === category;
                   return (
