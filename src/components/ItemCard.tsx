@@ -7,13 +7,13 @@ import StatusPill from './StatusPill';
 export default function ItemCard({ item }: { item: Item }) {
   return (
     <View style={styles.container}>
-      <TouchableOpacity onPress={() => router.push('/item-detail')} activeOpacity={0.8}>
+      <TouchableOpacity accessibilityLabel={`${item.name}, $${item.price}, ${item.status}`} accessibilityRole="button" onPress={() => router.push('/item-detail')} activeOpacity={0.8}>
         <View style={styles.photoWrap}>
           <View style={styles.photo} />
-          <TouchableOpacity style={styles.bookmarkBtn} hitSlop={8}>
+          <TouchableOpacity accessibilityLabel={`Save ${item.name}`} accessibilityRole="button" style={styles.bookmarkBtn} hitSlop={8}>
             <Ionicons name="bookmark-outline" size={18} color="#111111" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.cartBtn} hitSlop={8}>
+          <TouchableOpacity accessibilityLabel={`Add ${item.name} to cart`} accessibilityRole="button" style={styles.cartBtn} hitSlop={8}>
             <Ionicons name="add" size={16} color="#111111" />
           </TouchableOpacity>
         </View>

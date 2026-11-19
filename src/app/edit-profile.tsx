@@ -208,7 +208,7 @@ export default function EditProfileScreen() {
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               onChangeText={setDisplayName}
               placeholder="How buyers will see you"
-              placeholderTextColor="#A8A8A8"
+              placeholderTextColor="#767676"
               returnKeyType="done"
               onSubmitEditing={() => void save()}
               style={styles.input}
@@ -233,7 +233,7 @@ export default function EditProfileScreen() {
               maxLength={254}
               onChangeText={setContactEmail}
               placeholder="you@stanford.edu"
-              placeholderTextColor="#A8A8A8"
+              placeholderTextColor="#767676"
               style={styles.input}
               value={contactEmail}
             />
@@ -298,7 +298,7 @@ export default function EditProfileScreen() {
                     maxLength={31}
                     onChangeText={setVenmoUsername}
                     placeholder="your-username"
-                    placeholderTextColor="#A8A8A8"
+                    placeholderTextColor="#767676"
                     style={styles.prefixedTextInput}
                     value={venmoUsername.replace(/^@+/, "")}
                   />

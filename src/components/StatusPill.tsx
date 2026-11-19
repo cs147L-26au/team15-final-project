@@ -5,7 +5,7 @@ import type { Status } from '../mock-data';
 const TONES: Record<Status, { background: string; color: string; dot: string }> = {
   Available: { background: '#E8F5EC', color: '#1E6B37', dot: '#2E9E55' },
   Reserved: { background: '#FFF3DC', color: '#7A4F00', dot: '#D99A1E' },
-  Sold: { background: '#EDEDED', color: '#4D4D4D', dot: '#8A8A8A' },
+  Sold: { background: '#EDEDED', color: '#4D4D4D', dot: '#767676' },
 };
 
 export default function StatusPill({ status, size = 'small' }: { status: Status; size?: 'small' | 'large' }) {

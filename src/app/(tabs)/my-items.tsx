@@ -151,7 +151,7 @@ export default function MyItemsScreen() {
               {cartItems.map((item) =>
                 renderRow(
                   item,
-                  <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
+                  <TouchableOpacity accessibilityLabel={`Remove ${item.name} from cart`} accessibilityRole="button" style={styles.iconBtn} hitSlop={8}>
                     <Ionicons name="trash-outline" size={20} color="#5C5C5C" />
                   </TouchableOpacity>,
                 )
@@ -163,7 +163,7 @@ export default function MyItemsScreen() {
               {bookmarkedItems.map((item) =>
                 renderRow(
                   item,
-                  <TouchableOpacity style={styles.iconBtn} hitSlop={8}>
+                  <TouchableOpacity accessibilityLabel={`Unsave ${item.name}`} accessibilityRole="button" style={styles.iconBtn} hitSlop={8}>
                     <Ionicons name="bookmark" size={20} color="#111111" />
                   </TouchableOpacity>,
                 )
@@ -208,7 +208,7 @@ export default function MyItemsScreen() {
                       <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
                     ) : (
                       <View style={[styles.thumb, styles.thumbEmpty]}>
-                        <Ionicons name="image-outline" size={22} color="#9A9A9A" />
+                        <Ionicons name="image-outline" size={22} color="#767676" />
                       </View>
                     )}
                     <View style={styles.info}>

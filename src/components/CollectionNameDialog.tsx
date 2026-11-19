@@ -83,7 +83,7 @@ export default function CollectionNameDialog({
             }}
             onSubmitEditing={() => void submit()}
             placeholder="e.g. Dorm ideas"
-            placeholderTextColor="#A8A8A8"
+            placeholderTextColor="#767676"
             returnKeyType="done"
             style={styles.input}
             value={name}

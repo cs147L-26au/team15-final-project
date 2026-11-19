@@ -35,7 +35,7 @@ export default function SavedListingRow({ listing, imageUrl, onPress, action }: 
           <Image source={{ uri: imageUrl }} style={styles.thumb} />
         ) : (
           <View style={[styles.thumb, styles.thumbEmpty]}>
-            <Ionicons color="#9A9A9A" name="image-outline" size={22} />
+            <Ionicons color="#767676" name="image-outline" size={22} />
           </View>
         )}
         <View style={styles.info}>
