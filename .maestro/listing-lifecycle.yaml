@@ -1,0 +1,144 @@
+# End-to-end: post, view, change status, edit, discard, and delete a listing.
+# Needs: Metro running, Expo Go on the simulator, and a signed-in account.
+# Run:   maestro --device <simulator-id> test .maestro/listing-lifecycle.yaml
+# It posts a real listing named "Maestro test - ignore" and deletes it at the end.
+appId: host.exp.Exponent
+env:
+  ITEM: "Maestro test - ignore"
+---
+- openLink: exp://127.0.0.1:8081/--/my-items
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - tapOn:
+          point: "90%,48%"
+- runFlow:
+    when:
+      visible: "Stay safe"
+    commands:
+      - tapOn: "Close"
+# A previous run may have left the form open with unsaved text.
+- runFlow:
+    when:
+      visible: "Discard (this listing|your changes)\\?"
+    commands:
+      - tapOn: "Discard"
+- runFlow:
+    when:
+      visible: "Go back"
+    commands:
+      - tapOn: "Go back"
+- runFlow:
+    when:
+      visible: "My Items, tab.*"
+    commands:
+      - tapOn: "My Items, tab.*"
+- extendedWaitUntil:
+    visible: "Your listings.*"
+    timeout: 30000
+
+# --- New listing: validation and the discard prompt ---
+- tapOn: ".*New listing"
+- assertVisible: "Post"
+- tapOn: "Post"
+- assertVisible: "Item name is required."
+
+- tapOn:
+    id: "listing-name"
+- inputText: ${ITEM}
+- tapOn:
+    id: "listing-price"
+- inputText: "12.50"
+- tapOn: "Tags.*"  # closes the number pad (it has no Return key)
+
+- tapOn: "Cancel"
+- assertVisible: "Discard this listing\\?"
+- tapOn: "Keep editing"
+- assertVisible: "New listing"
+
+# --- Post and confirm ---
+- tapOn: "Decor"
+- tapOn: "Post"
+- extendedWaitUntil:
+    visible: "Listing posted"
+    timeout: 20000
+- tapOn: "View listing"
+- extendedWaitUntil:
+    visible: ".*${ITEM}.*"
+    timeout: 15000
+- assertVisible: ".*\\$12.50.*"
+- assertVisible: ".*, Edit"
+- assertNotVisible: "Contact seller"
+- takeScreenshot: 1-owner-view
+
+# --- Status switch ---
+- tapOn: "Reserved"
+- assertVisible:
+    text: "Reserved"
+    index: 1
+
+# --- Edit without changes: Save disabled, Cancel leaves quietly ---
+- tapOn: ".*, Edit"
+- extendedWaitUntil:
+    visible: "Edit listing"
+    timeout: 15000
+- assertVisible: ".*${ITEM}.*"
+- tapOn: "Save"
+- assertVisible: "Edit listing"  # nothing changed, so Save does nothing
+- tapOn: "Cancel"
+- assertNotVisible: "Discard your changes\\?"
+- assertVisible: ".*, Edit"
+
+# --- Edit and save ---
+- tapOn: ".*, Edit"
+- extendedWaitUntil:
+    visible: "Edit listing"
+    timeout: 15000
+- tapOn:
+    id: "listing-price"
+- eraseText: 10
+- inputText: "15"
+- tapOn: "Tags.*"  # closes the number pad (it has no Return key)
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: ".*\\$15( .*)?"
+    timeout: 20000
+- assertVisible: ".*${ITEM}.*"
+- takeScreenshot: 2-after-edit
+
+# The status survived the edit and a reload.
+- assertVisible:
+    text: "Reserved"
+    index: 1
+
+# --- Edit then cancel: discard prompt keeps the old values ---
+- tapOn: ".*, Edit"
+- extendedWaitUntil:
+    visible: "Edit listing"
+    timeout: 15000
+- tapOn:
+    id: "listing-price"
+- inputText: "0"
+- tapOn: "Tags.*"  # closes the number pad (it has no Return key)
+- tapOn: "Cancel"
+- assertVisible: "Discard your changes\\?"
+- tapOn: "Discard"
+- assertVisible: ".*\\$15( .*)?"
+
+# --- Delete ---
+- tapOn: ".*, Edit"
+- extendedWaitUntil:
+    visible: "Edit listing"
+    timeout: 15000
+- scrollUntilVisible:
+    element: ".*Delete listing"
+    direction: DOWN
+- tapOn: ".*Delete listing"
+- assertVisible: "Delete this listing\\?"
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Your listings.*"
+    timeout: 20000
+- assertNotVisible: ".*${ITEM}.*"
+- takeScreenshot: 3-after-delete

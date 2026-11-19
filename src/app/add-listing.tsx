@@ -522,6 +522,7 @@ export default function AddListingScreen() {
           <Text style={styles.label}>Item name</Text>
           <TextInput
             accessibilityLabel="Item name"
+            testID="listing-name"
             value={name}
             onChangeText={setName}
             placeholder="What are you listing?"
@@ -536,6 +537,7 @@ export default function AddListingScreen() {
           <Text style={styles.label}>Price</Text>
           <TextInput
             accessibilityLabel="Price"
+            testID="listing-price"
             value={price}
             onChangeText={setPrice}
             placeholder="$0  —  leave blank if free"

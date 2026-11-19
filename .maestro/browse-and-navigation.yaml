@@ -1,0 +1,138 @@
+# Browse search and filters, Contact seller on someone else's listing, and every
+# Me tab entry point opening and returning. Read-only: changes no data.
+# Needs: Metro running, Expo Go on the simulator, a signed-in account, and at
+# least one listing from another user.
+# Run:   maestro --device <simulator-id> test .maestro/browse-and-navigation.yaml
+appId: host.exp.Exponent
+---
+- openLink: exp://127.0.0.1:8081/--/
+# Close Expo Go's developer menu if a stray tap opened it.
+- runFlow:
+    when:
+      visible: "Toggle element inspector"
+    commands:
+      - tapOn:
+          point: "90%,48%"
+- runFlow:
+    when:
+      visible: "Stay safe"
+    commands:
+      - tapOn: "Close"
+- runFlow:
+    when:
+      visible: "Discard (this listing|your changes)\\?"
+    commands:
+      - tapOn: "Discard"
+- runFlow:
+    when:
+      visible: "Go back"
+    commands:
+      - tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Browse, tab.*"
+    timeout: 30000
+- tapOn: "Browse, tab.*"
+# Start from a clean Browse if a previous run left a search or filter on.
+- runFlow:
+    when:
+      visible: "Clear all"
+    commands:
+      - tapOn: "Clear all"
+- extendedWaitUntil:
+    visible: "Recent listings"
+    timeout: 30000
+
+# --- Search with no results, then recover ---
+- tapOn: "Search items"
+- inputText: "zzqx no such item"
+- assertVisible: "No matching items"
+- assertVisible: "Try a different search or fewer filters."
+- tapOn: "Clear filters"
+- assertVisible: "Recent listings"
+
+# --- Filters sheet: Free only, apply, then Clear all ---
+# Expo Go's floating gear (dev only) covers the filter button's center, so tap
+# its lower edge instead.
+- assertVisible: "Filters"
+- tapOn:
+    point: "89%,29%"
+- assertVisible: "Reset"
+- tapOn: "Free"
+- tapOn: "(Show \\d+ items?|No matching items)"
+- assertVisible: "Filters, 1 active"
+- assertVisible: "\\d+ results?"
+- tapOn: "Clear all"
+- assertVisible: "Recent listings"
+- assertVisible: "Filters"
+
+# --- Someone else's listing: Contact seller sheet ---
+- scrollUntilVisible:
+    element: "free dog.*"
+    direction: DOWN
+- tapOn: "free dog.*"
+- extendedWaitUntil:
+    visible: "Contact seller"
+    timeout: 15000
+- assertNotVisible: ".*, Edit"
+- tapOn: "Contact seller"
+- assertVisible: "Contact .*"
+- assertVisible: "Payment"
+- assertVisible: "Pickup"
+- assertVisible: "Stay safe"
+- takeScreenshot: contact-sheet
+- tapOn: "Close"
+- assertNotVisible: "Stay safe"
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Recent listings|\\d+ results?"
+    timeout: 10000
+
+# --- Me tab entry points all open and come back ---
+- tapOn: "Me, tab.*"
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 15000
+
+- tapOn: "\\d+ Saved"
+- extendedWaitUntil:
+    visible: "Saved"
+    timeout: 10000
+- assertVisible: "Collections|All saved.*|Nothing saved yet.*"
+- tapOn: "Back"
+- assertVisible: "Edit profile"
+
+- tapOn: "\\d+ Listings"
+- assertVisible: "Your listings.*"
+- tapOn: "Me, tab.*"
+- assertVisible: "Edit profile"
+
+- scrollUntilVisible:
+    element: ".*Saved & collections.*"
+    direction: DOWN
+    centerElement: true
+- tapOn: ".*Saved & collections.*"
+- assertVisible: "Back"
+- tapOn: "Back"
+- assertVisible: ".*Saved & collections.*"
+
+- tapOn: ".*Welcome tour & community norms.*"
+- assertVisible: "Step 1 of \\d+"
+- tapOn: "Close"
+- assertVisible: ".*Welcome tour & community norms.*"
+
+- scrollUntilVisible:
+    element: ".*Settings.*"
+    direction: DOWN
+    centerElement: true
+- tapOn: ".*Settings.*"
+- assertVisible: "Back"
+- tapOn: "Back"
+- assertVisible: ".*Welcome tour & community norms.*"
+
+- scrollUntilVisible:
+    element: "Edit profile"
+    direction: UP
+- tapOn: "Edit profile"
+- assertVisible: "Contact email for buyers"
+- tapOn: "Cancel"
+- assertVisible: ".*Member since.*"

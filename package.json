@@ -13,7 +13,8 @@
     "android": "expo start --go --android",
     "typecheck": "tsc --noEmit",
     "test:locations": "node --experimental-strip-types --test tests/maptiler.test.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "maestro test .maestro"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
