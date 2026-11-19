@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useEffect } from "react";
 import {
   AccessibilityInfo,
@@ -7,9 +8,13 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type StyleProp,
   type TextInputProps,
   View,
+  type ViewStyle,
 } from "react-native";
+
+import { colors, fontSize, radius, size } from "../theme";
 
 type ButtonProps = {
   children: ReactNode;
@@ -17,7 +22,13 @@ type ButtonProps = {
   loading?: boolean;
   onPress: () => void;
   variant?: "primary" | "secondary" | "danger";
+  /** Icon before the label. */
+  icon?: keyof typeof Ionicons.glyphMap;
+  accessibilityHint?: string;
+  style?: StyleProp<ViewStyle>;
 };
+
+/** The app's one main button: 50pt tall, 12pt corners. Use it for every primary action. */
 
 export function Button({
   children,
@@ -25,31 +36,34 @@ export function Button({
   loading = false,
   onPress,
   variant = "primary",
+  icon,
+  accessibilityHint,
+  style,
 }: ButtonProps) {
   const isDisabled = disabled || loading;
+  const textColor = variant === "secondary" ? colors.text : colors.onPrimary;
 
   return (
     <Pressable
+      accessibilityHint={accessibilityHint}
       accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         styles[`${variant}Button`],
         (pressed || isDisabled) && styles.buttonMuted,
+        style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={variant === "secondary" ? "#262626" : "#fff"} />
+        <ActivityIndicator color={textColor} />
       ) : (
-        <Text
-          style={[
-            styles.buttonText,
-            variant === "secondary" && styles.secondaryButtonText,
-          ]}
-        >
-          {children}
-        </Text>
+        <View style={styles.buttonContent}>
+          {icon ? <Ionicons color={textColor} name={icon} size={20} /> : null}
+          <Text style={[styles.buttonText, { color: textColor }]}>{children}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -65,7 +79,7 @@ export function Field({ label, multiline, style, ...props }: FieldProps) {
       <Text style={styles.label}>{label}</Text>
       <TextInput
         multiline={multiline}
-        placeholderTextColor="#767676"
+        placeholderTextColor={colors.textMuted}
         style={[styles.input, multiline && styles.multilineInput, style]}
         {...props}
       />
@@ -99,75 +113,39 @@ export function FullScreenLoader({ label }: { label: string }) {
 const styles = StyleSheet.create({
   button: {
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: radius.md,
     justifyContent: "center",
-    minHeight: 50,
+    minHeight: size.button,
     paddingHorizontal: 18,
   },
-  primaryButton: {
-    backgroundColor: "#111111",
-  },
-  secondaryButton: {
-    backgroundColor: "#f1f0f4",
-  },
-  dangerButton: {
-    backgroundColor: "#b42318",
-  },
-  buttonMuted: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  secondaryButtonText: {
-    color: "#262626",
-  },
-  fieldGroup: {
-    gap: 7,
-  },
-  label: {
-    color: "#111111",
-    fontSize: 13,
-    fontWeight: "500",
-  },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  primaryButton: { backgroundColor: colors.primary },
+  secondaryButton: { backgroundColor: colors.background, borderColor: colors.borderStrong, borderWidth: 1 },
+  dangerButton: { backgroundColor: colors.danger },
+  buttonMuted: { opacity: 0.6 },
+  buttonText: { fontSize: 16, fontWeight: "600" },
+  fieldGroup: { gap: 7 },
+  label: { color: colors.text, fontSize: fontSize.caption, fontWeight: "500" },
   input: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#CFCFCF",
-    borderRadius: 10,
+    backgroundColor: colors.background,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
     borderWidth: 1,
-    color: "#111111",
-    fontSize: 15,
-    minHeight: 44,
+    color: colors.text,
+    fontSize: fontSize.body,
+    minHeight: size.touch,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  multilineInput: {
-    minHeight: 120,
-    textAlignVertical: "top",
-  },
+  multilineInput: { minHeight: 120, textAlignVertical: "top" },
   errorBox: {
-    backgroundColor: "#fef3f2",
-    borderColor: "#fecdca",
-    borderRadius: 8,
+    backgroundColor: colors.dangerSurface,
+    borderColor: colors.dangerBorder,
+    borderRadius: radius.sm,
     borderWidth: 1,
     padding: 12,
   },
-  errorText: {
-    color: "#b42318",
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  loader: {
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    flex: 1,
-    gap: 12,
-    justifyContent: "center",
-  },
-  loaderText: {
-    color: "#5C5C5C",
-    fontSize: 15,
-  },
+  errorText: { color: colors.danger, fontSize: fontSize.callout, lineHeight: 20 },
+  loader: { alignItems: "center", backgroundColor: colors.background, flex: 1, gap: 12, justifyContent: "center" },
+  loaderText: { color: colors.textSecondary, fontSize: fontSize.body },
 });

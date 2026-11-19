@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useFocusEffect } from "expo-router";
-import { goBack } from "../lib/navigation";
+import ScreenHeader from "../components/ScreenHeader";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -124,17 +124,7 @@ export default function SavedItemsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.navBar}>
-        <TouchableOpacity
-          accessibilityLabel="Back"
-          accessibilityRole="button"
-          onPress={() => goBack("/(tabs)/profile")}
-          style={styles.backBtn}
-        >
-          <Ionicons name="chevron-back" size={22} color="#111111" />
-        </TouchableOpacity>
-        <Text accessibilityRole="header" style={styles.navTitle}>Saved</Text>
-      </View>
+      <ScreenHeader backTo="/(tabs)/profile" inset title="Saved" />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -251,18 +241,15 @@ export default function SavedItemsScreen() {
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: "#FFFFFF", flex: 1 },
-  navBar: { alignItems: "center", flexDirection: "row", gap: 8, height: 44, paddingHorizontal: 20 },
-  backBtn: { alignItems: "flex-start", height: 44, justifyContent: "center", width: 44 },
-  navTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
   sectionSpaced: { marginTop: 28, marginBottom: 4 },
-  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "700" },
+  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
   sectionMeta: { color: "#767676", fontSize: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { gap: 2, width: "48%" },
-  tileCover: { aspectRatio: 1, backgroundColor: "#EDEDED", borderRadius: 14, marginBottom: 6, width: "100%" },
+  tileCover: { aspectRatio: 1, backgroundColor: "#EDEDED", borderRadius: 12, marginBottom: 6, width: "100%" },
   tileCoverEmpty: { alignItems: "center", backgroundColor: "#E6E9F4", justifyContent: "center" },
   newTile: {
     alignItems: "center",

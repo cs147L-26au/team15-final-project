@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
-import type { Status } from '../mock-data';
+import type { Status } from '../lib/listing-display';
 
 // Color makes availability readable at a glance; the word keeps it accessible.
 const TONES: Record<Status, { background: string; color: string; dot: string }> = {

@@ -42,12 +42,12 @@ export default function AuthCallbackScreen() {
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: "#FFFFFF", flex: 1 },
   content: { flex: 1, gap: 18, justifyContent: "center", padding: 20 },
-  title: { color: "#111111", fontSize: 26, fontWeight: "700" },
+  title: { color: "#111111", fontSize: 28, fontWeight: "700" },
   button: {
     alignItems: "center",
     backgroundColor: "#111111",
-    borderRadius: 10,
-    height: 50,
+    borderRadius: 12,
+    minHeight: 50,
     justifyContent: "center",
   },
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import ScreenHeader, { HeaderIconButton } from "../components/ScreenHeader";
 import { goBack } from "../lib/navigation";
 import { useCallback, useState } from "react";
 import {
@@ -142,31 +143,12 @@ export default function CollectionScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.navBar}>
-        <TouchableOpacity
-          accessibilityLabel="Back"
-          accessibilityRole="button"
-          onPress={() => goBack("/saved-items")}
-          style={styles.navButton}
-        >
-          <Ionicons name="chevron-back" size={22} color="#111111" />
-        </TouchableOpacity>
-        <Text accessibilityRole="header" numberOfLines={1} style={styles.navTitle}>
-          {collection?.name ?? "Collection"}
-        </Text>
-        {collection ? (
-          <TouchableOpacity
-            accessibilityLabel="Collection options"
-            accessibilityRole="button"
-            onPress={openMenu}
-            style={[styles.navButton, styles.navButtonRight]}
-          >
-            <Ionicons name="ellipsis-horizontal" size={22} color="#111111" />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.navButton} />
-        )}
-      </View>
+      <ScreenHeader
+        backTo="/saved-items"
+        inset
+        right={collection ? <HeaderIconButton icon="ellipsis-horizontal" label="Collection options" onPress={openMenu} /> : null}
+        title={collection?.name ?? "Collection"}
+      />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -249,10 +231,6 @@ export default function CollectionScreen() {
 
 const styles = StyleSheet.create({
   safe: { backgroundColor: "#FFFFFF", flex: 1 },
-  navBar: { alignItems: "center", flexDirection: "row", gap: 8, height: 44, paddingHorizontal: 20 },
-  navButton: { height: 44, justifyContent: "center", width: 44 },
-  navButtonRight: { alignItems: "flex-end" },
-  navTitle: { color: "#111111", flex: 1, fontSize: 17, fontWeight: "600", textAlign: "center" },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
   meta: { color: "#767676", fontSize: 13, marginBottom: 4 },

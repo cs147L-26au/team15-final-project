@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   body: { gap: 20, paddingBottom: 16, paddingTop: 4 },
   section: { gap: 10 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between" },
-  sectionTitle: { color: "#111111", fontSize: 15, fontWeight: "600" },
+  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
   sectionHint: { color: "#767676", fontSize: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#111111",
     borderRadius: 12,
-    height: 50,
+    minHeight: 50,
     justifyContent: "center",
     marginBottom: 8,
     marginTop: 4,

@@ -1,6 +1,9 @@
 // Presentation helpers for listings, free of app imports so they can be unit
 // tested with plain Node.
 
+/** How a listing's status reads in the app. */
+export type Status = "Available" | "Reserved" | "Sold";
+
 // Category icons (Ionicons names). "Free" and "Moving sale" describe the deal,
 // not the item, so a real category wins when a listing has both.
 const CATEGORY_ICONS: Record<string, string> = {

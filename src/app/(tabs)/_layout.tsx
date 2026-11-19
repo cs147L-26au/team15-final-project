@@ -67,7 +67,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="my-items"
         options={{
-          title: 'My Items',
+          title: 'My items',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="bag-outline" size={size} color={color as string | undefined} />
           ),

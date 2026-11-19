@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   status: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "#EDF0E9" },
   message: { fontSize: 13, color: "#3D3D3D", lineHeight: 19 },
   loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#EDF0E9" },
-  failure: { position: "absolute", top: 64, left: 12, right: 12, backgroundColor: "#FFFFFFF2", padding: 12, borderRadius: 10 },
+  failure: { position: "absolute", top: 64, left: 12, right: 12, backgroundColor: "#FFFFFFF2", padding: 12, borderRadius: 12 },
   retry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   retryText: { fontSize: 14, color: "#111111", fontWeight: "600" },
 });

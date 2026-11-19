@@ -97,7 +97,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
               </View>
             )}
 
-            <Text style={styles.sectionTitle}>Payment</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Payment</Text>
             {payment ? (
               <View style={styles.row}>
                 <Ionicons color="#3D3D3D" name="wallet-outline" size={18} />
@@ -116,7 +116,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
               </TouchableOpacity>
             ) : null}
 
-            <Text style={styles.sectionTitle}>Pickup</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Pickup</Text>
             {pickup ? (
               <>
                 <View style={styles.row}>
@@ -181,10 +181,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     flexDirection: "row",
     gap: 8,
-    height: 48,
+    minHeight: 50,
     justifyContent: "center",
   },
-  primaryText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
   notice: {
     alignItems: "center",
     backgroundColor: "#F5F5F5",
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   noticeText: { color: "#3D3D3D", flex: 1, fontSize: 13, lineHeight: 18 },
-  sectionTitle: { color: "#111111", fontSize: 15, fontWeight: "600", marginTop: 8 },
+  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600", marginTop: 8 },
   row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
   rowText: { color: "#111111", flexShrink: 1, fontSize: 14 },
   muted: { color: "#5C5C5C", fontSize: 13, lineHeight: 18 },
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     alignItems: "center",
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     height: 42,
     justifyContent: "center",

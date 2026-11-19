@@ -30,7 +30,7 @@ export function campusMapHtml(key: string): string {
 <style>
 html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:system-ui,sans-serif}
 .pin{height:44px;min-width:44px;border:3px solid white;border-radius:24px;background:#111;color:white;font-weight:700;font-size:16px;box-shadow:0 2px 8px #0005;cursor:pointer}
-.pin.selected{background:#087f5b;outline:3px solid #087f5b55}
+.pin.selected{background:#1e6b37;outline:3px solid #1e6b3755}
 #brand{position:absolute;left:8px;bottom:8px;z-index:4;background:#ffffffdd;border-radius:3px;padding:3px;line-height:0}
 #brand img{width:88px;height:22px}.maplibregl-ctrl-attrib{font-size:10px!important;max-width:210px}
 </style></head><body><div id="map" aria-label="Stanford campus pickup map"></div>

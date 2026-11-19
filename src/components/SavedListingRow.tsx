@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { formatListingPrice, type SavedListing } from "../lib/collections";
-import type { Status } from "../mock-data";
+import type { Status } from "../lib/listing-display";
 import StatusPill from "./StatusPill";
 
 const STATUS_LABEL: Record<string, Status> = {
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   main: { alignItems: "center", flex: 1, flexDirection: "row", gap: 12 },
-  thumb: { backgroundColor: "#EDEDED", borderRadius: 10, height: 64, width: 64 },
+  thumb: { backgroundColor: "#EDEDED", borderRadius: 12, height: 64, width: 64 },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   info: { flex: 1, gap: 4 },
   name: { color: "#111111", fontSize: 15, fontWeight: "600" },

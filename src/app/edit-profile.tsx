@@ -149,7 +149,7 @@ export default function EditProfileScreen() {
             <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/(tabs)/profile")}>
               <Text style={styles.navCancel}>Cancel</Text>
             </TouchableOpacity>
-            <Text style={styles.navTitle}>Edit profile</Text>
+            <Text accessibilityRole="header" style={styles.navTitle}>Edit profile</Text>
             <TouchableOpacity
               accessibilityRole="button"
               disabled={isBusy || !profile}
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   counter: { fontSize: 12, color: "#767676" },
   input: {
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     color: "#111111",
     fontSize: 15,
@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   },
   readOnly: {
     backgroundColor: "#F7F7F7",
-    borderRadius: 10,
+    borderRadius: 12,
     color: "#5C5C5C",
     fontSize: 15,
     overflow: "hidden",
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   prefixedInput: {
     alignItems: "center",
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     height: 44,

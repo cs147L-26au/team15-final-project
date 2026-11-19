@@ -14,6 +14,8 @@ import {
 
 import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/collections";
 
+import { ErrorMessage } from "./ui";
+
 type Props = {
   visible: boolean;
   title: string;
@@ -88,8 +90,8 @@ export default function CollectionNameDialog({
             style={styles.input}
             value={name}
           />
+          {error ? <ErrorMessage message={error} /> : null}
           <View style={styles.metaRow}>
-            <Text accessibilityLiveRegion="polite" style={styles.error}>{error ?? ""}</Text>
             <Text style={styles.counter}>
               {name.length}/{COLLECTION_NAME_MAX_LENGTH}
             </Text>
@@ -130,18 +132,17 @@ const styles = StyleSheet.create({
   title: { color: "#111111", fontSize: 17, fontWeight: "700" },
   input: {
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     color: "#111111",
     fontSize: 15,
     height: 44,
     paddingHorizontal: 12,
   },
-  metaRow: { flexDirection: "row", gap: 8, justifyContent: "space-between", minHeight: 16 },
-  error: { color: "#B42318", flex: 1, fontSize: 12 },
+  metaRow: { flexDirection: "row", justifyContent: "flex-end", minHeight: 16 },
   counter: { color: "#767676", fontSize: 12 },
   actions: { flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 4 },
-  button: { alignItems: "center", borderRadius: 10, height: 42, justifyContent: "center", minWidth: 88, paddingHorizontal: 16 },
+  button: { alignItems: "center", borderRadius: 12, minHeight: 44, justifyContent: "center", minWidth: 88, paddingHorizontal: 16 },
   confirmButton: { backgroundColor: "#111111" },
   cancelText: { color: "#111111", fontSize: 15, fontWeight: "500" },
   confirmText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
