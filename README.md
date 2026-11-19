@@ -1,10 +1,17 @@
 # Selli
 
 Selli is a Stanford-focused marketplace prototype built with Expo, React Native,
-Expo Router, and Supabase. The app combines the team's wireframe screens with a
-fully functional Sprint 1 authentication and shop-management flow.
+Expo Router, and Supabase. Students post listings with photos and a pickup
+spot, browse and filter what's for sale, save items into collections, find
+pickup spots on a campus map, and contact sellers.
 
 ## Sprint 1 feature boundary
+
+_Shops were part of Sprint 1 and have since been retired: each listing now has
+its own optional pickup spot, the Map tab shows pickup spots with the items
+available at each, and the Me tab shows collections. This section records what
+Sprint 1 shipped. Older listings created under a shop still use that shop's
+pickup spot._
 
 The following behavior uses the hosted Supabase project and is functional:
 
@@ -113,15 +120,14 @@ Origins** empty for native requests. Put it in `.env` as
 app, so it is not a server secret. Configure the same variable in the EAS
 development/preview environments when creating standalone builds.
 
-Sign in, open **Me → + New shop → Pickup location**, enter a place name such as
-**Green Library Stanford**, and tap **Search**. The app explicitly fetches
+Sign in, open **New listing → Pickup spot → Add a pickup spot**, enter a place
+name such as **Green Library Stanford**, and tap **Search**. The app fetches
 MapTiler's Geocoding API with the required User-Agent, displays the returned
 places, and biases results toward Stanford without requesting device location.
 Search only runs on submit. Select a result, optionally add instructions, and
-tap **Use this location**. Saving the shop persists its location; the shop detail
-shows the saved pickup information and an **Open in Maps** link. Canceling the
-picker preserves the previous selection and shop form. New shops and locations
-remain private drafts. A failed shop insert attempts to remove its new location.
+tap **Use this location**. Posting or saving the listing saves the spot as
+public so buyers see it on the listing and on the Map tab; your saved spots are
+offered the next time you list something.
 
 The picker handles missing keys, rejected credentials/restrictions, quota
 errors, offline requests, timeouts, and empty results. Guest preview continues
@@ -134,28 +140,19 @@ References: [Geocoding API](https://docs.maptiler.com/cloud/api/geocoding/),
 
 Run the location integration unit checks with `npm run test:locations`.
 
-### Published shops on the campus map
+### Pickup spots on the campus map
 
-Sign in, create a shop with a pickup location selected from search, and publish
-it from the shop detail screen. Open **Map**, or tap **View on campus map** on
-your published shop. The map includes your own published shops and other
-sellers' published shops. Drafts and private pickup locations never get pins.
-If a published shop is missing pickup coordinates, its owner sees an **Edit
-pickup location** action; other shops still remain available in the shop list.
+Open **Map** to see every public pickup spot that has items for sale. Each pin
+shows how many items are available there; spots at the same coordinates share
+a pin. Tap a pin or a spot in the list to see its items, open one, or get
+**Walking directions** (Google Maps in walking mode, with no API key and no
+device location). Search matches spot names, addresses, and item names.
+**Stanford** returns to campus and **All spots** fits the current results.
+Sold items and private spots never appear.
 
-Tap a pin or a shop in the list to select it. Search by shop name, description,
-pickup name, or address. **Stanford** returns to campus and **All pins** fits
-the current search results. Shops at the same coordinates share a counted pin;
-**Next shop** cycles through them. **Open shop** shows the published shop's
-details; only its owner sees editing and publishing controls. **Walking
-directions** opens Google Maps with the pickup coordinates and walking mode.
-That external link requires no Google API key or billing account. Selli does
-not request or track the buyer's device location.
-
-The shop feed refreshes on tab focus, when returning to the app, and every 20
+The feed refreshes on tab focus, when returning to the app, and every 20
 seconds while the tab is active. Pull down or tap refresh for an immediate
-update. A failed refresh keeps the last successfully loaded shops with an
-error message. No Supabase Realtime setup or additional SQL is needed.
+update. A failed refresh keeps the last loaded spots with an error message.
 
 The map uses MapLibre with MapTiler's Streets style. It reuses
 `EXPO_PUBLIC_MAPTILER_API_KEY`; optionally set
@@ -163,7 +160,7 @@ The map uses MapLibre with MapTiler's Streets style. It reuses
 `Selli/1.0` User-Agent restriction and blank HTTP Origins. Both map renderers
 send that User-Agent. MapTiler branding and source attribution remain visible.
 Map loads consume the existing MapTiler plan's quota; no Google Cloud project
-is used. Missing keys or map/network errors retain the shop list and directions.
+is used. Missing keys or map/network errors keep the spot list and directions.
 
 In Expo Go or an older development client, the map runs inside WebView using
 MapLibre GL JS. New development builds use native MapLibre. Gil needs to rebuild
@@ -172,11 +169,10 @@ plugin and native dependencies; reloading JavaScript alone cannot add them.
 The JS/CSS fallback assets require access to `unpkg.com`. Map styles/tiles
 require access to `api.maptiler.com`.
 
-Run `npm test` and `npm run typecheck`. On each physical platform verify: publish
-then open Map, select a pin, search and clear, open another seller's shop, use
-walking directions, unpublish and refresh, and retry after losing connectivity.
-Also test two shops at the same pickup spot. Bundle exports check JavaScript
-compatibility but do not replace a native development-build/device check.
+Run `npm test` and `npm run typecheck`. On each physical platform verify: post
+a listing with a pickup spot, open Map, select its pin, search and clear, open
+an item, use walking directions, mark the item sold and refresh, and retry after
+losing connectivity.
 
 ### Start Expo
 
@@ -186,35 +182,16 @@ Expo Go remains useful for quick testing:
 npm start
 ```
 
-### Shop cover photos and the profile update
+### Listing and profile photos
 
-In **Me → + New shop**, use **Camera** or **Photo library** to choose one cover.
-The preview can be replaced or removed before saving. Camera denial offers the
-photo library, with a Settings shortcut when camera permission is permanently
-denied. Canceling the system picker keeps the previous photo. Photos are
-normalized to JPEG with a maximum dimension of 1600 pixels and rejected above
-6 MB. No microphone permission is requested.
-
-The bottom **Save shop** button stays available while scrolling; photo controls
-and form fields lock while saving. Cancel/back navigation confirms discarding
-unsaved changes. Saving uploads under
-`<user-id>/shops/<shop-id>/cover.jpg`, then stores that path on the shop. Image
-reads use expiring signed URLs for the private `marketplace-media` bucket.
-Failed uploads or metadata writes attempt to remove temporary files and rows.
-
-The incoming profile feature is integrated with cover rendering in My shops.
-**Edit profile** retains display-name and avatar editing, and **Settings** retains
-account actions. Both avatar and cover uploads read local images as ArrayBuffers.
-
-ImagePicker, ImageManipulator, and FileSystem are included in the compatible
-Expo Go runtime. Gil must rebuild existing development clients to include the
-new native dependencies and camera permission configuration. Test camera capture
-on a physical phone; the iOS simulator has no camera. Verify library selection,
-denied camera permission, cancellation, replacing/removing a photo, and saving
-then reopening a shop on both platforms.
-
-Run `npm test` for location and cover-save failure/cleanup checks, and
-`npm run typecheck` for the combined profile, camera, and location code.
+In **New listing**, use **Take photo** or **Library** to add up to 10 photos.
+Camera denial offers the photo library, with a Settings shortcut when camera
+permission is permanently denied. Photos are normalized to JPEG with a maximum
+dimension of 1600 pixels and rejected above 6 MB. They upload to the private
+`marketplace-media` bucket under `<user-id>/listings/<listing-id>/` and are read
+through expiring signed URLs. **Edit profile** handles the display name and
+profile photo the same way. Test camera capture on a physical phone; the iOS
+simulator has no camera.
 
 For the Sprint 1 requirement, install the course development build and run:
 
@@ -260,8 +237,9 @@ and returning from guest preview to sign-in.
 ```text
 src/app/(auth)/       Sign-in and sign-up routes
 src/app/(tabs)/       Primary wireframe tab navigation
-src/app/shops/[id]    Supabase-backed shop detail route
-src/app/create-shop   Supabase-backed wireframe shop form
+src/app/add-listing   New and edit listing form (photos, pickup spot)
+src/app/item-detail   Listing page, contact seller, owner status controls
+src/app/saved-items   Saved items and collections
 src/components/       Shared UI and wireframe components
 src/lib/              Supabase client and database types
 src/providers/        Authentication session provider
