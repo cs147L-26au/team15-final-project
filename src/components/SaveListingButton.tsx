@@ -26,7 +26,10 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAccessibility, useSheetAnimation } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
+import { PREVIEW_SAVED_IDS } from "../lib/preview-data";
 import CollectionNameDialog from "./CollectionNameDialog";
+import { useGuestSignIn } from "./GuestPreviewBanner";
+import { ErrorMessage } from "./ui";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -45,7 +48,8 @@ type SaveListingButtonProps = {
 };
 
 export default function SaveListingButton({ listingId, initialSaved, compact = false }: SaveListingButtonProps) {
-  const { user } = useAuth();
+  const { isGuest, user } = useAuth();
+  const { promptSignIn } = useGuestSignIn();
   const userId = user?.id ?? null;
   const [saved, setSaved] = useState(initialSaved ?? false);
   const [memberOf, setMemberOf] = useState<string[]>([]);
@@ -77,7 +81,23 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
     };
   }, [userId, listingId, initialSaved]);
 
-  if (!userId) return null;
+  if (!userId) {
+    if (!isGuest) return null;
+    // Guest preview: the same button, showing sample saves.
+    const previewSaved = PREVIEW_SAVED_IDS.includes(listingId);
+    return (
+      <TouchableOpacity
+        accessibilityHint="Sign in to save items"
+        accessibilityLabel={previewSaved ? "Saved" : "Save"}
+        accessibilityRole="button"
+        hitSlop={6}
+        onPress={() => promptSignIn("save items")}
+        style={[styles.circleBtn, compact && styles.circleBtnCompact]}
+      >
+        <Ionicons color="#111111" name={previewSaved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
+      </TouchableOpacity>
+    );
+  }
 
   async function onPress() {
     if (!userId) return;
@@ -265,7 +285,7 @@ function SaveToCollectionSheet({
           </View>
           <Text style={styles.sheetSubtitle}>Add it to a collection to find it faster later.</Text>
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {error ? <ErrorMessage message={error} /> : null}
 
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             <TouchableOpacity
@@ -376,14 +396,13 @@ const styles = StyleSheet.create({
   doneBtn: { minHeight: 44, justifyContent: "center", paddingLeft: 12 },
   doneText: { color: "#111111", fontSize: 15, fontWeight: "600" },
   sheetSubtitle: { color: "#5C5C5C", fontSize: 13, marginBottom: 8 },
-  error: { color: "#B42318", fontSize: 13, marginBottom: 6 },
   list: { flexGrow: 0 },
   listContent: { paddingBottom: 8 },
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56 },
   rowIcon: {
     alignItems: "center",
     backgroundColor: "#E6E9F4",
-    borderRadius: 10,
+    borderRadius: 12,
     height: 40,
     justifyContent: "center",
     width: 40,

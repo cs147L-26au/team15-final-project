@@ -108,7 +108,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Text accessibilityRole="header" style={styles.brand}>
               Selli
             </Text>
-            <Text style={styles.title}>
+            <Text accessibilityRole="header" style={styles.title}>
               {isSignUp ? "Create your account" : "Welcome back"}
             </Text>
             <Text style={styles.subtitle}>
@@ -168,7 +168,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               Continue as guest
             </Button>
             <Text style={styles.guestNote}>
-              Guest mode previews wireframes with hardcoded sample data. Changes are not saved.
+              See how Selli looks when you’re signed in, with sample items. Nothing you do is saved.
             </Text>
           </View>
 
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     fontStyle: Platform.OS === "ios" ? "normal" : "italic",
     marginBottom: 22,
   },
-  title: { color: "#111111", fontSize: 26, fontWeight: "700" },
+  title: { color: "#111111", fontSize: 28, fontWeight: "700" },
   subtitle: { color: "#5C5C5C", fontSize: 15, lineHeight: 22, textAlign: "center" },
   form: { gap: 16 },
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   noticeBox: {
     backgroundColor: "#F2F8F3",
     borderColor: "#B8D8BE",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     padding: 12,
   },

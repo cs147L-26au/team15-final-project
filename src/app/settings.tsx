@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { Redirect, router } from "expo-router";
-import { goBack } from "../lib/navigation";
+import GuestPreviewBanner from "../components/GuestPreviewBanner";
+import ScreenHeader from "../components/ScreenHeader";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -23,6 +24,7 @@ import { formatFontScale, type MotionPreference } from "../lib/accessibility";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
+import { colors, fontSize } from "../theme";
 
 const SCREEN_READER = Platform.OS === "ios" ? "VoiceOver" : "TalkBack";
 const TEXT_SIZE_PATH = Platform.OS === "ios"
@@ -49,8 +51,9 @@ export default function SettingsScreen() {
     { value: "full", label: "Off" },
   ];
 
-  if (!user) {
-    return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
+  // Guests can use Accessibility and About; account settings need sign-in.
+  if (!user && !isGuest) {
+    return <Redirect href="/sign-in" />;
   }
 
   function closePasswordForm() {
@@ -105,84 +108,81 @@ export default function SettingsScreen() {
         style={styles.flex}
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.navBar}>
-            <TouchableOpacity
-              accessibilityLabel="Back"
-              accessibilityRole="button"
-              onPress={() => goBack("/(tabs)/profile")}
-              style={styles.backBtn}
-            >
-              <Ionicons name="chevron-back" size={22} color="#111111" />
-            </TouchableOpacity>
-            <Text style={styles.navTitle}>Settings</Text>
-          </View>
+          <ScreenHeader backTo="/(tabs)/profile" title="Settings" />
 
-          <Text accessibilityRole="header" style={styles.sectionLabel}>ACCOUNT</Text>
-          <View style={styles.group}>
-            <View style={styles.row}>
-              <Text style={styles.rowLabel}>Email</Text>
-              <Text numberOfLines={1} style={styles.rowValue}>
-                {user.email}
-              </Text>
-            </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => router.push("/edit-profile")}
-              style={styles.row}
-            >
-              <Text style={styles.rowLabel}>Edit profile</Text>
-              <Ionicons name="chevron-forward" size={16} color="#767676" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isChangingPassword }}
-              onPress={() => (isChangingPassword ? closePasswordForm() : setIsChangingPassword(true))}
-              style={[styles.row, styles.rowNoBorder]}
-            >
-              <Text style={styles.rowLabel}>Change password</Text>
-              <Ionicons
-                name={isChangingPassword ? "chevron-up" : "chevron-down"}
-                size={16}
-                color="#767676"
-              />
-            </TouchableOpacity>
-            {isChangingPassword ? (
-              <View style={styles.passwordForm}>
-                {passwordError ? <ErrorMessage message={passwordError} /> : null}
-                <TextInput
-                  accessibilityLabel="New password"
-                  autoCapitalize="none"
-                  autoComplete="new-password"
-                  onChangeText={setNewPassword}
-                  placeholder="New password"
-                  placeholderTextColor="#767676"
-                  secureTextEntry
-                  style={styles.input}
-                  textContentType="newPassword"
-                  value={newPassword}
-                />
-                <TextInput
-                  accessibilityLabel="Confirm new password"
-                  autoCapitalize="none"
-                  autoComplete="new-password"
-                  onChangeText={setConfirmPassword}
-                  onSubmitEditing={() => void savePassword()}
-                  placeholder="Confirm new password"
-                  placeholderTextColor="#767676"
-                  secureTextEntry
-                  style={styles.input}
-                  textContentType="newPassword"
-                  value={confirmPassword}
-                />
-                <Button loading={isSavingPassword} onPress={() => void savePassword()}>
-                  Update password
-                </Button>
+          {user ? (
+            <>
+              <Text accessibilityRole="header" style={styles.sectionLabel}>Account</Text>
+              <View style={styles.group}>
+                <View style={styles.row}>
+                  <Text style={styles.rowLabel}>Email</Text>
+                  <Text numberOfLines={1} style={styles.rowValue}>
+                    {user.email}
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => router.push("/edit-profile")}
+                  style={styles.row}
+                >
+                  <Text style={styles.rowLabel}>Edit profile</Text>
+                  <Ionicons name="chevron-forward" size={16} color="#767676" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: isChangingPassword }}
+                  onPress={() => (isChangingPassword ? closePasswordForm() : setIsChangingPassword(true))}
+                  style={[styles.row, styles.rowNoBorder]}
+                >
+                  <Text style={styles.rowLabel}>Change password</Text>
+                  <Ionicons
+                    name={isChangingPassword ? "chevron-up" : "chevron-down"}
+                    size={16}
+                    color="#767676"
+                  />
+                </TouchableOpacity>
+                {isChangingPassword ? (
+                  <View style={styles.passwordForm}>
+                    {passwordError ? <ErrorMessage message={passwordError} /> : null}
+                    <TextInput
+                      accessibilityLabel="New password"
+                      autoCapitalize="none"
+                      autoComplete="new-password"
+                      onChangeText={setNewPassword}
+                      placeholder="New password"
+                      placeholderTextColor="#767676"
+                      secureTextEntry
+                      style={styles.input}
+                      textContentType="newPassword"
+                      value={newPassword}
+                    />
+                    <TextInput
+                      accessibilityLabel="Confirm new password"
+                      autoCapitalize="none"
+                      autoComplete="new-password"
+                      onChangeText={setConfirmPassword}
+                      onSubmitEditing={() => void savePassword()}
+                      placeholder="Confirm new password"
+                      placeholderTextColor="#767676"
+                      secureTextEntry
+                      style={styles.input}
+                      textContentType="newPassword"
+                      value={confirmPassword}
+                    />
+                    <Button loading={isSavingPassword} onPress={() => void savePassword()}>
+                      Update password
+                    </Button>
+                  </View>
+                ) : null}
               </View>
-            ) : null}
-          </View>
-          {passwordNotice ? <Text style={styles.notice}>{passwordNotice}</Text> : null}
+              {passwordNotice ? <Text style={styles.notice}>{passwordNotice}</Text> : null}
 
-          <Text accessibilityRole="header" style={styles.sectionLabel}>ACCESSIBILITY</Text>
+            </>
+          ) : (
+            <GuestPreviewBanner />
+          )}
+
+          <Text accessibilityRole="header" style={styles.sectionLabel}>Accessibility</Text>
           <View style={styles.group}>
             <View style={styles.rowStacked}>
               <Text style={styles.rowLabel}>Reduce motion</Text>
@@ -218,7 +218,7 @@ export default function SettingsScreen() {
                 accessibilityLabel="Spoken confirmations"
                 ios_backgroundColor="#CFCFCF"
                 onValueChange={(announcements) => setPreferences({ announcements })}
-                trackColor={{ false: "#CFCFCF", true: "#087F5B" }}
+                trackColor={{ false: "#CFCFCF", true: "#1E6B37" }}
                 value={preferences.announcements}
               />
             </View>
@@ -237,19 +237,24 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          <Text accessibilityRole="header" style={styles.sectionLabel}>PRIVACY</Text>
-          <View style={styles.group}>
-            <View style={[styles.rowStacked, styles.rowNoBorder]}>
-              <Text style={styles.rowLabel}>What others can see</Text>
-              <Text style={styles.rowHelp}>
-                Other Selli users see your display name, profile photo, the contact email and
-                payment methods you choose to share, and listings and their pickup spots. Your
-                account email, cart, saved items, and collections stay private.
-              </Text>
-            </View>
-          </View>
+          {user ? (
+            <>
+              <Text accessibilityRole="header" style={styles.sectionLabel}>Privacy</Text>
+              <View style={styles.group}>
+                <View style={[styles.rowStacked, styles.rowNoBorder]}>
+                  <Text style={styles.rowLabel}>What others can see</Text>
+                  <Text style={styles.rowHelp}>
+                    Other Selli users see your display name, profile photo, the contact email and
+                    payment methods you choose to share, and listings and their pickup spots. Your
+                    account email, cart, saved items, and collections stay private.
+                  </Text>
+                </View>
+              </View>
 
-          <Text accessibilityRole="header" style={styles.sectionLabel}>ABOUT</Text>
+            </>
+          ) : null}
+
+          <Text accessibilityRole="header" style={styles.sectionLabel}>About</Text>
           <View style={styles.group}>
             <View style={[styles.row, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>Version</Text>
@@ -257,19 +262,23 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          {signOutError ? <ErrorMessage message={signOutError} /> : null}
-          <TouchableOpacity
-            accessibilityRole="button"
-            disabled={isSigningOut}
-            onPress={() => void signOut()}
-            style={styles.signOutBtn}
-          >
-            {isSigningOut ? (
-              <ActivityIndicator color="#B42318" />
-            ) : (
-              <Text style={styles.signOutText}>Sign out</Text>
-            )}
-          </TouchableOpacity>
+          {user ? (
+            <>
+              {signOutError ? <ErrorMessage message={signOutError} /> : null}
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={isSigningOut}
+                onPress={() => void signOut()}
+                style={styles.signOutBtn}
+              >
+                {isSigningOut ? (
+                  <ActivityIndicator color="#B42318" />
+                ) : (
+                  <Text style={styles.signOutText}>Sign out</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -280,10 +289,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#FFFFFF" },
   flex: { flex: 1 },
   content: { padding: 20, gap: 8, paddingBottom: 40 },
-  navBar: { alignItems: "center", flexDirection: "row", gap: 8, height: 44, marginBottom: 8 },
-  backBtn: { alignItems: "flex-start", height: 44, justifyContent: "center", width: 44 },
-  navTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
-  sectionLabel: { color: "#767676", fontSize: 12, fontWeight: "600", letterSpacing: 0.6, marginTop: 12 },
+  sectionLabel: { color: colors.text, fontSize: fontSize.title, fontWeight: "600", marginTop: 16 },
   group: { borderColor: "#E0E0E0", borderRadius: 12, borderWidth: 1, paddingHorizontal: 14 },
   row: {
     alignItems: "center",
@@ -301,7 +307,7 @@ const styles = StyleSheet.create({
   rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   segment: {
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     marginTop: 8,
@@ -316,14 +322,14 @@ const styles = StyleSheet.create({
   passwordForm: { borderTopColor: "#E0E0E0", borderTopWidth: 1, gap: 10, paddingVertical: 14 },
   input: {
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     color: "#111111",
     fontSize: 15,
     minHeight: 44,
     paddingHorizontal: 12,
   },
-  notice: { color: "#067647", fontSize: 13, marginTop: 4 },
+  notice: { color: "#1E6B37", fontSize: 13, marginTop: 4 },
   signOutBtn: {
     alignItems: "center",
     borderColor: "#FECDCA",

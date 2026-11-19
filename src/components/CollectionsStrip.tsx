@@ -11,9 +11,12 @@ import {
   signImagePaths,
   summarizeCollections,
 } from "../lib/collections";
+import { PREVIEW_SAVED_IDS, previewCollectionSummaries } from "../lib/preview-data";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 import CollectionNameDialog from "./CollectionNameDialog";
+import { useGuestSignIn } from "./GuestPreviewBanner";
+import { ErrorMessage } from "./ui";
 
 type Props = {
   title: string;
@@ -27,8 +30,11 @@ type Props = {
 
 /** Your collections as a swipeable row, with All saved first and New at the end. */
 export default function CollectionsStrip({ title, showCount = false, refreshKey = 0, onCounts }: Props) {
-  const { user } = useAuth();
+  const { isGuest, user } = useAuth();
+  const { promptSignIn } = useGuestSignIn();
   const userId = user?.id ?? null;
+  // Guest preview shows sample collections in the same layout.
+  const isPreview = !userId && isGuest;
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [savedCount, setSavedCount] = useState(0);
   const [allSavedCover, setAllSavedCover] = useState<string | null>(null);
@@ -80,28 +86,37 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
     router.push({ pathname: "/collection", params: { id: created.id } });
   }
 
-  if (!userId) return null;
+  if (!userId && !isPreview) return null;
 
-  const isEmpty = hasLoaded && savedCount === 0 && collections.length === 0;
+  const shown: { id: string; name: string; itemCount: number; coverPath: string | null }[] = isPreview
+    ? previewCollectionSummaries().map((c) => ({ ...c, coverPath: null }))
+    : collections;
+  const shownSaved = isPreview ? PREVIEW_SAVED_IDS.length : savedCount;
+  const loaded = isPreview || hasLoaded;
+  const isEmpty = loaded && shownSaved === 0 && shown.length === 0;
   const coverFor = (path: string | null) => (path ? imageUrls.get(path) : undefined);
+  const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
+  const openCollection = (id: string) =>
+    isPreview ? promptSignIn("open your collections") : router.push({ pathname: "/collection", params: { id } });
+  const startNew = () => (isPreview ? promptSignIn("create collections") : setIsNaming(true));
 
   return (
     <View style={styles.section}>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>
           {title}
-          {showCount && hasLoaded ? ` (${collections.length})` : ""}
+          {showCount && loaded ? ` (${shown.length})` : ""}
         </Text>
         {!isEmpty ? (
-          <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={() => router.push("/saved-items")}>
+          <TouchableOpacity accessibilityRole="button" hitSlop={12} onPress={openSaved}>
             <Text style={styles.seeAll}>See all</Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <ErrorMessage message={error} /> : null}
 
-      {!hasLoaded ? (
+      {!loaded ? (
         <ActivityIndicator color="#111111" style={styles.loader} />
       ) : isEmpty ? (
         <View style={styles.empty}>
@@ -127,12 +142,12 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
           <Tile
             cover={coverFor(allSavedCover)}
             icon="bookmark"
-            label={`All saved, ${savedCount} ${savedCount === 1 ? "item" : "items"}`}
-            meta={`${savedCount} ${savedCount === 1 ? "item" : "items"}`}
+            label={`All saved, ${shownSaved} ${shownSaved === 1 ? "item" : "items"}`}
+            meta={`${shownSaved} ${shownSaved === 1 ? "item" : "items"}`}
             name="All saved"
-            onPress={() => router.push("/saved-items")}
+            onPress={openSaved}
           />
-          {collections.map((collection) => (
+          {shown.map((collection) => (
             <Tile
               key={collection.id}
               cover={coverFor(collection.coverPath)}
@@ -140,13 +155,13 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
               label={`${collection.name}, ${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
               meta={`${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
               name={collection.name}
-              onPress={() => router.push({ pathname: "/collection", params: { id: collection.id } })}
+              onPress={() => openCollection(collection.id)}
             />
           ))}
           <TouchableOpacity
             accessibilityLabel="New collection"
             accessibilityRole="button"
-            onPress={() => setIsNaming(true)}
+            onPress={startNew}
             style={styles.tile}
           >
             <View style={[styles.cover, styles.newCover]}>
@@ -207,11 +222,10 @@ const styles = StyleSheet.create({
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   title: { color: "#111111", fontSize: 17, fontWeight: "600" },
   seeAll: { color: "#111111", fontSize: 14, fontWeight: "500", textDecorationLine: "underline" },
-  error: { color: "#B42318", fontSize: 13 },
   loader: { alignSelf: "flex-start", marginVertical: 12 },
   row: { gap: 12, paddingRight: 4 },
   tile: { width: TILE },
-  cover: { backgroundColor: "#EDEDED", borderRadius: 14, height: TILE, marginBottom: 6, width: TILE },
+  cover: { backgroundColor: "#EDEDED", borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
   coverEmpty: { alignItems: "center", backgroundColor: "#E6E9F4", justifyContent: "center" },
   newCover: {
     alignItems: "center",
@@ -225,7 +239,7 @@ const styles = StyleSheet.create({
   tileMeta: { color: "#5C5C5C", fontSize: 12 },
   empty: {
     backgroundColor: "#F5F6FA",
-    borderRadius: 14,
+    borderRadius: 12,
     flexDirection: "row",
     gap: 12,
     padding: 14,

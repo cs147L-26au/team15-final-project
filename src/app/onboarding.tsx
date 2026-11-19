@@ -83,7 +83,7 @@ const SLIDES: Slide[] = [
 export default function OnboardingScreen() {
   const { review } = useLocalSearchParams<{ review?: string }>();
   const isReview = review === "1";
-  const { user } = useAuth();
+  const { isGuest, user } = useAuth();
   const { profile } = useProfile();
   const { width } = useWindowDimensions();
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -92,7 +92,8 @@ export default function OnboardingScreen() {
   const [index, setIndex] = useState(0);
   const [agreed, setAgreed] = useState(false);
 
-  if (!user) return <Redirect href="/sign-in" />;
+  // Guests can replay the tour from Me; first-run onboarding needs an account.
+  if (!user && !(isGuest && isReview)) return <Redirect href="/sign-in" />;
 
   const isLast = index === SLIDES.length - 1;
   const firstName = profile?.display_name?.split(" ")[0];
@@ -295,7 +296,7 @@ const styles = StyleSheet.create({
   },
   textBlock: { alignSelf: "stretch", gap: 10 },
   eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.4 },
-  title: { color: "#111111", fontSize: 30, fontWeight: "800", lineHeight: 36 },
+  title: { color: "#111111", fontSize: 28, fontWeight: "700", lineHeight: 34 },
   body: { color: "#5C5C5C", fontSize: 15, lineHeight: 22 },
   points: { gap: 14, marginTop: 10 },
   point: { alignItems: "center", flexDirection: "row", gap: 12 },
@@ -324,22 +325,22 @@ const styles = StyleSheet.create({
   backButton: {
     alignItems: "center",
     borderColor: "#CFCFCF",
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
-    height: 54,
+    height: 50,
     justifyContent: "center",
-    width: 54,
+    width: 50,
   },
   primary: {
     alignItems: "center",
     backgroundColor: "#111111",
-    borderRadius: 14,
+    borderRadius: 12,
     flex: 1,
     flexDirection: "row",
     gap: 8,
-    height: 54,
+    minHeight: 50,
     justifyContent: "center",
   },
   primaryDisabled: { backgroundColor: "#A8A8A8" },
-  primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+  primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });

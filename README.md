@@ -33,14 +33,11 @@ The following behavior uses the hosted Supabase project and is functional:
 - A live campus map of published shops, selectable pickup pins, shop search,
   and walking directions. Signed-in buyers can open published shop details.
 
-Guests can explore the Browse, item, map, shop, My Items, and listing-form
-wireframes. These experiences are backed by `src/mock-data.ts`; they communicate
-the intended product direction for feedback but are not presented as completed
-or persisted Sprint 1 features.
-
-Authenticated accounts do not display this sample data. The **Me** tab displays
-the user's Supabase shops, and **Map** displays published Supabase shops. The
-Browse and My Items tabs are separate work in progress.
+**Guest preview.** "Continue as guest" opens the real app filled with sample
+data from `src/lib/preview-data.ts`: Browse, listing pages, My items, the Map
+tab, Me, and Accessibility settings look exactly as they do when signed in. A
+banner on each screen says it's a preview, and actions that need an account
+(posting, saving, contacting a seller) explain why and offer to sign in.
 
 ## Local setup
 
@@ -254,6 +251,15 @@ Selli follows WCAG 2.2 AA and the iOS/Android accessibility guidelines:
 Preferences live in `src/providers/AccessibilityProvider.tsx` (stored on the
 device); helpers and tests are in `src/lib/accessibility.ts` and
 `tests/accessibility.test.mjs`.
+
+## Design system
+
+Shared colors, corner radii, type sizes, and button sizes live in
+`src/theme.ts`. Use `Button` from `src/components/ui.tsx` for main actions
+(50pt tall, 12pt corners), `ErrorMessage` for errors, and `ScreenHeader` for
+the top bar of screens opened from another screen. Forms (New listing, Edit
+profile) use Cancel and Save/Post in the top bar instead of a back arrow.
+Text is sentence case ("My items", "Saved and collections").
 
 ## Project structure
 

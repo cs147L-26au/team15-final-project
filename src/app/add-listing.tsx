@@ -40,8 +40,9 @@ import PickupLocationPicker from '../components/PickupLocationPicker';
 import type { PickupSelection } from '../lib/maptiler';
 import { preparePhoto, readPreparedPhoto, removePreparedPhoto, type PreparedPhoto } from '../lib/photo-upload';
 import { createPickupSpot, fetchMyPickupSpots, type PickupLocationRow } from '../lib/pickup-spots';
+import { PREVIEW_TAGS } from '../lib/preview-data';
+import GuestPreviewBanner, { useGuestSignIn } from '../components/GuestPreviewBanner';
 import { supabase } from '../lib/supabase';
-import { ITEM_TAGS } from '../mock-data';
 import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
 
@@ -139,6 +140,7 @@ function errorMessage(e: unknown) {
 /** New listing, or editing an existing one when opened with `?id=`. */
 export default function AddListingScreen() {
   const { isGuest, user } = useAuth();
+  const { promptSignIn } = useGuestSignIn();
   const { id: editParam } = useLocalSearchParams<{ id?: string }>();
   const editId = typeof editParam === 'string' && editParam ? editParam : null;
   const isEditing = editId !== null;
@@ -284,7 +286,7 @@ export default function AddListingScreen() {
     };
   }, [user]);
 
-  const tagNames = user ? dbTags.map((t) => t.name) : [...ITEM_TAGS];
+  const tagNames = user ? dbTags.map((t) => t.name) : [...PREVIEW_TAGS];
 
   const toggleTag = (tag: string) =>
     setSelectedTags((prev) =>
@@ -373,7 +375,7 @@ export default function AddListingScreen() {
   async function submit() {
     setError(null);
     if (!user) {
-      setError('Sign in to post a listing. Guest preview listings are not saved.');
+      promptSignIn(isEditing ? 'save listings' : 'post listings');
       return;
     }
     const checked = validateListingFields({ name, price, description });
@@ -535,7 +537,7 @@ export default function AddListingScreen() {
           >
             <Text style={styles.navCancel}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={styles.navTitle}>{isEditing ? 'Edit listing' : 'New listing'}</Text>
+          <Text accessibilityRole="header" style={styles.navTitle}>{isEditing ? 'Edit listing' : 'New listing'}</Text>
           <TouchableOpacity
             accessibilityRole="button"
             disabled={isBusy || !isFormReady || (isEditing && !hasChanges)}
@@ -551,9 +553,7 @@ export default function AddListingScreen() {
           </TouchableOpacity>
         </View>
 
-        {isGuest ? (
-          <ErrorMessage message="Guest preview: you can explore this form, but posting requires signing in." />
-        ) : null}
+        {isGuest ? <GuestPreviewBanner /> : null}
         {error ? <ErrorMessage message={error} /> : null}
 
         {!isFormReady ? (
@@ -730,7 +730,7 @@ export default function AddListingScreen() {
           ))}
           <TouchableOpacity
             accessibilityRole="button"
-            disabled={!user || isBusy}
+            disabled={isBusy}
             onPress={() => setIsPickingLocation(true)}
             style={styles.addPickupBtn}
           >
@@ -841,14 +841,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: '#A8A8A8',
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: '#F7F7F7',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   photoBtnText: { fontSize: 12, color: '#3D3D3D' },
-  photoThumb: { width: 84, height: 84, borderRadius: 10, backgroundColor: '#EDEDED', overflow: 'hidden' },
+  photoThumb: { width: 84, height: 84, borderRadius: 12, backgroundColor: '#EDEDED', overflow: 'hidden' },
   photoImage: { width: 84, height: 84 },
   photoRemove: {
     position: 'absolute',
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
     right: 4,
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.65)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderWidth: 1,
     borderColor: '#CFCFCF',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
     color: '#111111',
@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
     height: 88,
     borderWidth: 1,
     borderColor: '#CFCFCF',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingTop: 10,
     fontSize: 15,
@@ -916,7 +916,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderWidth: 1,
     borderColor: '#CFCFCF',
-    borderRadius: 10,
+    borderRadius: 12,
     overflow: 'hidden',
   },
   availBtn: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },

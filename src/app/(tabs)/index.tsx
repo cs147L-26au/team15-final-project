@@ -4,18 +4,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
-import type { Status } from '../../mock-data';
-import { ITEMS, ITEM_TAGS } from '../../mock-data';
 import StatusPill from '../../components/StatusPill';
-import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import { useAccessibility } from '../../providers/AccessibilityProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
 import SaveListingButton from '../../components/SaveListingButton';
+import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
-import { listingIconName } from '../../lib/listing-display';
+import { listingIconName, type Status } from '../../lib/listing-display';
+import { PREVIEW_SAVED_IDS, previewBrowseListings, previewPostedAt } from '../../lib/preview-data';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -23,8 +22,6 @@ import {
   hasActiveFilters,
   type ListingFilters,
 } from '../../lib/listing-filters';
-
-const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
 type BrowseListing = {
   id: string;
@@ -74,7 +71,28 @@ export default function BrowseScreen() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   const loadListings = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      // Guest preview: the same screen, with sample listings.
+      if (isGuest) {
+        const sample = previewBrowseListings();
+        setListings(
+          sample.map((l) => ({
+            id: l.id,
+            name: l.name,
+            priceCents: l.priceCents,
+            status: l.status,
+            statusLabel: STATUS_LABEL[l.status],
+            condition: l.condition,
+            tags: l.tags,
+            createdAt: previewPostedAt(l),
+            imageUrl: null,
+          })),
+        );
+        setCategories([...new Set(sample.flatMap((l) => l.tags))].sort());
+        setSavedIds(new Set(PREVIEW_SAVED_IDS));
+      }
+      return;
+    }
     setLoadError(null);
     // Published listings from other sellers; your own live in My Items.
     const [{ data, error }, tagsResult] = await Promise.all([
@@ -133,7 +151,7 @@ export default function BrowseScreen() {
         imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
       })),
     );
-  }, [user]);
+  }, [user, isGuest]);
 
   useFocusEffect(
     useCallback(() => {
@@ -192,51 +210,10 @@ export default function BrowseScreen() {
         <GuestPreviewBanner />
         <Text accessibilityRole="header" style={styles.title}>Browse</Text>
 
-        {isGuest ? (
-          <>
-            <View style={styles.searchBar}>
-              <Ionicons name="search-outline" size={18} color="#5C5C5C" />
-              <TextInput
-                placeholder="Search items"
-                placeholderTextColor="#5C5C5C"
-                style={styles.searchInput}
-              />
-            </View>
-
-            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-              <TouchableOpacity style={[styles.chip, { marginRight: 4 }]}>
-                <Text style={styles.chipText}>Sort: Price</Text>
-              </TouchableOpacity>
-              {BROWSE_TAGS.map((f) => (
-                <TouchableOpacity
-                  key={f}
-                  style={[styles.chip, f === 'All' && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, f === 'All' && styles.chipTextActive]}>{f}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
-
-            <View style={styles.grid}>
-              {ITEMS.map((item) => (
-                <View key={item.id} style={styles.gridItem}>
-                  <ItemCard item={item} />
-                </View>
-              ))}
-            </View>
-          </>
-        ) : (
-          <>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.newListingBtn}
-              onPress={() => router.push('/add-listing')}
-            >
-              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.newListingText}>New listing</Text>
-            </TouchableOpacity>
+        <>
+            <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')}>
+              New listing
+            </Button>
 
             <View style={styles.searchRow}>
               <View style={[styles.searchBar, styles.searchBarFlex]}>
@@ -307,7 +284,7 @@ export default function BrowseScreen() {
             {isLoading && listings.length === 0 ? (
               <ActivityIndicator color="#111111" style={{ marginTop: 16 }} />
             ) : null}
-            {loadError ? <Text style={styles.errorText}>{loadError}</Text> : null}
+            {loadError ? <ErrorMessage message={loadError} /> : null}
 
             {!isLoading && !loadError && visibleListings.length === 0 ? (
               <View style={styles.emptyState}>
@@ -360,8 +337,7 @@ export default function BrowseScreen() {
                 </View>
               ))}
             </View>
-          </>
-        )}
+        </>
       </ScrollView>
 
       <ListingFiltersSheet
@@ -391,7 +367,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: '#CFCFCF',
-    borderRadius: 10,
+    borderRadius: 12,
   },
   searchInput: { flex: 1, fontSize: 15, color: '#111111' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -399,7 +375,7 @@ const styles = StyleSheet.create({
   filterBtn: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#CFCFCF',
     alignItems: 'center',
@@ -444,26 +420,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   chipActive: { backgroundColor: '#111111', borderColor: '#111111' },
-  chipRight: { marginLeft: 'auto' },
   chipText: { fontSize: 13, color: '#111111' },
   chipTextActive: { color: '#FFFFFF' },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
   sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
-  seeMap: { fontSize: 13, color: '#111111' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridItem: { width: '47%' },
-  newListingBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: '#111111',
-  },
-  newListingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  errorText: { color: '#B00020', fontSize: 13, marginVertical: 8 },
-  listingPhoto: { height: 112, backgroundColor: '#EDEDED', borderRadius: 10 },
+  listingPhoto: { height: 112, backgroundColor: '#EDEDED', borderRadius: 12 },
   listingPhotoEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F3F0' },
   cardSave: { position: 'absolute', top: 6, right: 6 },
   listingName: { fontSize: 14, fontWeight: '500', marginTop: 6, color: '#111111' },

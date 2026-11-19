@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -14,13 +13,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
 import CollectionsStrip from "../../components/CollectionsStrip";
-import GuestPreviewBanner from "../../components/GuestPreviewBanner";
+import GuestPreviewBanner, { useGuestSignIn } from "../../components/GuestPreviewBanner";
 import SelliHeader from "../../components/SelliHeader";
-import StatusPill from "../../components/StatusPill";
 import { ErrorMessage } from "../../components/ui";
 import { formatPaymentSummary } from "../../lib/payment-methods";
 import { supabase } from "../../lib/supabase";
-import { ITEMS } from "../../mock-data";
+import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings } from "../../lib/preview-data";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
 
@@ -32,17 +30,21 @@ function memberSince(createdAt?: string) {
   return new Date(createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }
 
-export default function MeScreen() {
-  const { isGuest } = useAuth();
-  return isGuest ? <GuestMeScreen /> : <AccountMeScreen />;
-}
+// Guests see this same screen with sample data, so the preview matches the real app.
+const PREVIEW_COUNTS: Counts = {
+  listings: previewMyListings().length,
+  collections: PREVIEW_COLLECTIONS.length,
+  saved: PREVIEW_SAVED_IDS.length,
+};
 
-function AccountMeScreen() {
-  const { user } = useAuth();
+export default function MeScreen() {
+  const { isGuest, user } = useAuth();
+  const isPreview = !user && isGuest;
+  const { promptSignIn } = useGuestSignIn();
   const { avatarUrl, error: profileError, profile, refreshProfile } = useProfile();
   const [refreshKey, setRefreshKey] = useState(0);
-  const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS);
-  const [isLoading, setIsLoading] = useState(true);
+  const [counts, setCounts] = useState<Counts>(isPreview ? PREVIEW_COUNTS : EMPTY_COUNTS);
+  const [isLoading, setIsLoading] = useState(!isPreview);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +79,9 @@ function AccountMeScreen() {
     }, [loadAccountData]),
   );
 
-  const displayName = profile?.display_name ?? user?.email?.split("@")[0] ?? "";
+  const displayName = isPreview ? "Guest" : profile?.display_name ?? user?.email?.split("@")[0] ?? "";
+  const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
+  const editProfile = () => (isPreview ? promptSignIn("set up your profile") : router.push("/edit-profile"));
   const since = memberSince(profile?.created_at ?? user?.created_at);
   const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username);
 
@@ -87,31 +91,30 @@ function AccountMeScreen() {
         style={styles.scroll}
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl
-            onRefresh={() => void loadAccountData(true)}
-            refreshing={isRefreshing}
-            tintColor="#111111"
-          />
+          isPreview ? undefined : (
+            <RefreshControl
+              onRefresh={() => void loadAccountData(true)}
+              refreshing={isRefreshing}
+              tintColor="#111111"
+            />
+          )
         }
         showsVerticalScrollIndicator={false}
       >
         <SelliHeader />
+        <GuestPreviewBanner />
 
         <View style={styles.identitySection}>
           <Avatar name={displayName} size={96} uri={avatarUrl} />
           <Text style={styles.displayName}>{displayName}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
+          <Text style={styles.email}>{isPreview ? "Sample profile" : user?.email}</Text>
           {since ? <Text style={styles.memberSince}>Member since {since}</Text> : null}
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={() => router.push("/edit-profile")}
-            style={styles.editProfileBtn}
-          >
+          <TouchableOpacity accessibilityRole="button" onPress={editProfile} style={styles.editProfileBtn}>
             <Text style={styles.editProfileText}>Edit profile</Text>
           </TouchableOpacity>
         </View>
 
-        {profile ? (
+        {profile || isPreview ? (
           paymentSummary ? (
             <View style={styles.paymentRow}>
               <Ionicons name="wallet-outline" size={18} color="#3D3D3D" />
@@ -122,7 +125,7 @@ function AccountMeScreen() {
             <TouchableOpacity
               accessibilityHint="Opens Edit profile"
               accessibilityRole="button"
-              onPress={() => router.push("/edit-profile")}
+              onPress={editProfile}
               style={styles.paymentPrompt}
             >
               <View style={styles.paymentPromptIcon}>
@@ -143,11 +146,11 @@ function AccountMeScreen() {
         {error ? <ErrorMessage message={error} /> : null}
 
         <View accessibilityRole="summary" style={styles.statsRow}>
-          <Stat label="Listings" loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
+          <Stat label={["Listing", "Listings"]} loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
           <View style={styles.statDivider} />
-          <Stat label="Collections" loading={isLoading} onPress={() => router.push("/saved-items")} value={counts.collections} />
+          <Stat label={["Collection", "Collections"]} loading={isLoading} onPress={openSaved} value={counts.collections} />
           <View style={styles.statDivider} />
-          <Stat label="Saved" loading={isLoading} onPress={() => router.push("/saved-items")} value={counts.saved} />
+          <Stat label={["Saved", "Saved"]} loading={isLoading} onPress={openSaved} value={counts.saved} />
         </View>
 
         <CollectionsStrip
@@ -176,16 +179,18 @@ function AccountMeScreen() {
 }
 
 function Stat({
-  label,
+  label: [singular, plural],
   loading,
   value,
   onPress,
 }: {
-  label: string;
+  /** Singular and plural, so it reads "1 Collection" and "2 Collections". */
+  label: [string, string];
   loading: boolean;
   value: number;
   onPress?: () => void;
 }) {
+  const label = value === 1 ? singular : plural;
   const content = (
     <>
       <Text style={styles.statValue}>{loading ? "–" : value}</Text>
@@ -237,88 +242,6 @@ function SettingsRow({
   );
 }
 
-function GuestMeScreen() {
-  const { exitGuest } = useAuth();
-  const [isLeaving, setIsLeaving] = useState(false);
-  const generalListings = ITEMS.filter((item) => item.status !== "Sold").slice(0, 4);
-
-  async function leaveGuestMode() {
-    setIsLeaving(true);
-    await exitGuest();
-    setIsLeaving(false);
-    router.replace("/sign-in");
-  }
-
-  return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <SelliHeader />
-        <GuestPreviewBanner />
-
-        <View style={styles.identitySection}>
-          <Avatar name="Guest" size={96} />
-          <Text style={styles.displayName}>Guest</Text>
-          <Text style={styles.email}>Preview mode</Text>
-        </View>
-
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.listItemBtn}
-          onPress={() => router.push("/add-listing")}
-        >
-          <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
-          <Text style={styles.listItemBtnText}>Preview listing form</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.sectionTitle}>Sample listings ({generalListings.length})</Text>
-        <View>
-          {generalListings.map((item) => (
-            <View key={item.id} style={styles.listingRow}>
-              <View style={styles.listingThumb} />
-              <View style={styles.listingInfo}>
-                <Text style={styles.listingName}>{item.name}</Text>
-                <Text style={styles.listingPrice}>${item.price}</Text>
-                <View style={styles.tagsRow}>
-                  {item.tags.map((tag) => (
-                    <View key={tag} style={styles.tagChip}>
-                      <Text style={styles.tagText}>{tag}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-              <StatusPill status={item.status} />
-            </View>
-          ))}
-        </View>
-
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>Sign in to set up your profile and start selling.</Text>
-        </View>
-
-        <View style={styles.settingsList}>
-          <View style={styles.settingsDivider} />
-          <TouchableOpacity
-            accessibilityRole="button"
-            disabled={isLeaving}
-            onPress={() => void leaveGuestMode()}
-            style={styles.settingsRow}
-          >
-            <View style={styles.settingsRowLeft}>
-              <Ionicons name="log-in-outline" size={20} color="#3D3D3D" />
-              <Text style={styles.settingsLabel}>Exit guest preview</Text>
-            </View>
-            {isLeaving ? <ActivityIndicator color="#111111" size="small" /> : null}
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#FFFFFF" },
   scroll: { flex: 1 },
@@ -349,7 +272,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "#F3F5FB",
     borderColor: "#DCE1F0",
-    borderRadius: 14,
+    borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
@@ -377,40 +300,6 @@ const styles = StyleSheet.create({
   statValue: { color: "#111111", fontSize: 20, fontWeight: "700" },
   statLabel: { color: "#5C5C5C", fontSize: 12 },
   statDivider: { backgroundColor: "#E0E0E0", height: 28, width: 1 },
-  listItemBtn: {
-    alignItems: "center",
-    backgroundColor: "#111111",
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 8,
-    height: 50,
-    justifyContent: "center",
-  },
-  listItemBtnText: { fontSize: 16, fontWeight: "600", color: "#FFFFFF" },
-  sectionTitle: { fontSize: 17, fontWeight: "600", color: "#111111" },
-  emptyState: { backgroundColor: "#F7F7F7", borderRadius: 10, padding: 14 },
-  emptyText: { fontSize: 13, color: "#5C5C5C", lineHeight: 20 },
-  listingRow: {
-    alignItems: "center",
-    borderBottomColor: "#E0E0E0",
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    paddingVertical: 10,
-  },
-  listingThumb: { width: 56, height: 56, borderRadius: 8, backgroundColor: "#EDEDED" },
-  listingInfo: { flex: 1, gap: 2 },
-  listingName: { fontSize: 14, fontWeight: "600", color: "#111111" },
-  listingPrice: { fontSize: 13, color: "#5C5C5C" },
-  tagsRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 2 },
-  tagChip: {
-    borderColor: "#E0E0E0",
-    borderRadius: 4,
-    borderWidth: 1,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-  },
-  tagText: { fontSize: 10, color: "#5C5C5C" },
   settingsList: { marginTop: 4 },
   settingsDivider: { height: 1, backgroundColor: "#E0E0E0" },
   settingsRow: {

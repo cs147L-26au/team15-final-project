@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { usePickupSpots } from "../hooks/usePickupSpots";
+import { previewPickupSpots } from "../lib/preview-data";
 import { resultsAnnouncement } from "../lib/accessibility";
 import type { MapViewCommand } from "../lib/campus-map";
 import { formatListingPrice, signImagePaths } from "../lib/collections";
@@ -23,18 +24,28 @@ import { filterSpots, groupSpotPins, type PickupSpot, walkingDirectionsUrl } fro
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
+import { colors, fontSize, radius } from "../theme";
 import CampusMap from "./CampusMap";
+import GuestPreviewBanner from "./GuestPreviewBanner";
+import SelliHeader from "./SelliHeader";
 import StatusPill from "./StatusPill";
-import { ErrorMessage } from "./ui";
+import { Button, ErrorMessage } from "./ui";
+
+const PREVIEW_SPOTS = previewPickupSpots();
 
 const itemsLabel = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 
 /** Map of public pickup spots; pick one to see what's for sale there. */
 export default function LivePickupMap() {
-  const { user } = useAuth();
+  const { isGuest, user } = useAuth();
+  // Guest preview: the same map, with sample pickup spots.
+  const isPreview = !user && isGuest;
   const params = useLocalSearchParams<{ spotId?: string | string[] }>();
   const requestedId = Array.isArray(params.spotId) ? params.spotId[0] : params.spotId;
-  const { spots, isLoading, error, refresh, updatedAt } = usePickupSpots(user?.id);
+  const live = usePickupSpots(user?.id);
+  const spots = isPreview ? PREVIEW_SPOTS : live.spots;
+  const isLoading = isPreview ? false : live.isLoading;
+  const { error, refresh, updatedAt } = live;
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [directionsError, setDirectionsError] = useState<string | null>(null);
@@ -111,9 +122,11 @@ export default function LivePickupMap() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
+        <SelliHeader />
+        <GuestPreviewBanner />
         <View style={styles.titleRow}>
           <View style={styles.flex}>
-            <Text accessibilityRole="header" style={styles.title}>Pickup spots</Text>
+            <Text accessibilityRole="header" style={styles.title}>Map</Text>
             <Text accessibilityLiveRegion="polite" style={styles.caption}>
               {filtered.length} {filtered.length === 1 ? "spot" : "spots"} · {itemsLabel(totalItems)} for sale
               {updatedAt ? ` · Updated ${updatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
@@ -122,7 +135,7 @@ export default function LivePickupMap() {
           <TouchableOpacity
             accessibilityLabel="Refresh pickup spots"
             accessibilityRole="button"
-            disabled={isLoading}
+            disabled={isLoading || isPreview}
             onPress={refresh}
             style={styles.iconButton}
           >
@@ -180,7 +193,7 @@ export default function LivePickupMap() {
         data={others}
         keyExtractor={(spot) => spot.id}
         keyboardShouldPersistTaps="handled"
-        onRefresh={refresh}
+        onRefresh={isPreview ? undefined : refresh}
         refreshing={isLoading}
         ListHeaderComponent={
           <View style={styles.listHeader}>
@@ -206,10 +219,9 @@ export default function LivePickupMap() {
                       </Text>
                     </TouchableOpacity>
                   ) : null}
-                  <TouchableOpacity accessibilityRole="button" onPress={() => directions(selected)} style={styles.primary}>
-                    <Ionicons color="#FFFFFF" name="walk-outline" size={18} />
-                    <Text style={styles.primaryText}>Walking directions</Text>
-                  </TouchableOpacity>
+                  <Button icon="walk-outline" onPress={() => directions(selected)} style={styles.directions}>
+                    Walking directions
+                  </Button>
                 </View>
 
                 <View style={styles.items}>
@@ -246,7 +258,7 @@ export default function LivePickupMap() {
               </View>
             ) : null}
 
-            {others.length > 0 ? <Text style={styles.sectionTitle}>More pickup spots</Text> : null}
+            {others.length > 0 ? <Text accessibilityRole="header" style={styles.sectionTitle}>More pickup spots</Text> : null}
           </View>
         }
         ListEmptyComponent={
@@ -269,7 +281,7 @@ export default function LivePickupMap() {
             onPress={() => focusSpot(spot.id)}
             style={styles.row}
           >
-            <Ionicons color="#087F5B" name="location-outline" size={24} />
+            <Ionicons color={colors.success} name="location-outline" size={24} />
             <View style={styles.flex}>
               <Text style={styles.rowName}>{spot.label}</Text>
               <Text numberOfLines={1} style={styles.caption}>
@@ -287,9 +299,9 @@ export default function LivePickupMap() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#FFFFFF" },
   flex: { flex: 1 },
-  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 10 },
+  header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 12 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: 25, fontWeight: "700", color: "#111111" },
+  title: { fontSize: fontSize.largeTitle, fontWeight: "700", color: colors.text },
   caption: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   search: {
@@ -298,7 +310,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderWidth: 1,
     borderColor: "#CFCFCF",
-    borderRadius: 10,
+    borderRadius: 12,
     paddingLeft: 12,
   },
   input: { flex: 1, minHeight: 44, color: "#111111", fontSize: 15 },
@@ -307,7 +319,7 @@ const styles = StyleSheet.create({
   mapControls: { position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 8 },
   control: {
     backgroundColor: "#FFFFFFF2",
-    borderRadius: 9,
+    borderRadius: 12,
     minHeight: 44,
     paddingHorizontal: 12,
     alignItems: "center",
@@ -316,25 +328,15 @@ const styles = StyleSheet.create({
     borderColor: "#DADADA",
   },
   controlText: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  list: { padding: 16, paddingBottom: 24, gap: 10 },
+  list: { padding: 20, paddingBottom: 24, gap: 10 },
   listHeader: { gap: 12 },
   textButton: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  selectedCard: { borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "#B8DBCE", backgroundColor: "#FFFFFF" },
+  selectedCard: { borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF" },
   cardContent: { padding: 14, gap: 6 },
-  badge: { color: "#087F5B", fontSize: 12, fontWeight: "700" },
+  badge: { color: colors.success, fontSize: fontSize.footnote, fontWeight: "700" },
   spotName: { fontSize: 18, fontWeight: "600", color: "#111111" },
   body: { fontSize: 14, lineHeight: 20, color: "#3D3D3D", fontStyle: "italic" },
-  primary: {
-    alignItems: "center",
-    backgroundColor: "#111111",
-    borderRadius: 10,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 6,
-    minHeight: 48,
-  },
-  primaryText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  directions: { marginTop: 6 },
   items: { borderTopWidth: 1, borderTopColor: "#E6E6E6" },
   itemRow: {
     alignItems: "center",
@@ -351,7 +353,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontWeight: "600", color: "#111111" },
   itemMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   itemPrice: { fontSize: 14, color: "#3D3D3D" },
-  sectionTitle: { color: "#111111", fontSize: 16, fontWeight: "600" },
+  sectionTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -359,7 +361,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     borderColor: "#E0E0E0",
-    borderRadius: 10,
+    borderRadius: radius.md,
     minHeight: 72,
   },
   rowName: { fontSize: 15, fontWeight: "600", color: "#111111" },

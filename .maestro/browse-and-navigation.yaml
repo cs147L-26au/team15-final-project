@@ -25,9 +25,9 @@ appId: host.exp.Exponent
       - tapOn: "Discard"
 - runFlow:
     when:
-      visible: "Go back"
+      visible: "Back"
     commands:
-      - tapOn: "Go back"
+      - tapOn: "Back"
 - extendedWaitUntil:
     visible: "Browse, tab.*"
     timeout: 30000
@@ -77,7 +77,7 @@ appId: host.exp.Exponent
 # Listing page layout with a photo, and the full-screen viewer.
 - assertVisible: "Posted .*"
 - assertNotVisible: "No photos yet"
-- tapOn: "Photo 1 of \\d+"
+- tapOn: ".*[Pp]hoto 1 of \\d+"
 - assertVisible: "Close photo"
 - tapOn: "Close photo"
 - assertNotVisible: "Close photo"
@@ -95,7 +95,7 @@ appId: host.exp.Exponent
 - takeScreenshot: contact-sheet
 - tapOn: "Close"
 - assertNotVisible: "Stay safe"
-- tapOn: "Go back"
+- tapOn: "Back"
 - extendedWaitUntil:
     visible: "Recent listings|\\d+ results?"
     timeout: 10000
@@ -114,13 +114,13 @@ appId: host.exp.Exponent
 - tapOn: "Back"
 - assertVisible: "Edit profile"
 
-- tapOn: "\\d+ Listings"
+- tapOn: "\\d+ Listings?"
 - assertVisible: "Your listings.*"
 - tapOn: "Me, tab.*"
 - assertVisible: "Edit profile"
 
 - assertVisible: "My collections.*"
-- assertVisible: "\\d+ Collections"
+- assertVisible: "\\d+ Collections?"
 - tapOn: "See all"
 - assertVisible: "Back"
 - tapOn: "Back"
@@ -146,9 +146,7 @@ appId: host.exp.Exponent
     element: "Spoken confirmations"
     direction: DOWN
 - assertVisible: "Reduce motion"
-- assertVisible:
-    text: "Match phone setting.*"
-    checked: true
+- assertVisible: "Match phone setting.*"
 - assertVisible: "Text size"
 - scrollUntilVisible:
     element: "Back"

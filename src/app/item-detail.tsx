@@ -13,15 +13,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
-import type { Status } from '../mock-data';
-import { ITEMS, SELLERS } from '../mock-data';
+import type { Status } from '../lib/listing-display';
 import Avatar from '../components/Avatar';
 import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
+import { useGuestSignIn } from '../components/GuestPreviewBanner';
 import SaveListingButton from '../components/SaveListingButton';
 import { type ListingStatusValue, setListingStatus, statusToLabel } from '../lib/manage-listing';
 import { formatPostedAgo, listingIconName } from '../lib/listing-display';
 import { formatPaymentSummary } from '../lib/payment-methods';
+import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewListing, previewPostedAt, previewSeller } from '../lib/preview-data';
 import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
 import { useAccessibility } from '../providers/AccessibilityProvider';
@@ -63,14 +64,14 @@ function formatPrice(cents: number) {
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  // A real listing id loads live data; no id keeps the guest sample preview.
-  if (id) return <LiveListingDetail id={id} />;
-  return <MockItemDetail />;
+  // Sample listings (guest preview) use ids starting with "preview-".
+  return <LiveListingDetail id={id ?? PREVIEW_LISTINGS[0].id} />;
 }
 
 function LiveListingDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const { announce } = useAccessibility();
+  const { promptSignIn } = useGuestSignIn();
   const [listing, setListing] = useState<ListingDetailRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [sellerName, setSellerName] = useState<string | null>(null);
@@ -91,6 +92,38 @@ function LiveListingDetail({ id }: { id: string }) {
     async function load() {
       setIsLoading(true);
       setError(null);
+
+      const sample = previewListing(id);
+      if (sample) {
+        const seller = previewSeller(sample.sellerId);
+        const postedAt = previewPostedAt(sample);
+        setListing({
+          id: sample.id,
+          user_id: sample.sellerId,
+          shop_id: null,
+          pickup_location_id: null,
+          name: sample.name,
+          description: sample.description,
+          price_cents: sample.priceCents,
+          condition: sample.condition,
+          status: sample.status,
+          created_at: postedAt,
+          published_at: postedAt,
+          listing_images: [],
+          listing_tags: sample.tags.map((name) => ({ tags: { name } })),
+        });
+        setPhotoUrls([]);
+        setSellerName(seller?.name ?? null);
+        setSellerContact({
+          contactEmail: null,
+          paymentMethods: seller?.paymentMethods ?? [],
+          venmoUsername: seller?.venmoUsername ?? null,
+        });
+        setPickup(seller ? { ...seller.pickup, name: seller.pickup.label } : null);
+        setIsLoading(false);
+        return;
+      }
+
       const { data, error: queryError } = await supabase
         .from('listings')
         .select(
@@ -176,7 +209,8 @@ function LiveListingDetail({ id }: { id: string }) {
     setListing({ ...listing, status: next });
     setStatusSaving(next);
     try {
-      await setListingStatus(supabase, listing.id, next);
+      // Sample listings change on screen only.
+      if (!isPreviewId(listing.id)) await setListingStatus(supabase, listing.id, next);
       announce(`Marked as ${statusToLabel(next).toLowerCase()}`);
     } catch (e) {
       setListing((current) => (current ? { ...current, status: previous } : current));
@@ -190,7 +224,7 @@ function LiveListingDetail({ id }: { id: string }) {
     return (
       <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.liveNav}>
-          <TouchableOpacity style={styles.circleBtn} onPress={() => goBack('/(tabs)')} accessibilityLabel="Go back">
+          <TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
             <Ionicons name="chevron-back" size={20} color="#111111" />
           </TouchableOpacity>
         </View>
@@ -205,7 +239,8 @@ function LiveListingDetail({ id }: { id: string }) {
     );
   }
 
-  const isOwner = user?.id === listing.user_id;
+  const isPreview = isPreviewId(listing.id);
+  const isOwner = isPreview ? listing.user_id === PREVIEW_YOU : user?.id === listing.user_id;
   const tags = (listing.listing_tags ?? [])
     .map((t) => t.tags?.name)
     .filter((n): n is string => Boolean(n));
@@ -215,7 +250,9 @@ function LiveListingDetail({ id }: { id: string }) {
   const posted = formatPostedAgo(listing.published_at ?? listing.created_at);
   const conditionLabel = CONDITION_LABEL[listing.condition] ?? listing.condition;
   const payment = formatPaymentSummary(sellerContact.paymentMethods, sellerContact.venmoUsername);
-  const openEdit = () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
+  const openEdit = isPreview
+    ? () => promptSignIn('edit your listings')
+    : () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
 
   return (
     <View style={styles.root}>
@@ -259,13 +296,13 @@ function LiveListingDetail({ id }: { id: string }) {
 
           {listing.description ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>About this item</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>About this item</Text>
               <Text style={styles.description}>{listing.description}</Text>
             </View>
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Details</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Details</Text>
             <View style={styles.detailsCard}>
               <DetailRow icon="sparkles-outline" label="Condition" value={conditionLabel} />
               {tags.length > 0 || isOwner ? (
@@ -285,7 +322,7 @@ function LiveListingDetail({ id }: { id: string }) {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
             <View accessible style={styles.sellerCard}>
               <Avatar name={sellerLabel} size={48} uri={sellerAvatarUrl} />
               <View style={styles.sellerInfo}>
@@ -315,7 +352,7 @@ function LiveListingDetail({ id }: { id: string }) {
       {/* Outside the ScrollView so Back and Save stay visible while scrolling. */}
       <SafeAreaView style={styles.photoNav} edges={['top']} pointerEvents="box-none">
         <TouchableOpacity
-          accessibilityLabel="Go back"
+          accessibilityLabel="Back"
           accessibilityRole="button"
           onPress={() => goBack('/(tabs)')}
           style={[styles.circleBtn, styles.floatingBtn]}
@@ -367,7 +404,7 @@ function LiveListingDetail({ id }: { id: string }) {
               accessibilityState={{ disabled: listing.status === 'sold' }}
               disabled={listing.status === 'sold'}
               style={[styles.ctaBtnPrimary, listing.status === 'sold' && styles.ctaBtnDisabled]}
-              onPress={() => setIsContactOpen(true)}
+              onPress={() => (isPreview ? promptSignIn('contact sellers') : setIsContactOpen(true))}
             >
               <Text style={[styles.ctaBtnPrimaryText, listing.status === 'sold' && styles.ctaBtnDisabledText]}>
                 {listing.status === 'sold' ? 'Sold' : 'Contact seller'}
@@ -408,95 +445,6 @@ function DetailRow({
   );
 }
 
-function MockItemDetail() {
-  const item = ITEMS[0];
-  const seller = item.sellerId ? SELLERS.find((s) => s.id === item.sellerId) : undefined;
-
-  return (
-    <View style={styles.root}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-        {/* Photo area */}
-        <View style={styles.photoArea}>
-          <SafeAreaView style={styles.photoNav} edges={['top']}>
-            <TouchableOpacity accessibilityLabel="Go back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
-              <Ionicons name="chevron-back" size={20} color="#111111" />
-            </TouchableOpacity>
-            <View style={styles.photoActions}>
-              <TouchableOpacity accessibilityLabel="Share listing" accessibilityRole="button" style={styles.circleBtn}>
-                <Ionicons name="share-outline" size={20} color="#111111" />
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityLabel="Save listing" accessibilityRole="button" style={styles.circleBtn}>
-                <Ionicons name="bookmark-outline" size={20} color="#111111" />
-              </TouchableOpacity>
-            </View>
-          </SafeAreaView>
-          <Text style={styles.photoLabel}>Item photos (swipe)</Text>
-          <View style={styles.dotRow}>
-            <View style={[styles.dot, styles.dotActive]} />
-            <View style={styles.dot} />
-            <View style={styles.dot} />
-          </View>
-        </View>
-
-        {/* Body */}
-        <View style={styles.body}>
-          <View style={styles.titleRow}>
-            <Text style={styles.itemName}>{item.name}</Text>
-            <StatusPill status={item.status} />
-          </View>
-
-          <Text style={styles.price}>${item.price}</Text>
-
-          <View style={styles.tagsRow}>
-            <View style={styles.tag}><Text style={styles.tagText}>Condition: {item.condition}</Text></View>
-            {item.tags.map((t) => (
-              <View key={t} style={styles.tag}><Text style={styles.tagText}>{t}</Text></View>
-            ))}
-          </View>
-
-          <Text style={styles.description}>{item.description}</Text>
-
-          <Text style={styles.socialProof}>
-            {item.cartCount} people have this in their cart · {item.bookmarkCount} saved
-          </Text>
-
-          {seller && (
-            <View style={styles.sellerRow}>
-              <Avatar name={seller.sellerName} size={44} />
-              <View style={styles.sellerInfoMock}>
-                <Text style={styles.sellerNameMock}>{seller.sellerName}</Text>
-                <Text style={styles.sellerSubMock}>Stanford student</Text>
-              </View>
-            </View>
-          )}
-
-          {seller && (
-            <View style={styles.pickupRow}>
-              <Ionicons name="location-outline" size={20} color="#111111" />
-              <View>
-                <Text style={styles.pickupTitle}>Pickup at {seller.pickupSpot}</Text>
-                <Text style={styles.pickupSub}>{seller.pickupInstructions}</Text>
-              </View>
-            </View>
-          )}
-        </View>
-      </ScrollView>
-
-      {/* CTA */}
-      <View style={styles.cta}>
-        <View style={styles.ctaRow}>
-          <TouchableOpacity style={styles.ctaBtnPrimary}>
-            <Text style={styles.ctaBtnPrimaryText}>Add to cart</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.ctaBtnSecondary}>
-            <Text style={styles.ctaBtnSecondaryText}>Contact seller</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   liveNav: { paddingHorizontal: 16, paddingTop: 8 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
@@ -514,7 +462,7 @@ const styles = StyleSheet.create({
   statusOptionText: { fontSize: 14, fontWeight: '500', color: '#3D3D3D' },
   statusOptionTextActive: { color: '#FFFFFF', fontWeight: '600' },
   editBtn: {
-    height: 50,
+    minHeight: 50,
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
@@ -536,7 +484,7 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: '#3D3D3D' },
   noticeTextReserved: { color: '#5C3D00' },
   section: { gap: 8, marginTop: 6 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: '#111111' },
+  sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
   detailsCard: { borderWidth: 1, borderColor: '#E6E6E6', borderRadius: 12, paddingHorizontal: 14 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDDDDD' },
@@ -563,12 +511,6 @@ const styles = StyleSheet.create({
   ctaPriceLabel: { fontSize: 12, color: '#5C5C5C' },
   ctaBtnDisabled: { backgroundColor: '#E6E6E6' },
   ctaBtnDisabledText: { color: '#767676' },
-  photoArea: {
-    height: 330,
-    backgroundColor: '#EDEDED',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
   photoNav: {
     position: 'absolute',
     top: 0,
@@ -587,7 +529,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  photoActions: { flexDirection: 'row', gap: 8 },
   floatingBtn: {
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
@@ -595,35 +536,10 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 2,
   },
-  photoLabel: { fontSize: 13, color: '#5C5C5C', marginBottom: 20 },
-  dotRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#A8A8A8' },
-  dotActive: { backgroundColor: '#111111' },
   body: { padding: 20, gap: 12 },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
   itemName: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: '#111111', lineHeight: 30 },
   price: { fontSize: 22, fontWeight: '700', color: '#111111' },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tag: { backgroundColor: '#F2F2F2', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  tagText: { fontSize: 12, color: '#111111' },
   description: { fontSize: 14, lineHeight: 21, color: '#3D3D3D' },
-  sellerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 12,
-  },
-  sellerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EDEDED' },
-  sellerInfoMock: { flex: 1 },
-  sellerNameMock: { fontSize: 14, fontWeight: '600', color: '#111111' },
-  sellerSubMock: { fontSize: 12, color: '#5C5C5C' },
-  pickupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  pickupTitle: { fontSize: 14, fontWeight: '500', color: '#111111' },
-  pickupSub: { fontSize: 13, color: '#5C5C5C', marginTop: 2 },
-  socialProof: { fontSize: 13, color: '#5C5C5C' },
   cta: {
     position: 'absolute',
     left: 0,
@@ -639,22 +555,11 @@ const styles = StyleSheet.create({
   ctaRow: { flexDirection: 'row', gap: 10 },
   ctaBtnPrimary: {
     flex: 1,
-    height: 50,
+    minHeight: 50,
     borderRadius: 12,
     backgroundColor: '#111111',
     alignItems: 'center',
     justifyContent: 'center',
   },
   ctaBtnPrimaryText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
-  ctaBtnSecondary: {
-    height: 50,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaBtnSecondaryText: { fontSize: 16, color: '#111111' },
 });

@@ -26,14 +26,14 @@ env:
       - tapOn: "Discard"
 - runFlow:
     when:
-      visible: "Go back"
+      visible: "Back"
     commands:
-      - tapOn: "Go back"
+      - tapOn: "Back"
 - runFlow:
     when:
-      visible: "My Items, tab.*"
+      visible: "My items, tab.*"
     commands:
-      - tapOn: "My Items, tab.*"
+      - tapOn: "My items, tab.*"
 - extendedWaitUntil:
     visible: "Your listings.*"
     timeout: 30000

@@ -1,22 +1,26 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
+import { type ComponentProps, useCallback, useState } from 'react';
+import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import CollectionsStrip from '../../components/CollectionsStrip';
-import { supabase } from '../../lib/supabase';
-import type { Status } from '../../mock-data';
-import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SELLERS } from '../../mock-data';
+import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import SelliHeader from '../../components/SelliHeader';
 import StatusPill from '../../components/StatusPill';
-import GuestPreviewBanner from '../../components/GuestPreviewBanner';
+import { Button, ErrorMessage } from '../../components/ui';
+import { listingIconName, type Status } from '../../lib/listing-display';
+import { previewMyListings } from '../../lib/preview-data';
+import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
+import { colors, fontSize, radius } from '../../theme';
 
 type MyListing = {
   id: string;
   name: string;
   priceCents: number;
   status: Status;
+  tags: string[];
   imageUrl: string | null;
 };
 
@@ -32,6 +36,7 @@ type ListingRow = {
   price_cents: number;
   status: string;
   listing_images: { storage_path: string; position: number }[] | null;
+  listing_tags: { tags: { name: string } | null }[] | null;
 };
 
 function formatPrice(cents: number) {
@@ -48,12 +53,27 @@ export default function MyItemsScreen() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   const loadListings = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      // Guest preview: the same screen, with sample listings.
+      if (isGuest) {
+        setMyListings(
+          previewMyListings().map((l) => ({
+            id: l.id,
+            name: l.name,
+            priceCents: l.priceCents,
+            status: STATUS_LABEL[l.status],
+            tags: l.tags,
+            imageUrl: null,
+          })),
+        );
+      }
+      return;
+    }
     setIsLoading(true);
     setLoadError(null);
     const { data, error } = await supabase
       .from('listings')
-      .select('id, name, price_cents, status, listing_images(storage_path, position)')
+      .select('id, name, price_cents, status, listing_images(storage_path, position), listing_tags(tags(name))')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
 
@@ -85,40 +105,18 @@ export default function MyItemsScreen() {
         name: l.name,
         priceCents: l.price_cents,
         status: STATUS_LABEL[l.status] ?? 'Available',
+        tags: (l.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
         imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
       })),
     );
     setIsLoading(false);
-  }, [user]);
+  }, [user, isGuest]);
 
   useFocusEffect(
     useCallback(() => {
       void loadListings();
     }, [loadListings]),
   );
-
-  const cartItems = CART_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
-  const bookmarkedItems = BOOKMARKED_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
-
-  const renderRow = (item: (typeof ITEMS)[number], rightSlot: React.ReactNode) => {
-    const pickup = SELLERS.find((s) => s.id === item.sellerId)?.pickupSpot;
-    return (
-      <View key={item.id} style={styles.row}>
-        <TouchableOpacity style={styles.rowInner} onPress={() => router.push('/item-detail')} activeOpacity={0.8}>
-          <View style={styles.thumb} />
-          <View style={styles.info}>
-            <Text style={styles.itemName}>{item.name}</Text>
-            {pickup ? <Text style={styles.sellerNameMock}>Pickup at {pickup}</Text> : null}
-            <View style={styles.priceRow}>
-              <Text style={styles.price}>${item.price}</Text>
-              <StatusPill status={item.status} />
-            </View>
-          </View>
-        </TouchableOpacity>
-        {rightSlot}
-      </View>
-    );
-  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -130,7 +128,7 @@ export default function MyItemsScreen() {
           user ? (
             <RefreshControl
               refreshing={isRefreshing}
-              tintColor="#111111"
+              tintColor={colors.text}
               onRefresh={() => {
                 setIsRefreshing(true);
                 setRefreshKey((key) => key + 1);
@@ -142,141 +140,93 @@ export default function MyItemsScreen() {
       >
         <SelliHeader />
         <GuestPreviewBanner />
-        <Text style={styles.title}>My Items</Text>
+        <Text accessibilityRole="header" style={styles.title}>My items</Text>
 
-        {isGuest ? (
-          <>
-            <Text style={styles.sectionHeader}>In cart ({cartItems.length})</Text>
-            <View style={styles.list}>
-              {cartItems.map((item) =>
-                renderRow(
-                  item,
-                  <TouchableOpacity accessibilityLabel={`Remove ${item.name} from cart`} accessibilityRole="button" style={styles.iconBtn} hitSlop={8}>
-                    <Ionicons name="trash-outline" size={20} color="#5C5C5C" />
-                  </TouchableOpacity>,
-                )
-              )}
-            </View>
+        <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')} style={styles.newListing}>
+          New listing
+        </Button>
 
-            <Text style={[styles.sectionHeader, styles.sectionHeaderSpaced]}>Saved ({bookmarkedItems.length})</Text>
-            <View style={styles.list}>
-              {bookmarkedItems.map((item) =>
-                renderRow(
-                  item,
-                  <TouchableOpacity accessibilityLabel={`Unsave ${item.name}`} accessibilityRole="button" style={styles.iconBtn} hitSlop={8}>
-                    <Ionicons name="bookmark" size={20} color="#111111" />
-                  </TouchableOpacity>,
-                )
-              )}
-            </View>
-          </>
-        ) : (
-          <>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Your listings ({myListings.length})</Text>
+        {isLoading && myListings.length === 0 ? <ActivityIndicator color={colors.text} style={styles.loader} /> : null}
+        {loadError ? <ErrorMessage message={loadError} /> : null}
+        {!isLoading && !loadError && myListings.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Ionicons name="bag-outline" size={32} color={colors.textSecondary} />
+            <Text style={styles.emptyTitle}>No listings yet</Text>
+            <Text style={styles.emptyDescription}>Tap New listing to post your first item with photos.</Text>
+          </View>
+        ) : null}
+        <View>
+          {myListings.map((l) => (
             <TouchableOpacity
+              key={l.id}
+              accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.status}`}
               accessibilityRole="button"
-              style={styles.newListingBtn}
-              onPress={() => router.push('/add-listing')}
+              activeOpacity={0.8}
+              onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
+              style={styles.row}
             >
-              <Ionicons name="add-circle-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.newListingText}>New listing</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.sectionHeader}>Your listings ({myListings.length})</Text>
-            {isLoading && myListings.length === 0 ? (
-              <ActivityIndicator color="#111111" style={{ marginTop: 16 }} />
-            ) : null}
-            {loadError ? <Text style={styles.errorText}>{loadError}</Text> : null}
-            {!isLoading && !loadError && myListings.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Ionicons name="bag-outline" size={32} color="#767676" />
-                <Text style={styles.emptyTitle}>No listings yet</Text>
-                <Text style={styles.emptyDescription}>
-                  Tap New listing to post your first item with photos.
-                </Text>
-              </View>
-            ) : null}
-            <View style={styles.list}>
-              {myListings.map((l) => (
-                <View key={l.id} style={styles.row}>
-                  <TouchableOpacity
-                    style={styles.rowInner}
-                    activeOpacity={0.8}
-                    accessibilityRole="button"
-                    onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
-                  >
-                    {l.imageUrl ? (
-                      <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
-                    ) : (
-                      <View style={[styles.thumb, styles.thumbEmpty]}>
-                        <Ionicons name="image-outline" size={22} color="#767676" />
-                      </View>
-                    )}
-                    <View style={styles.info}>
-                      <Text style={styles.itemName}>{l.name}</Text>
-                      <View style={styles.priceRow}>
-                        <Text style={styles.price}>{formatPrice(l.priceCents)}</Text>
-                        <StatusPill status={l.status} />
-                      </View>
-                    </View>
-                  </TouchableOpacity>
+              {l.imageUrl ? (
+                <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
+              ) : (
+                <View style={[styles.thumb, styles.thumbEmpty]}>
+                  <Ionicons
+                    color={colors.textMuted}
+                    name={listingIconName(l.tags) as ComponentProps<typeof Ionicons>['name']}
+                    size={24}
+                  />
                 </View>
-              ))}
-            </View>
+              )}
+              <View style={styles.info}>
+                <Text numberOfLines={1} style={styles.itemName}>{l.name}</Text>
+                <View style={styles.priceRow}>
+                  <Text style={styles.price}>{formatPrice(l.priceCents)}</Text>
+                  <StatusPill status={l.status} />
+                </View>
+              </View>
+              <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
+            </TouchableOpacity>
+          ))}
+        </View>
 
-            <View style={styles.collectionsSection}>
-              <CollectionsStrip refreshKey={refreshKey} title="Saved & collections" />
-            </View>
-          </>
-        )}
+        <View style={styles.collectionsSection}>
+          <CollectionsStrip refreshKey={refreshKey} title="Saved and collections" />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
-  content: { padding: 20, gap: 4 },
-  title: { fontSize: 28, fontWeight: '700', color: '#111111', marginBottom: 12 },
-  sectionHeader: { fontSize: 17, fontWeight: '600', color: '#111111', marginBottom: 4 },
-  sectionHeaderSpaced: { marginTop: 20 },
-  list: { flexDirection: 'column' },
+  content: { padding: 20, gap: 12 },
+  title: { fontSize: fontSize.largeTitle, fontWeight: '700', color: colors.text },
+  newListing: { marginBottom: 4 },
+  sectionTitle: { fontSize: fontSize.title, fontWeight: '600', color: colors.text },
+  loader: { marginTop: 16 },
   row: {
-    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  rowInner: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
-  thumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#EDEDED' },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
-  collectionsSection: { marginTop: 28 },
-  info: { flex: 1, gap: 2 },
-  itemName: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  sellerNameMock: { fontSize: 13, color: '#5C5C5C' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  price: { fontSize: 14, fontWeight: '600', color: '#111111' },
-  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  newListingBtn: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: '#111111',
-    marginBottom: 16,
+    gap: 12,
+    paddingVertical: 12,
   },
-  newListingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
-  errorText: { color: '#B00020', fontSize: 13, marginVertical: 8 },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: '#EDEDED' },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F3F0' },
+  collectionsSection: { marginTop: 16 },
+  info: { flex: 1, gap: 4 },
+  itemName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
+  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  price: { fontSize: fontSize.callout, fontWeight: '600', color: colors.text },
   emptyState: {
     alignItems: 'center',
-    backgroundColor: '#F7F7F7',
-    borderRadius: 12,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
     gap: 8,
     padding: 24,
   },
-  emptyTitle: { color: '#111111', fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  emptyDescription: { color: '#5C5C5C', fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyDescription: { color: colors.textSecondary, fontSize: fontSize.caption, lineHeight: 20, textAlign: 'center' },
 });
