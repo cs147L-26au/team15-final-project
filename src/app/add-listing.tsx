@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   View,
@@ -35,9 +36,12 @@ import {
 } from '../lib/manage-listing';
 
 import { ErrorMessage } from '../components/ui';
-import { prepareShopPhoto, readShopPhoto, removePreparedPhoto, type ShopPhoto } from '../lib/shop-photo';
+import PickupLocationPicker from '../components/PickupLocationPicker';
+import type { PickupSelection } from '../lib/maptiler';
+import { preparePhoto, readPreparedPhoto, removePreparedPhoto, type PreparedPhoto } from '../lib/photo-upload';
+import { createPickupSpot, fetchMyPickupSpots, type PickupLocationRow } from '../lib/pickup-spots';
 import { supabase } from '../lib/supabase';
-import { ITEM_TAGS, SHOPS } from '../mock-data';
+import { ITEM_TAGS } from '../mock-data';
 import { useAuth } from '../providers/AuthProvider';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
@@ -58,13 +62,12 @@ const CONDITION_LABEL: Record<string, string> = Object.fromEntries(
 const MEDIA_BUCKET = LISTING_MEDIA_BUCKET;
 const MAX_PHOTOS = MAX_LISTING_PHOTOS;
 
-type ShopOption = { id: string; name: string; color: string };
 type TagOption = { id: string; name: string };
 /** A photo already on the listing (has a storage path) or one picked in this session. */
-type FormPhoto = { uri: string; path?: string; prepared?: ShopPhoto };
+type FormPhoto = { uri: string; path?: string; prepared?: PreparedPhoto };
 type EditableListingRow = {
   user_id: string;
-  shop_id: string | null;
+  pickup_location_id: string | null;
   name: string;
   description: string;
   price_cents: number;
@@ -81,18 +84,52 @@ const EMPTY_FORM: FormValues = {
   selectedTags: [],
   condition: 'Like new',
   availability: 'Available',
-  selectedShopId: null,
+  pickupKey: null,
   photos: [],
 };
 
 type ListingFields = {
-  shop_id: string | null;
+  pickup_location_id: string | null;
   name: string;
   description: string;
   price_cents: number;
   condition: string;
   status: string;
 };
+
+function PickupOption({
+  title,
+  subtitle,
+  selected,
+  badge,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  selected: boolean;
+  badge?: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      accessibilityLabel={`${title}, ${subtitle}`}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.pickupRow, selected && styles.pickupSelected]}
+    >
+      <Ionicons name="location-outline" size={20} color="#5C5C5C" />
+      <View style={styles.pickupInfo}>
+        <View style={styles.pickupTitleRow}>
+          <Text numberOfLines={1} style={styles.pickupTitle}>{title}</Text>
+          {badge ? <Text style={styles.pickupBadge}>{badge}</Text> : null}
+        </View>
+        <Text numberOfLines={1} style={styles.pickupSub}>{subtitle}</Text>
+      </View>
+      {selected ? <Ionicons name="checkmark" size={18} color="#111111" /> : null}
+    </TouchableOpacity>
+  );
+}
 
 function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : (e as { message?: string })?.message;
@@ -113,7 +150,12 @@ export default function AddListingScreen() {
   const [availability, setAvailability] = useState<string>('Available');
   const [photos, setPhotos] = useState<FormPhoto[]>([]);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
-  const [selectedShopId, setSelectedShopId] = useState<string | null>(null);
+  // A saved pickup spot, or a new one picked in this session (saved on submit).
+  const [pickupId, setPickupId] = useState<string | null>(null);
+  const [newPickup, setNewPickup] = useState<PickupSelection | null>(null);
+  const [pickupOptions, setPickupOptions] = useState<PickupLocationRow[]>([]);
+  const [isPickingLocation, setIsPickingLocation] = useState(false);
+  const pickupKey = newPickup ? `new:${newPickup.id}` : pickupId;
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -123,7 +165,7 @@ export default function AddListingScreen() {
   const [baseline, setBaseline] = useState(() => formSnapshot(EMPTY_FORM));
 
   const snapshot = formSnapshot({
-    name, price, description, selectedTags, condition, availability, selectedShopId, photos,
+    name, price, description, selectedTags, condition, availability, pickupKey, photos,
   });
   const hasChanges = snapshot !== baseline;
   const isBusy = isSaving || isDeleting;
@@ -156,7 +198,7 @@ export default function AddListingScreen() {
       const { data, error: loadError } = await supabase
         .from('listings')
         .select(
-          'user_id, shop_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tag_id, tags(name))',
+          'user_id, pickup_location_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tag_id, tags(name))',
         )
         .eq('id', editId!)
         .maybeSingle();
@@ -185,7 +227,7 @@ export default function AddListingScreen() {
         selectedTags: (row.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
         condition: CONDITION_LABEL[row.condition] ?? 'Good',
         availability: statusToLabel(row.status),
-        selectedShopId: row.shop_id,
+        pickupKey: row.pickup_location_id,
         photos: paths.map((path) => ({ path, uri: urlByPath.get(path) ?? '' })),
       };
       setName(loaded.name);
@@ -194,7 +236,7 @@ export default function AddListingScreen() {
       setSelectedTags(loaded.selectedTags);
       setCondition(loaded.condition);
       setAvailability(loaded.availability);
-      setSelectedShopId(loaded.selectedShopId);
+      setPickupId(row.pickup_location_id);
       setPhotos(loaded.photos);
       setBaseline(formSnapshot(loaded));
       setOriginal({ tagIds: (row.listing_tags ?? []).map((t) => t.tag_id), photoPaths: paths });
@@ -207,25 +249,30 @@ export default function AddListingScreen() {
 
   // Live data for signed-in users; guests keep the local sample options.
   const [dbTags, setDbTags] = useState<TagOption[]>([]);
-  const [shopOptions, setShopOptions] = useState<ShopOption[]>(
-    SHOPS.map((s) => ({ id: s.id, name: s.name, color: s.theme })),
-  );
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     async function loadOptions() {
-      const [tagsRes, shopsRes] = await Promise.all([
+      const [tagsRes, spots] = await Promise.all([
         supabase.from('tags').select('id, name').order('name'),
-        supabase.from('shops').select('id, name').eq('user_id', user!.id).order('name'),
+        fetchMyPickupSpots(supabase, user!.id).catch(() => null),
       ]);
       if (cancelled) return;
       if (tagsRes.data) setDbTags(tagsRes.data);
-      if (shopsRes.data) {
-        setShopOptions(shopsRes.data.map((s) => ({ id: s.id, name: s.name, color: '#EDEDED' })));
+      if (spots) {
+        setPickupOptions(spots);
+        // New listing: start from the spot you used last, without counting it as an edit.
+        if (!editId && spots[0]) {
+          const defaultId = spots[0].id;
+          setPickupId((current) => current ?? defaultId);
+          setBaseline((current) =>
+            current === formSnapshot(EMPTY_FORM) ? formSnapshot({ ...EMPTY_FORM, pickupKey: defaultId }) : current,
+          );
+        }
       }
-      if (tagsRes.error || shopsRes.error) {
-        setError('Could not load tags or shops. Check your connection and reopen this form.');
+      if (tagsRes.error || !spots) {
+        setError('Could not load tags or pickup spots. Check your connection and reopen this form.');
       }
     }
     void loadOptions();
@@ -274,9 +321,9 @@ export default function AddListingScreen() {
       }
       if (result.canceled) return;
       // Normalize each image to a bounded JPEG (handles HEIC and large camera photos).
-      const prepared: ShopPhoto[] = [];
+      const prepared: PreparedPhoto[] = [];
       for (const asset of result.assets.slice(0, MAX_PHOTOS - photos.length)) {
-        prepared.push(await prepareShopPhoto(asset));
+        prepared.push(await preparePhoto(asset));
       }
       setPhotos((prev) => [...prev, ...prepared.map((photo) => ({ uri: photo.uri, prepared: photo }))]);
     } catch (e) {
@@ -301,7 +348,7 @@ export default function AddListingScreen() {
         continue;
       }
       const path = `${user!.id}/listings/${listingId}/${Date.now()}-${i}.jpg`;
-      const body = await readShopPhoto(photo.prepared!);
+      const body = await readPreparedPhoto(photo.prepared!);
       const { error: uploadError } = await supabase.storage
         .from(MEDIA_BUCKET)
         .upload(path, body, { contentType: 'image/jpeg', upsert: false });
@@ -330,7 +377,7 @@ export default function AddListingScreen() {
       return;
     }
     const fields: ListingFields = {
-      shop_id: selectedShopId,
+      pickup_location_id: pickupId,
       name: checked.value.name,
       description: checked.value.description,
       price_cents: checked.value.priceCents,
@@ -346,8 +393,25 @@ export default function AddListingScreen() {
 
     setIsSaving(true);
     try {
+      if (newPickup) {
+        // Saved once, then selected, so a retry after a later failure doesn't duplicate it.
+        const spot = await createPickupSpot(supabase, user.id, newPickup);
+        setPickupOptions((current) => [spot, ...current]);
+        setPickupId(spot.id);
+        setNewPickup(null);
+        fields.pickup_location_id = spot.id;
+      } else if (pickupId) {
+        // Spots from older drafts may be private; buyers need to see the one on a listing.
+        const chosen = pickupOptions.find((o) => o.id === pickupId);
+        if (chosen && !chosen.is_public) {
+          await supabase.from('pickup_locations').update({ is_public: true }).eq('id', chosen.id);
+        }
+      }
       if (editId) await saveChanges(editId, fields, tagIds);
       else await createListing(fields, tagIds);
+    } catch (e) {
+      const message = errorMessage(e);
+      setError(message ? `Could not save the pickup spot: ${message}` : 'Could not save the pickup spot. Try again.');
     } finally {
       setIsSaving(false);
     }
@@ -618,34 +682,49 @@ export default function AddListingScreen() {
           </View>
         </View>
 
-        {/* Optional shop */}
+        {/* Optional pickup spot */}
         <View style={styles.field}>
-          <Text style={styles.label}>Shop  <Text style={styles.labelHint}>optional</Text></Text>
-          <TouchableOpacity
-            style={[styles.shopRow, selectedShopId === null && styles.shopSelected]}
-            onPress={() => setSelectedShopId(null)}
-          >
-            <Ionicons name="storefront-outline" size={20} color="#5C5C5C" />
-            <View style={styles.shopInfo}>
-              <Text style={styles.shopRowTitle}>No shop selected</Text>
-              <Text style={styles.shopRowSub}>Group items into a shop for a shareable storefront</Text>
-            </View>
-            {selectedShopId === null ? <Ionicons name="checkmark" size={18} color="#111111" /> : null}
-          </TouchableOpacity>
-          {shopOptions.map((s) => (
-            <TouchableOpacity
-              key={s.id}
-              onPress={() => setSelectedShopId(s.id)}
-              style={[styles.shopRow, styles.shopOption, selectedShopId === s.id && styles.shopSelected]}
-            >
-              <View style={[styles.shopDot, { backgroundColor: s.color }]} />
-              <Text style={styles.shopOptionName}>{s.name}</Text>
-              {selectedShopId === s.id ? <Ionicons name="checkmark" size={18} color="#111111" /> : null}
-            </TouchableOpacity>
-          ))}
-          {user && shopOptions.length === 0 ? (
-            <Text style={styles.shopRowSub}>You have no shops yet. Create one from the Me tab.</Text>
+          <Text style={styles.label}>Pickup spot  <Text style={styles.labelHint}>optional</Text></Text>
+          <Text style={styles.fieldHint}>Buyers see it on your listing and on the Map tab. Pick a public place.</Text>
+          <PickupOption
+            onPress={() => {
+              setPickupId(null);
+              setNewPickup(null);
+            }}
+            selected={pickupKey === null}
+            subtitle="Agree on a place when a buyer reaches out"
+            title="Decide with the buyer"
+          />
+          {newPickup ? (
+            <PickupOption
+              badge="New"
+              onPress={() => setIsPickingLocation(true)}
+              selected
+              subtitle={newPickup.address}
+              title={newPickup.name}
+            />
           ) : null}
+          {pickupOptions.map((spot) => (
+            <PickupOption
+              key={spot.id}
+              onPress={() => {
+                setNewPickup(null);
+                setPickupId(spot.id);
+              }}
+              selected={pickupKey === spot.id}
+              subtitle={spot.address}
+              title={spot.label}
+            />
+          ))}
+          <TouchableOpacity
+            accessibilityRole="button"
+            disabled={!user || isBusy}
+            onPress={() => setIsPickingLocation(true)}
+            style={styles.addPickupBtn}
+          >
+            <Ionicons name="add-circle-outline" size={20} color="#111111" />
+            <Text style={styles.addPickupText}>Add a pickup spot</Text>
+          </TouchableOpacity>
         </View>
 
         {isEditing ? (
@@ -670,6 +749,23 @@ export default function AddListingScreen() {
         )}
       </ScrollView>
       </KeyboardAvoidingView>
+      <Modal
+        animationType="slide"
+        onRequestClose={() => setIsPickingLocation(false)}
+        presentationStyle="pageSheet"
+        visible={isPickingLocation}
+      >
+        {isPickingLocation ? (
+          <PickupLocationPicker
+            initialSelection={newPickup}
+            onCancel={() => setIsPickingLocation(false)}
+            onSelect={(selection) => {
+              setNewPickup(selection);
+              setIsPickingLocation(false);
+            }}
+          />
+        ) : null}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -678,6 +774,35 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
+  fieldHint: { fontSize: 12, color: '#5C5C5C', lineHeight: 17, marginTop: -2 },
+  pickupRow: {
+    alignItems: 'center',
+    borderColor: '#E0E0E0',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    minHeight: 56,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  pickupSelected: { borderColor: '#111111', borderWidth: 2 },
+  pickupInfo: { flex: 1 },
+  pickupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
+  pickupTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: '#111111' },
+  pickupBadge: {
+    backgroundColor: '#E8F5EC',
+    borderRadius: 6,
+    color: '#1E6B37',
+    fontSize: 11,
+    fontWeight: '600',
+    overflow: 'hidden',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  pickupSub: { fontSize: 12, color: '#5C5C5C', marginTop: 1 },
+  addPickupBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
+  addPickupText: { fontSize: 15, fontWeight: '600', color: '#111111' },
   formLoader: { marginTop: 40 },
   navPostDisabled: { color: '#A8A8A8' },
   deleteBtn: {
@@ -787,24 +912,4 @@ const styles = StyleSheet.create({
   availBtnActive: { backgroundColor: '#111111' },
   availText: { fontSize: 14, color: '#111111' },
   availTextActive: { color: '#FFFFFF', fontWeight: '500' },
-  shopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#CFCFCF',
-    borderRadius: 10,
-  },
-  shopSelected: { borderColor: '#111111', borderWidth: 2 },
-  shopOption: {
-    marginTop: 6,
-    borderColor: '#E0E0E0',
-  },
-  shopInfo: { flex: 1 },
-  shopRowTitle: { fontSize: 15, fontWeight: '500', color: '#111111' },
-  shopRowSub: { fontSize: 12, color: '#5C5C5C', marginTop: 1 },
-  shopDot: { width: 24, height: 24, borderRadius: 12 },
-  shopOptionName: { flex: 1, fontSize: 15, color: '#111111' },
 });

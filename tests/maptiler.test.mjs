@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePlaces, searchPickupLocations } from "../src/lib/maptiler.ts";
-import { createShopWithPickup } from "../src/lib/create-shop.ts";
+import { createPickupSpot } from "../src/lib/pickup-spots.ts";
 
 test("keeps valid coordinates in longitude/latitude order and skips unusable results", () => {
   assert.deepEqual(parsePlaces({ features: [
@@ -61,24 +61,30 @@ test("handles invalid JSON and preserves cancellation", async () => {
   }), { name: "AbortError" });
 });
 
-test("a rejected shop save removes only the location created by that attempt", async () => {
-  const deleted = [];
-  const client = {
-    from(table) {
-      return {
-        insert: () => ({ select: () => ({ single: async () => table === "pickup_locations"
-          ? { data: { id: "new-location" }, error: null }
-          : { data: null, error: { message: "Shop insert failed" } } }) }),
-        delete: () => ({ eq: (column, value) => ({ eq: async (ownerColumn, ownerValue) => {
-          deleted.push({ table, column, value, ownerColumn, ownerValue });
-          return { error: null };
-        } }) }),
-      };
-    },
-  };
-  await assert.rejects(createShopWithPickup(client, {
-    userId: "seller", name: "My shop", description: "",
-    pickup: { id: "place", name: "Library", address: "Stanford", latitude: 37, longitude: -122, instructions: "Entrance" },
-  }), /Shop insert failed/);
-  assert.deepEqual(deleted, [{ table: "pickup_locations", column: "id", value: "new-location", ownerColumn: "user_id", ownerValue: "seller" }]);
+test("a picked place is saved as a public pickup spot within the database limits", async () => {
+  let inserted = null;
+  const client = { from(table) {
+    assert.equal(table, "pickup_locations");
+    return { insert(values) {
+      inserted = values;
+      return { select: () => ({ single: async () => ({ data: { id: "spot", ...values }, error: null }) }) };
+    } };
+  } };
+  const spot = await createPickupSpot(client, "seller", {
+    name: "x".repeat(100), address: "y".repeat(300), latitude: 37.4, longitude: -122.1, instructions: "Text me",
+  });
+  assert.equal(spot.id, "spot");
+  assert.equal(inserted.is_public, true);
+  assert.equal(inserted.user_id, "seller");
+  assert.equal(inserted.label.length, 80);
+  assert.equal(inserted.address.length, 240);
+  assert.equal(inserted.instructions, "Text me");
+});
+
+test("a rejected pickup spot save reports the database error", async () => {
+  const client = { from: () => ({ insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { message: "denied" } }) }) }) }) };
+  await assert.rejects(
+    createPickupSpot(client, "seller", { name: "Library", address: "Stanford", latitude: 37.4, longitude: -122.1, instructions: "" }),
+    /denied/,
+  );
 });

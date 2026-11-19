@@ -155,7 +155,8 @@ export type ListingFormValues = {
   selectedTags: string[];
   condition: string;
   availability: string;
-  selectedShopId: string | null;
+  /** Selected pickup spot id (or a marker for a new one); null means decide with the buyer. */
+  pickupKey: string | null;
   photos: { uri: string; path?: string }[];
 };
 
@@ -168,7 +169,7 @@ export function listingFormSnapshot(v: ListingFormValues) {
     selectedTags: [...v.selectedTags].sort(),
     condition: v.condition,
     availability: v.availability,
-    selectedShopId: v.selectedShopId,
+    pickupKey: v.pickupKey,
     photos: v.photos.map((p) => p.path ?? p.uri),
   });
 }

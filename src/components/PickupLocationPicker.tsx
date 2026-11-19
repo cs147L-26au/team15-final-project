@@ -157,7 +157,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
             onPress={() => { if (selected) onSelect({ ...selected, instructions: instructions.trim() }); }}
             style={[styles.useButton, !selected && styles.disabled]}
           ><Text style={styles.buttonText}>Use this location</Text></TouchableOpacity>
-          <Text style={styles.hint}>Your location is saved when you save the shop.</Text>
+          <Text style={styles.hint}>Your pickup spot is saved when you save the listing.</Text>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

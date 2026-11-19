@@ -137,7 +137,7 @@ const form = (overrides = {}) => ({
   selectedTags: ["Decor", "Electronics"],
   condition: "Good",
   availability: "Available",
-  selectedShopId: null,
+  pickupKey: null,
   photos: [{ uri: "https://signed/a?token=1", path: "u/listings/l1/a.jpg" }],
   ...overrides,
 });
@@ -183,7 +183,7 @@ test("form snapshot notices real edits", () => {
     { price: "16" },
     { selectedTags: ["Decor"] },
     { availability: "Sold" },
-    { selectedShopId: "s1" },
+    { pickupKey: "spot-1" },
     { photos: [] },
     { photos: [...form().photos, { uri: "file:///new.jpg" }] },
   ]) {
