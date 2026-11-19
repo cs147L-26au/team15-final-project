@@ -38,8 +38,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Selli to use photos you choose for your profile and shop covers.",
-          "cameraPermission": "Allow Selli to take a photo for your shop cover.",
+          "photosPermission": "Allow Selli to use photos you choose for your listings and profile.",
+          "cameraPermission": "Allow Selli to take photos of items you list and for your profile.",
           "microphonePermission": false
         }
       ],
