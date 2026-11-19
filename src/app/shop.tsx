@@ -2,6 +2,7 @@ import { ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { goBack } from '../lib/navigation';
 import { SHOPS, ITEMS } from '../mock-data';
 import StatusPill from '../components/StatusPill';
 
@@ -20,7 +21,7 @@ export default function ShopScreen() {
         {/* Cover */}
         <View style={[styles.cover, { backgroundColor: shop.theme }]}>
           <SafeAreaView style={styles.coverNav} edges={['top']}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => router.back()}>
+            <TouchableOpacity style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
               <Ionicons name="chevron-back" size={20} color="#111111" />
             </TouchableOpacity>
           </SafeAreaView>

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { Redirect, router } from "expo-router";
+import { Redirect } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -121,7 +122,7 @@ export default function EditProfileScreen() {
         paymentMethods: payment.payment_methods,
         venmoUsername: payment.venmo_username,
       });
-      router.back();
+      goBack("/(tabs)/profile");
     } catch (saveError) {
       setError(messageFrom(saveError, "Unable to save your profile."));
     } finally {
@@ -139,7 +140,7 @@ export default function EditProfileScreen() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.navBar}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/(tabs)/profile")}>
               <Text style={styles.navCancel}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.navTitle}>Edit profile</Text>

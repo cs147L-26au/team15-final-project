@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useFocusEffect } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -127,7 +128,7 @@ export default function SavedItemsScreen() {
         <TouchableOpacity
           accessibilityLabel="Back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => goBack("/(tabs)/profile")}
           style={styles.backBtn}
         >
           <Ionicons name="chevron-back" size={22} color="#111111" />
@@ -205,7 +206,7 @@ export default function SavedItemsScreen() {
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  onPress={() => router.navigate("/(tabs)")}
+                  onPress={() => router.dismissTo("/(tabs)")}
                   style={styles.browseButton}
                 >
                   <Text style={styles.browseText}>Browse listings</Text>

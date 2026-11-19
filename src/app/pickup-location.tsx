@@ -1,7 +1,7 @@
 import { ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { goBack } from '../lib/navigation';
 import { PICKUP_RESULTS } from '../mock-data';
 
 export default function PickupLocationScreen() {
@@ -10,7 +10,7 @@ export default function PickupLocationScreen() {
       <SafeAreaView edges={['top']}>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.navBar}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+            <TouchableOpacity style={styles.backBtn} onPress={() => goBack('/(tabs)')}>
               <Ionicons name="chevron-back" size={22} color="#111111" />
             </TouchableOpacity>
             <Text style={styles.navTitle}>Pickup location</Text>
@@ -62,7 +62,7 @@ export default function PickupLocationScreen() {
 
       {/* CTA */}
       <View style={styles.cta}>
-        <TouchableOpacity style={styles.ctaBtn} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.ctaBtn} onPress={() => goBack('/(tabs)')}>
           <Text style={styles.ctaBtnText}>Use this location</Text>
         </TouchableOpacity>
         <Text style={styles.attribution}>Powered by Google Maps</Text>

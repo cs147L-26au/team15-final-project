@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect, router, Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { StyleSheet, Text, TouchableOpacity } from "react-native";
 
 import { FullScreenLoader } from "../../components/ui";
+import { goBack as goBackSafely } from "../../lib/navigation";
 import { useAuth } from "../../providers/AuthProvider";
 
 // Shop pages are the first screen in this nested stack, so the default header
 // has nothing to go back to. Return to whatever opened the shop instead.
 function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/(tabs)/profile");
+  goBackSafely("/(tabs)/profile");
 }
 
 function BackButton() {

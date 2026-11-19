@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams, usePreventRemove } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -133,7 +134,7 @@ export default function EditShopScreen() {
     return (
       <SafeAreaView style={[styles.safe, styles.centerState]}>
         <ErrorMessage message={loadError ?? "This shop could not be found."} />
-        <Button variant="secondary" onPress={() => router.back()}>Go back</Button>
+        <Button variant="secondary" onPress={() => goBack("/(tabs)/profile")}>Go back</Button>
       </SafeAreaView>
     );
   }
@@ -162,7 +163,7 @@ export default function EditShopScreen() {
         cover: photo ? await readShopPhoto(photo) : removeCover ? "remove" : undefined,
       });
       leave();
-      router.back();
+      goBack("/(tabs)/profile");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not save your changes. Please try again.");
     } finally {
@@ -210,7 +211,7 @@ export default function EditShopScreen() {
             accessibilityRole="button"
             accessibilityState={{ disabled: isBusy }}
             disabled={isBusy}
-            onPress={() => router.back()}
+            onPress={() => goBack("/(tabs)/profile")}
             style={styles.cancelButton}
           >
             <Text style={styles.navCancel}>Cancel</Text>

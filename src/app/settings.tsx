@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { Redirect, router } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -92,7 +93,7 @@ export default function SettingsScreen() {
             <TouchableOpacity
               accessibilityLabel="Back"
               accessibilityRole="button"
-              onPress={() => router.back()}
+              onPress={() => goBack("/(tabs)/profile")}
               style={styles.backBtn}
             >
               <Ionicons name="chevron-back" size={22} color="#111111" />

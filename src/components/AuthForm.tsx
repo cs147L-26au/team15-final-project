@@ -166,7 +166,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 
           <Text style={styles.switchText}>
             {isSignUp ? "Already have an account? " : "New to Selli? "}
-            <Link href={isSignUp ? "/sign-in" : "/sign-up"} style={styles.link}>
+            <Link href={isSignUp ? "/sign-in" : "/sign-up"} replace style={styles.link}>
               {isSignUp ? "Sign in" : "Create an account"}
             </Link>
           </Text>

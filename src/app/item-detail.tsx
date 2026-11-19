@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
+import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
 import { ITEMS, SHOPS } from '../mock-data';
@@ -124,7 +125,7 @@ function LiveListingDetail({ id }: { id: string }) {
     return (
       <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.liveNav}>
-          <TouchableOpacity style={styles.circleBtn} onPress={() => router.back()} accessibilityLabel="Go back">
+          <TouchableOpacity style={styles.circleBtn} onPress={() => goBack('/(tabs)')} accessibilityLabel="Go back">
             <Ionicons name="chevron-back" size={20} color="#111111" />
           </TouchableOpacity>
         </View>
@@ -165,12 +166,6 @@ function LiveListingDetail({ id }: { id: string }) {
           ) : (
             <Text style={styles.photoLabel}>No photos</Text>
           )}
-          <SafeAreaView style={styles.photoNav} edges={['top']} pointerEvents="box-none">
-            <TouchableOpacity style={styles.circleBtn} onPress={() => router.back()} accessibilityLabel="Go back">
-              <Ionicons name="chevron-back" size={20} color="#111111" />
-            </TouchableOpacity>
-            {isOwner ? null : <SaveListingButton listingId={listing.id} />}
-          </SafeAreaView>
           {photoUrls.length > 1 ? (
             <View style={styles.dotRow}>
               {photoUrls.map((url, i) => (
@@ -213,6 +208,19 @@ function LiveListingDetail({ id }: { id: string }) {
         </View>
       </ScrollView>
 
+      {/* Outside the ScrollView so Back and Save stay visible while scrolling. */}
+      <SafeAreaView style={styles.photoNav} edges={['top']} pointerEvents="box-none">
+        <TouchableOpacity
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          onPress={() => goBack('/(tabs)')}
+          style={[styles.circleBtn, styles.floatingBtn]}
+        >
+          <Ionicons name="chevron-back" size={20} color="#111111" />
+        </TouchableOpacity>
+        {isOwner ? null : <SaveListingButton listingId={listing.id} />}
+      </SafeAreaView>
+
       <View style={styles.cta}>
         {isOwner ? (
           <Text style={styles.ownerNote}>This is your listing.</Text>
@@ -247,7 +255,7 @@ function MockItemDetail() {
         {/* Photo area */}
         <View style={styles.photoArea}>
           <SafeAreaView style={styles.photoNav} edges={['top']}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => router.back()}>
+            <TouchableOpacity style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
               <Ionicons name="chevron-back" size={20} color="#111111" />
             </TouchableOpacity>
             <View style={styles.photoActions}>
@@ -359,6 +367,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   photoActions: { flexDirection: 'row', gap: 8 },
+  floatingBtn: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 2,
+  },
   photoLabel: { fontSize: 13, color: '#5C5C5C', marginBottom: 20 },
   dotRow: { flexDirection: 'row', gap: 6, marginBottom: 12 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#A8A8A8' },

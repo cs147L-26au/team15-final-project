@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
+import { goBack } from '../lib/navigation';
 
 import { ErrorMessage } from '../components/ui';
 import { prepareShopPhoto, readShopPhoto, removePreparedPhoto, type ShopPhoto } from '../lib/shop-photo';
@@ -233,7 +234,7 @@ export default function AddListingScreen() {
       }
 
       photos.forEach((p) => removePreparedPhoto(p));
-      router.replace('/(tabs)/my-items');
+      router.dismissTo('/(tabs)/my-items');
     } catch (e) {
       // Roll back so a failed post never leaves a half-created listing behind.
       if (uploadedPaths.length > 0) {
@@ -254,7 +255,7 @@ export default function AddListingScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.navBar}>
-          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => goBack('/(tabs)/my-items')}>
             <Text style={styles.navCancel}>Cancel</Text>
           </TouchableOpacity>
           <Text style={styles.navTitle}>New listing</Text>

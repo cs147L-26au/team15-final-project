@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -118,7 +119,7 @@ export default function CollectionScreen() {
           onPress: async () => {
             try {
               await deleteCollection(supabase, collection.id);
-              router.back();
+              goBack("/saved-items");
             } catch (deleteError) {
               Alert.alert("Couldn't delete", messageFrom(deleteError));
             }
@@ -145,7 +146,7 @@ export default function CollectionScreen() {
         <TouchableOpacity
           accessibilityLabel="Back"
           accessibilityRole="button"
-          onPress={() => router.back()}
+          onPress={() => goBack("/saved-items")}
           style={styles.navButton}
         >
           <Ionicons name="chevron-back" size={22} color="#111111" />
@@ -181,7 +182,7 @@ export default function CollectionScreen() {
           error ? null : (
             <View style={styles.empty}>
               <Text style={styles.emptyTitle}>This collection no longer exists</Text>
-              <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={styles.outlineButton}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/saved-items")} style={styles.outlineButton}>
                 <Text style={styles.outlineText}>Back to saved</Text>
               </TouchableOpacity>
             </View>
@@ -202,7 +203,7 @@ export default function CollectionScreen() {
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  onPress={() => router.navigate("/(tabs)")}
+                  onPress={() => router.dismissTo("/(tabs)")}
                   style={styles.outlineButton}
                 >
                   <Text style={styles.outlineText}>Browse listings</Text>

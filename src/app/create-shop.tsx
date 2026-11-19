@@ -1,4 +1,5 @@
 import { Redirect, router, usePreventRemove } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -114,7 +115,7 @@ export default function CreateShopScreen() {
         style={styles.flex}
       >
           <View style={styles.navBar}>
-            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isBusy }} disabled={isBusy} style={styles.cancelButton} onPress={() => router.back()}>
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: isBusy }} disabled={isBusy} style={styles.cancelButton} onPress={() => goBack("/(tabs)/profile")}>
               <Text style={styles.navCancel}>Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.navTitle}>New shop</Text>

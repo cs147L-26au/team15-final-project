@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { goBack } from "../lib/navigation";
 import { type ComponentRef, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -108,7 +109,7 @@ export default function OnboardingScreen() {
 
   async function finish() {
     if (isReview) {
-      router.back();
+      goBack("/(tabs)/profile");
       return;
     }
     if (!user || !agreed) return;
@@ -128,7 +129,7 @@ export default function OnboardingScreen() {
       <View style={styles.topBar}>
         <Text style={styles.brand}>Selli</Text>
         {isReview ? (
-          <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => router.back()} style={styles.topAction}>
+          <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => goBack("/(tabs)/profile")} style={styles.topAction}>
             <Ionicons name="close" size={24} color="#111111" />
           </TouchableOpacity>
         ) : !isLast ? (

@@ -136,7 +136,7 @@ export default function ShopDetailScreen() {
             </Button>
           </View>
         </View>
-        {shop.is_published ? <Button variant="secondary" onPress={() => router.push({ pathname: "/(tabs)/map", params: { shopId: shop.id } })}>View on campus map</Button> : null}
+        {shop.is_published ? <Button variant="secondary" onPress={() => router.dismissTo({ pathname: "/(tabs)/map", params: { shopId: shop.id } })}>View on campus map</Button> : null}
       </View> : null}
       {shop.cover_image_path ? <ShopCover path={shop.cover_image_path} name={shop.name} style={styles.cover} /> : null}
       <View style={styles.card}>
