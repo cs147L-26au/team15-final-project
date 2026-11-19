@@ -1,10 +1,10 @@
-import type { ShopPin } from "./map-shops";
+import type { SpotPin } from "./pickup-spots";
 
 export const STANFORD_CENTER: [number, number] = [-122.1697, 37.4275];
 export const CAMPUS_ZOOM = 13.8;
 export const MAP_USER_AGENT = "Selli/1.0";
-export type MapViewCommand = { sequence: number; kind: "campus" | "fit" | "shop"; shopId?: string };
-export type CampusMapUpdate = { pins: ShopPin[]; selectedId: string | null; command: MapViewCommand };
+export type MapViewCommand = { sequence: number; kind: "campus" | "fit" | "spot"; spotId?: string };
+export type CampusMapUpdate = { pins: SpotPin[]; selectedId: string | null; command: MapViewCommand };
 
 // The map HTML is local, but strings can originate in seller-entered data.
 export function scriptJson(value: unknown): string {
@@ -27,7 +27,7 @@ html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:sy
 .pin.selected{background:#087f5b;outline:3px solid #087f5b55}
 #brand{position:absolute;left:8px;bottom:8px;z-index:4;background:#ffffffdd;border-radius:3px;padding:3px;line-height:0}
 #brand img{width:88px;height:22px}.maplibregl-ctrl-attrib{font-size:10px!important;max-width:210px}
-</style></head><body><div id="map" aria-label="Stanford campus shop map"></div>
+</style></head><body><div id="map" aria-label="Stanford campus pickup map"></div>
 <a id="brand" href="https://www.maptiler.com/"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler"></a>
 <script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js" onerror="window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'error'}))"></script>
 <script>
@@ -46,18 +46,18 @@ html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:sy
   markers.forEach(function(marker){marker.remove();});markers=[];
   next.pins.forEach(function(pin){
    var button=document.createElement('button');
-   button.className='pin'+(pin.shopIds.indexOf(next.selectedId)!==-1?' selected':'');
-   button.textContent=pin.shopIds.length>1?String(pin.shopIds.length):'S';
-   button.setAttribute('aria-label',pin.shopIds.length+' shops at '+pin.label);
-   button.addEventListener('click',function(event){event.stopPropagation();send({type:'select',id:pin.shopIds[0]});});
+   button.className='pin'+(pin.spotIds.indexOf(next.selectedId)!==-1?' selected':'');
+   button.textContent=String(pin.itemCount);
+   button.setAttribute('aria-label',pin.itemCount+(pin.itemCount===1?' item':' items')+' at '+pin.label);
+   button.addEventListener('click',function(event){event.stopPropagation();send({type:'select',id:pin.spotIds[0]});});
    markers.push(new maplibregl.Marker({element:button}).setLngLat([pin.longitude,pin.latitude]).addTo(map));
   });
   var command=next.command;
   if(command.sequence===lastCommand)return;
   lastCommand=command.sequence;
   if(command.kind==='campus'){map.easeTo({center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},duration:400});return;}
-  if(command.kind==='shop'){
-   var pin=next.pins.find(function(p){return p.shopIds.indexOf(command.shopId)!==-1;});
+  if(command.kind==='spot'){
+   var pin=next.pins.find(function(p){return p.spotIds.indexOf(command.spotId)!==-1;});
    if(pin)map.easeTo({center:[pin.longitude,pin.latitude],zoom:16,duration:400});
    return;
   }

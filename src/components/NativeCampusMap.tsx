@@ -23,8 +23,8 @@ export default function NativeCampusMap({ pins, selectedId, command, onSelect, o
     lastCommand.current = command.sequence;
     if (command.kind === "campus") {
       camera.current?.easeTo({ center: STANFORD_CENTER, zoom: CAMPUS_ZOOM, duration: 400 });
-    } else if (command.kind === "shop") {
-      const pin = pins.find((p) => p.shopIds.includes(command.shopId ?? ""));
+    } else if (command.kind === "spot") {
+      const pin = pins.find((p) => p.spotIds.includes(command.spotId ?? ""));
       if (pin) camera.current?.easeTo({ center: [pin.longitude, pin.latitude], zoom: 16, duration: 400 });
     } else if (pins.length === 1) {
       camera.current?.easeTo({ center: [pins[0].longitude, pins[0].latitude], zoom: 15, duration: 400 });
@@ -52,8 +52,8 @@ export default function NativeCampusMap({ pins, selectedId, command, onSelect, o
         key={pin.id}
         id={pin.id}
         lngLat={[pin.longitude, pin.latitude]}
-        onPress={() => onSelect(pin.shopIds[0])}
-      ><View accessibilityLabel={`${pin.shopIds.length} shops at ${pin.label}`} style={[styles.pin, pin.shopIds.includes(selectedId ?? "") && styles.selected]}><Text style={styles.pinText}>{pin.shopIds.length > 1 ? pin.shopIds.length : "S"}</Text></View></Marker>)}
+        onPress={() => onSelect(pin.spotIds[0])}
+      ><View accessibilityLabel={`${pin.itemCount} ${pin.itemCount === 1 ? "item" : "items"} at ${pin.label}`} style={[styles.pin, pin.spotIds.includes(selectedId ?? "") && styles.selected]}><Text style={styles.pinText}>{pin.itemCount}</Text></View></Marker>)}
     </MapView>
     <TouchableOpacity accessibilityRole="link" accessibilityLabel="MapTiler map attribution" style={styles.brand} onPress={() => { void Linking.openURL("https://www.maptiler.com/copyright/").catch(() => {}); }}>
       <SvgUri uri="https://api.maptiler.com/resources/logo.svg" width={88} height={22} />

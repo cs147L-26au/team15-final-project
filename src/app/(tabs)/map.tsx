@@ -3,18 +3,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { showMessagesComingSoon } from '../../components/SelliHeader';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { SHOPS, ITEMS } from '../../mock-data';
+import { SELLERS, ITEMS } from '../../mock-data';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
-import LiveShopMap from '../../components/LiveShopMap';
+import LivePickupMap from '../../components/LivePickupMap';
 import { useAuth } from '../../providers/AuthProvider';
 
 export default function MapScreen() {
   const { isGuest } = useAuth();
-  const featured = SHOPS[0];
-  const itemCount = ITEMS.filter((i) => i.shopId === featured.id && i.status === 'Available').length;
+  const featured = SELLERS[0];
+  const itemCount = ITEMS.filter((i) => i.sellerId === featured.id && i.status === 'Available').length;
 
   if (!isGuest) {
-    return <LiveShopMap />;
+    return <LivePickupMap />;
   }
 
   return (
@@ -41,7 +41,7 @@ export default function MapScreen() {
           <View style={styles.searchBar}>
             <Ionicons name="search-outline" size={18} color="#5C5C5C" />
             <TextInput
-              placeholder="Search shops on the map"
+              placeholder="Search items or pickup spots"
               placeholderTextColor="#5C5C5C"
               style={styles.searchInput}
             />
@@ -50,16 +50,15 @@ export default function MapScreen() {
         </View>
       </SafeAreaView>
 
-      {/* Selected shop card */}
-      <View style={styles.shopCard}>
-        <View style={[styles.shopThumb, { backgroundColor: featured.theme }]} />
-        <View style={styles.shopInfo}>
-          <Text style={styles.shopName}>{featured.name}</Text>
-          <Text style={styles.shopSub}>Pickup at {featured.pickupSpot}</Text>
-          <Text style={styles.shopSub}>{itemCount} items available</Text>
+      {/* Selected pickup spot card */}
+      <View style={styles.spotCard}>
+        <View style={[styles.spotThumb, { backgroundColor: featured.theme }]} />
+        <View style={styles.sellerInfoMock}>
+          <Text style={styles.sellerNameMock}>{featured.pickupSpot}</Text>
+          <Text style={styles.spotSub}>{itemCount} items available here</Text>
         </View>
-        <TouchableOpacity style={styles.openBtn} onPress={() => router.push('/shop')}>
-          <Text style={styles.openBtnText}>Open shop</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.openBtn} onPress={() => router.push('/item-detail')}>
+          <Text style={styles.openBtnText}>View items</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -127,7 +126,7 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
   },
   pin3: { top: 350, left: 160 },
-  shopCard: {
+  spotCard: {
     position: 'absolute',
     left: 16,
     right: 16,
@@ -144,10 +143,10 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 4,
   },
-  shopThumb: { width: 72, height: 72, borderRadius: 10 },
-  shopInfo: { flex: 1, gap: 2 },
-  shopName: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  shopSub: { fontSize: 12, color: '#5C5C5C' },
+  spotThumb: { width: 72, height: 72, borderRadius: 10 },
+  sellerInfoMock: { flex: 1, gap: 2 },
+  sellerNameMock: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  spotSub: { fontSize: 12, color: '#5C5C5C' },
   openBtn: {
     height: 40,
     paddingHorizontal: 14,

@@ -1,11 +1,12 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
-import { loadPublishedShops, type PublishedShop } from "../lib/map-shops";
+import { loadPickupSpots, type PickupSpot } from "../lib/pickup-spots";
 import { supabase } from "../lib/supabase";
 
-export function usePublishedShops(userId: string | undefined) {
-  const [snapshot, setSnapshot] = useState<{ userId: string; shops: PublishedShop[] } | null>(null);
+/** Public pickup spots with items for sale, refreshed while the Map tab is open. */
+export function usePickupSpots(userId: string | undefined) {
+  const [snapshot, setSnapshot] = useState<{ userId: string; spots: PickupSpot[] } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -23,13 +24,13 @@ export function usePublishedShops(userId: string | undefined) {
       request = new AbortController();
       const timeout = setTimeout(() => request?.abort(), 15000);
       try {
-        const shops = await loadPublishedShops(supabase, request.signal);
+        const spots = await loadPickupSpots(supabase, request.signal);
         if (!active) return;
-        setSnapshot({ userId: userId!, shops });
+        setSnapshot({ userId: userId!, spots });
         setUpdatedAt(new Date());
         setError(null);
       } catch {
-        if (active) setError("Could not refresh shops. Check your connection and try again.");
+        if (active) setError("Could not refresh pickup spots. Check your connection and try again.");
       } finally {
         clearTimeout(timeout);
         busy = false;
@@ -39,7 +40,7 @@ export function usePublishedShops(userId: string | undefined) {
     refreshRef.current = () => { void refresh(); };
     void refresh();
     // Poll only while this tab is focused and the app is active. No Realtime
-    // publication/database configuration is required for new/unpublished pins.
+    // publication/database configuration is required for new or sold items.
     const interval = setInterval(() => { void refresh(); }, 20000);
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") void refresh();
@@ -54,7 +55,7 @@ export function usePublishedShops(userId: string | undefined) {
   }, [userId]));
 
   return {
-    shops: snapshot && snapshot.userId === userId ? snapshot.shops : [],
+    spots: snapshot && snapshot.userId === userId ? snapshot.spots : [],
     isLoading,
     error,
     updatedAt: snapshot?.userId === userId ? updatedAt : null,

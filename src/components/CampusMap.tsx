@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, TurboModuleRegistry, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { campusMapHtml, MAP_USER_AGENT, scriptJson, type MapViewCommand } from "../lib/campus-map";
-import type { ShopPin } from "../lib/map-shops";
+import type { SpotPin } from "../lib/pickup-spots";
 
 export type CampusMapProps = {
-  pins: ShopPin[];
+  pins: SpotPin[];
   selectedId: string | null;
   command: MapViewCommand;
-  onSelect: (shopId: string) => void;
+  onSelect: (spotId: string) => void;
   onReady?: () => void;
   onError?: () => void;
 };
@@ -35,13 +35,13 @@ export default function CampusMap(props: CampusMapProps) {
     return () => clearTimeout(timeout);
   }, [ready, attempt, key]);
 
-  if (!key) return <View style={styles.status}><Text style={styles.message}>The campus map is not configured yet. You can still explore the shops below.</Text></View>;
+  if (!key) return <View style={styles.status}><Text style={styles.message}>The campus map is not configured yet. You can still browse pickup spots below.</Text></View>;
   return (
     <View style={styles.container}>
       {NativeMap ? <NativeMap key={attempt} {...props} apiKey={key} onReady={onReady} onError={onError} />
         : <WebCampusMap key={attempt} {...props} apiKey={key} onReady={onReady} onError={onError} />}
       {!ready && !failed ? <View pointerEvents="none" style={styles.loading}><ActivityIndicator color="#111111" /><Text style={styles.message}>Loading campus map…</Text></View> : null}
-      {failed ? <View style={styles.failure}><Text style={styles.message}>Map unavailable. Check your connection and try again. Shops and walking directions are still available below.</Text><TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={() => setAttempt((n) => n + 1)}><Text style={styles.retryText}>Retry map</Text></TouchableOpacity></View> : null}
+      {failed ? <View style={styles.failure}><Text style={styles.message}>Map unavailable. Check your connection and try again. Pickup spots and walking directions are still available below.</Text><TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={() => setAttempt((n) => n + 1)}><Text style={styles.retryText}>Retry map</Text></TouchableOpacity></View> : null}
     </View>
   );
 }
@@ -78,7 +78,7 @@ function WebCampusMap({ pins, selectedId, command, onSelect, onReady, onError, a
         const message = JSON.parse(event.nativeEvent.data);
         if (message.type === "ready") { setReady(true); onReady?.(); }
         else if (message.type === "error") onError?.();
-        else if (message.type === "select" && typeof message.id === "string" && pins.some((p) => p.shopIds.includes(message.id))) onSelect(message.id);
+        else if (message.type === "select" && typeof message.id === "string" && pins.some((p) => p.spotIds.includes(message.id))) onSelect(message.id);
       } catch { /* Invalid messages never trigger navigation. */ }
     }}
   />;
