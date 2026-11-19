@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../components/Avatar";
 import { ErrorMessage } from "../components/ui";
+import { normalizeContactEmail, validateContactEmail } from "../lib/contact-seller";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
@@ -45,6 +46,7 @@ export default function EditProfileScreen() {
     toPaymentMethods(profile?.payment_methods),
   );
   const [venmoUsername, setVenmoUsername] = useState(profile?.venmo_username ?? "");
+  const [contactEmail, setContactEmail] = useState(profile?.contact_email ?? "");
   const loadedPaymentFor = useRef(profile ? profile.id : null);
 
   // The profile may still be loading when this screen opens.
@@ -58,6 +60,7 @@ export default function EditProfileScreen() {
     loadedPaymentFor.current = profile.id;
     setPaymentMethods(toPaymentMethods(profile.payment_methods));
     setVenmoUsername(profile.venmo_username ?? "");
+    setContactEmail(profile.contact_email ?? "");
   }, [profile]);
 
   if (!user) {
@@ -108,7 +111,9 @@ export default function EditProfileScreen() {
   async function save() {
     setError(null);
     const validationError =
-      validateDisplayName(displayName) ?? (acceptsVenmo ? validateVenmoUsername(venmoUsername) : null);
+      validateDisplayName(displayName) ??
+      validateContactEmail(contactEmail) ??
+      (acceptsVenmo ? validateVenmoUsername(venmoUsername) : null);
     if (validationError) {
       setError(validationError);
       return;
@@ -119,6 +124,7 @@ export default function EditProfileScreen() {
     try {
       await saveProfileDetails({
         displayName,
+        contactEmail: normalizeContactEmail(contactEmail) || null,
         paymentMethods: payment.payment_methods,
         venmoUsername: payment.venmo_username,
       });
@@ -209,6 +215,41 @@ export default function EditProfileScreen() {
               value={displayName}
             />
             <Text style={styles.hint}>Shown on your shops and listings.</Text>
+          </View>
+
+          <View style={styles.field}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>How buyers can reach you</Text>
+              <Text style={styles.counter}>Optional</Text>
+            </View>
+            <TextInput
+              accessibilityHint="Buyers see this on your listings so they can contact you"
+              accessibilityLabel="Contact email for buyers"
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              editable={!isBusy}
+              keyboardType="email-address"
+              maxLength={254}
+              onChangeText={setContactEmail}
+              placeholder="you@stanford.edu"
+              placeholderTextColor="#A8A8A8"
+              style={styles.input}
+              value={contactEmail}
+            />
+            {!contactEmail && user.email ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={isBusy}
+                hitSlop={6}
+                onPress={() => setContactEmail(user.email ?? "")}
+              >
+                <Text style={styles.useEmailLink}>Use {user.email}</Text>
+              </TouchableOpacity>
+            ) : null}
+            <Text style={styles.hint}>
+              Signed-in buyers see this on your listings so they can arrange pickup. Leave it blank to stay private.
+            </Text>
           </View>
 
           <View style={styles.field}>
@@ -327,6 +368,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   hint: { fontSize: 12, color: "#767676", lineHeight: 17 },
+  useEmailLink: { color: "#111111", fontSize: 13, textDecorationLine: "underline" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   chip: {
     alignItems: "center",

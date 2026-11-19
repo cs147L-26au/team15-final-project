@@ -74,6 +74,7 @@ export async function updateProfile(
   userId: string,
   changes: {
     avatar_path?: string | null;
+    contact_email?: string | null;
     display_name?: string;
     payment_methods?: string[];
     venmo_username?: string | null;

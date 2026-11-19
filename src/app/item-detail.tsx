@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   View,
@@ -18,6 +17,7 @@ import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
 import { ITEMS, SHOPS } from '../mock-data';
 import Avatar from '../components/Avatar';
+import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import SaveListingButton from '../components/SaveListingButton';
 import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
@@ -40,6 +40,7 @@ type ListingDetailRow = {
   id: string;
   user_id: string;
   shop_id: string | null;
+  pickup_location_id: string | null;
   name: string;
   description: string;
   price_cents: number;
@@ -69,6 +70,13 @@ function LiveListingDetail({ id }: { id: string }) {
   const [sellerName, setSellerName] = useState<string | null>(null);
   const [sellerAvatarUrl, setSellerAvatarUrl] = useState<string | null>(null);
   const [shopName, setShopName] = useState<string | null>(null);
+  const [sellerContact, setSellerContact] = useState<Omit<SellerContact, 'name' | 'avatarUrl'>>({
+    contactEmail: null,
+    paymentMethods: [],
+    venmoUsername: null,
+  });
+  const [pickup, setPickup] = useState<PickupSpot | null>(null);
+  const [isContactOpen, setIsContactOpen] = useState(false);
   const [activePhoto, setActivePhoto] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +89,7 @@ function LiveListingDetail({ id }: { id: string }) {
       const { data, error: queryError } = await supabase
         .from('listings')
         .select(
-          'id, user_id, shop_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tags(name))',
+          'id, user_id, shop_id, pickup_location_id, name, description, price_cents, condition, status, listing_images(storage_path, position), listing_tags(tags(name))',
         )
         .eq('id', id)
         .maybeSingle();
@@ -102,9 +110,10 @@ function LiveListingDetail({ id }: { id: string }) {
         paths.length > 0
           ? supabase.storage.from('marketplace-media').createSignedUrls(paths, 3600)
           : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
-        supabase.from('profiles').select('display_name, avatar_path').eq('id', row.user_id).maybeSingle(),
+        // "*" so optional contact columns are read when present.
+        supabase.from('profiles').select('*').eq('id', row.user_id).maybeSingle(),
         row.shop_id
-          ? supabase.from('shops').select('name').eq('id', row.shop_id).maybeSingle()
+          ? supabase.from('shops').select('name, pickup_location_id').eq('id', row.shop_id).maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
       if (cancelled) return;
@@ -122,7 +131,32 @@ function LiveListingDetail({ id }: { id: string }) {
         });
       }
       setShopName(shopRes.data?.name ?? null);
+      const seller = profileRes.data;
+      setSellerContact({
+        contactEmail: seller?.contact_email ?? null,
+        paymentMethods: seller?.payment_methods ?? [],
+        venmoUsername: seller?.venmo_username ?? null,
+      });
       setIsLoading(false);
+
+      // The listing's own pickup spot, or else its shop's. Hidden spots stay hidden (RLS).
+      const pickupId = row.pickup_location_id ?? shopRes.data?.pickup_location_id ?? null;
+      if (pickupId) {
+        const { data: spot } = await supabase
+          .from('pickup_locations')
+          .select('label, address, instructions, latitude, longitude')
+          .eq('id', pickupId)
+          .maybeSingle();
+        if (!cancelled && spot) {
+          setPickup({
+            name: spot.label,
+            address: spot.address,
+            instructions: spot.instructions,
+            latitude: spot.latitude,
+            longitude: spot.longitude,
+          });
+        }
+      }
     }
     void load();
     return () => {
@@ -236,20 +270,24 @@ function LiveListingDetail({ id }: { id: string }) {
         ) : (
           <View style={styles.ctaRow}>
             <TouchableOpacity
+              accessibilityHint="Shows how to reach the seller, pay, and pick up"
               accessibilityRole="button"
               style={styles.ctaBtnPrimary}
-              onPress={() =>
-                Alert.alert(
-                  'Contact seller',
-                  'Seller contact options (email, Venmo, Zelle) are coming soon.',
-                )
-              }
+              onPress={() => setIsContactOpen(true)}
             >
               <Text style={styles.ctaBtnPrimaryText}>Contact seller</Text>
             </TouchableOpacity>
           </View>
         )}
       </View>
+
+      <ContactSellerSheet
+        listingName={listing.name}
+        onClose={() => setIsContactOpen(false)}
+        pickup={pickup}
+        seller={{ name: sellerName ?? 'Seller', avatarUrl: sellerAvatarUrl, ...sellerContact }}
+        visible={isContactOpen}
+      />
     </View>
   );
 }

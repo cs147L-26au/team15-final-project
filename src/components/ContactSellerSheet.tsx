@@ -1,0 +1,220 @@
+import { Ionicons } from "@expo/vector-icons";
+import {
+  Alert,
+  Linking,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { mapsSearchUrl, sellerEmailUrl, venmoProfileUrl } from "../lib/contact-seller";
+import { formatPaymentSummary } from "../lib/payment-methods";
+import Avatar from "./Avatar";
+
+export type SellerContact = {
+  name: string;
+  avatarUrl: string | null;
+  contactEmail: string | null;
+  paymentMethods: string[];
+  venmoUsername: string | null;
+};
+
+export type PickupSpot = {
+  name: string;
+  address: string;
+  instructions: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+type Props = {
+  visible: boolean;
+  listingName: string;
+  seller: SellerContact;
+  pickup: PickupSpot | null;
+  onClose: () => void;
+};
+
+async function open(url: string, failure: string) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert("Couldn't open that", failure);
+  }
+}
+
+/** Everything a buyer needs to reach the seller, pay, and meet up safely. */
+export default function ContactSellerSheet({ visible, listingName, seller, pickup, onClose }: Props) {
+  const payment = formatPaymentSummary(seller.paymentMethods, seller.venmoUsername);
+  const firstName = seller.name.split(" ")[0] || "The seller";
+
+  return (
+    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+      <View style={styles.backdrop}>
+        <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
+        <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.sheet}>
+          <View style={styles.handle} />
+          <ScrollView contentContainerStyle={styles.body}>
+            <View style={styles.header}>
+              <Avatar name={seller.name} size={48} uri={seller.avatarUrl} />
+              <View style={styles.headerText}>
+                <Text accessibilityRole="header" style={styles.title}>Contact {firstName}</Text>
+                <Text numberOfLines={1} style={styles.subtitle}>About “{listingName}”</Text>
+              </View>
+              <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={onClose}>
+                <Ionicons color="#111111" name="close" size={24} />
+              </TouchableOpacity>
+            </View>
+
+            {seller.contactEmail ? (
+              <TouchableOpacity
+                accessibilityHint="Opens your email app with a message ready to send"
+                accessibilityRole="button"
+                onPress={() =>
+                  void open(
+                    sellerEmailUrl(seller.contactEmail!, listingName, seller.name),
+                    "No email app is set up on this phone.",
+                  )
+                }
+                style={styles.primaryBtn}
+              >
+                <Ionicons color="#FFFFFF" name="mail-outline" size={18} />
+                <Text style={styles.primaryText}>Email {firstName}</Text>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.notice}>
+                <Ionicons color="#5C5C5C" name="mail-unread-outline" size={18} />
+                <Text style={styles.noticeText}>
+                  {firstName} hasn't added a contact email yet. In-app messaging is coming soon.
+                </Text>
+              </View>
+            )}
+
+            <Text style={styles.sectionTitle}>Payment</Text>
+            {payment ? (
+              <View style={styles.row}>
+                <Ionicons color="#3D3D3D" name="wallet-outline" size={18} />
+                <Text style={styles.rowText}>Accepts {payment}</Text>
+              </View>
+            ) : (
+              <Text style={styles.muted}>{firstName} hasn't said how they accept payment. Ask when you reach out.</Text>
+            )}
+            {seller.venmoUsername && seller.paymentMethods.includes("venmo") ? (
+              <TouchableOpacity
+                accessibilityRole="link"
+                onPress={() => void open(venmoProfileUrl(seller.venmoUsername!), "Venmo could not be opened.")}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryText}>View @{seller.venmoUsername} on Venmo</Text>
+              </TouchableOpacity>
+            ) : null}
+
+            <Text style={styles.sectionTitle}>Pickup</Text>
+            {pickup ? (
+              <>
+                <View style={styles.row}>
+                  <Ionicons color="#3D3D3D" name="location-outline" size={18} />
+                  <View style={styles.flex}>
+                    <Text style={styles.rowText}>{pickup.name}</Text>
+                    {pickup.address && pickup.address !== pickup.name ? (
+                      <Text style={styles.muted}>{pickup.address}</Text>
+                    ) : null}
+                    {pickup.instructions ? (
+                      <Text style={styles.instructions}>“{pickup.instructions}”</Text>
+                    ) : null}
+                  </View>
+                </View>
+                <TouchableOpacity
+                  accessibilityRole="link"
+                  onPress={() => void open(mapsSearchUrl(pickup), "Maps could not be opened.")}
+                  style={styles.secondaryBtn}
+                >
+                  <Text style={styles.secondaryText}>Open in Maps</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <Text style={styles.muted}>Agree on a pickup spot when you reach out.</Text>
+            )}
+
+            <View accessibilityRole="summary" style={styles.safety}>
+              <Ionicons color="#8A5A00" name="shield-checkmark-outline" size={20} />
+              <View style={styles.flex}>
+                <Text style={styles.safetyTitle}>Stay safe</Text>
+                <Text style={styles.safetyText}>
+                  Meet in a public spot on campus, inspect the item, then pay. Never pay before you see it.
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+  sheet: {
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: "85%",
+    paddingHorizontal: 20,
+    paddingTop: 8,
+  },
+  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
+  body: { gap: 10, paddingBottom: 16 },
+  header: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 6 },
+  headerText: { flex: 1 },
+  title: { color: "#111111", fontSize: 18, fontWeight: "700" },
+  subtitle: { color: "#5C5C5C", fontSize: 13 },
+  primaryBtn: {
+    alignItems: "center",
+    backgroundColor: "#111111",
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 8,
+    height: 48,
+    justifyContent: "center",
+  },
+  primaryText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  notice: {
+    alignItems: "center",
+    backgroundColor: "#F5F5F5",
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 10,
+    padding: 12,
+  },
+  noticeText: { color: "#3D3D3D", flex: 1, fontSize: 13, lineHeight: 18 },
+  sectionTitle: { color: "#111111", fontSize: 15, fontWeight: "600", marginTop: 8 },
+  row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
+  rowText: { color: "#111111", flexShrink: 1, fontSize: 14 },
+  muted: { color: "#5C5C5C", fontSize: 13, lineHeight: 18 },
+  instructions: { color: "#3D3D3D", fontSize: 13, fontStyle: "italic", lineHeight: 18, marginTop: 2 },
+  flex: { flex: 1 },
+  secondaryBtn: {
+    alignItems: "center",
+    borderColor: "#CFCFCF",
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 42,
+    justifyContent: "center",
+  },
+  secondaryText: { color: "#111111", fontSize: 14, fontWeight: "500" },
+  safety: {
+    backgroundColor: "#FFF6E5",
+    borderRadius: 12,
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 10,
+    padding: 12,
+  },
+  safetyTitle: { color: "#5C3D00", fontSize: 14, fontWeight: "600" },
+  safetyText: { color: "#5C3D00", fontSize: 13, lineHeight: 18 },
+});
