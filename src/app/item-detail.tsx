@@ -17,7 +17,9 @@ import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
 import { ITEMS, SHOPS } from '../mock-data';
+import Avatar from '../components/Avatar';
 import SaveListingButton from '../components/SaveListingButton';
+import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
 import { useAuth } from '../providers/AuthProvider';
 
@@ -65,6 +67,7 @@ function LiveListingDetail({ id }: { id: string }) {
   const [listing, setListing] = useState<ListingDetailRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [sellerName, setSellerName] = useState<string | null>(null);
+  const [sellerAvatarUrl, setSellerAvatarUrl] = useState<string | null>(null);
   const [shopName, setShopName] = useState<string | null>(null);
   const [activePhoto, setActivePhoto] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,7 +102,7 @@ function LiveListingDetail({ id }: { id: string }) {
         paths.length > 0
           ? supabase.storage.from('marketplace-media').createSignedUrls(paths, 3600)
           : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
-        supabase.from('profiles').select('display_name').eq('id', row.user_id).maybeSingle(),
+        supabase.from('profiles').select('display_name, avatar_path').eq('id', row.user_id).maybeSingle(),
         row.shop_id
           ? supabase.from('shops').select('name').eq('id', row.shop_id).maybeSingle()
           : Promise.resolve({ data: null }),
@@ -112,6 +115,12 @@ function LiveListingDetail({ id }: { id: string }) {
       });
       setPhotoUrls(paths.map((p) => urlByPath.get(p)).filter((u): u is string => Boolean(u)));
       setSellerName(profileRes.data?.display_name ?? null);
+      const avatarPath = profileRes.data?.avatar_path;
+      if (avatarPath) {
+        void getAvatarUrl(avatarPath).then((url) => {
+          if (!cancelled) setSellerAvatarUrl(url);
+        });
+      }
       setShopName(shopRes.data?.name ?? null);
       setIsLoading(false);
     }
@@ -199,7 +208,7 @@ function LiveListingDetail({ id }: { id: string }) {
           ) : null}
 
           <View style={styles.shopRow}>
-            <View style={styles.shopAvatar} />
+            <Avatar name={sellerName ?? 'Seller'} size={44} uri={sellerAvatarUrl} />
             <View style={styles.shopInfo}>
               <Text style={styles.shopName}>{sellerName ?? 'Seller'}</Text>
               {shopName ? <Text style={styles.shopSeller}>{shopName}</Text> : null}

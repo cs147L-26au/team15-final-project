@@ -156,11 +156,11 @@ function AccountMeScreen() {
         {error ? <ErrorMessage message={error} /> : null}
 
         <View accessibilityRole="summary" style={styles.statsRow}>
-          <Stat label="Listings" loading={isLoading} value={counts.listings} />
+          <Stat label="Listings" loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
           <View style={styles.statDivider} />
           <Stat label="Shops" loading={isLoading} value={shops.length} />
           <View style={styles.statDivider} />
-          <Stat label="Saved" loading={isLoading} value={counts.saved} />
+          <Stat label="Saved" loading={isLoading} onPress={() => router.push("/saved-items")} value={counts.saved} />
         </View>
 
         <View style={styles.sectionRow}>
@@ -246,12 +246,40 @@ function AccountMeScreen() {
   );
 }
 
-function Stat({ label, loading, value }: { label: string; loading: boolean; value: number }) {
-  return (
-    <View accessibilityLabel={`${value} ${label}`} style={styles.stat}>
+function Stat({
+  label,
+  loading,
+  value,
+  onPress,
+}: {
+  label: string;
+  loading: boolean;
+  value: number;
+  onPress?: () => void;
+}) {
+  const content = (
+    <>
       <Text style={styles.statValue}>{loading ? "–" : value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
-    </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessibilityLabel={`${value} ${label}`} style={styles.stat}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <TouchableOpacity
+      accessibilityHint={`Opens your ${label.toLowerCase()}`}
+      accessibilityLabel={`${value} ${label}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.stat}
+    >
+      {content}
+    </TouchableOpacity>
   );
 }
 
