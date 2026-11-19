@@ -22,10 +22,16 @@ import {
   MAX_LISTING_PHOTOS,
   deleteListing,
   formatPriceInput,
+  labelToStatus,
+  listingFormSnapshot as formSnapshot,
+  photoOrderChanged,
   removeListingFiles,
+  resolveTagIds,
+  statusToLabel,
   replaceListingImages,
   replaceListingTags,
   validateListingFields,
+  type ListingFormValues as FormValues,
 } from '../lib/manage-listing';
 
 import { ErrorMessage } from '../components/ui';
@@ -67,22 +73,6 @@ type EditableListingRow = {
   listing_images: { storage_path: string; position: number }[] | null;
   listing_tags: { tag_id: string; tags: { name: string } | null }[] | null;
 };
-
-type FormValues = {
-  name: string;
-  price: string;
-  description: string;
-  selectedTags: string[];
-  condition: string;
-  availability: string;
-  selectedShopId: string | null;
-  photos: FormPhoto[];
-};
-
-/** Comparable fingerprint of the form, used to tell whether anything changed. */
-function formSnapshot(v: FormValues) {
-  return JSON.stringify({ ...v, selectedTags: [...v.selectedTags].sort(), photos: v.photos.map((p) => p.path ?? p.uri) });
-}
 
 const EMPTY_FORM: FormValues = {
   name: '',
@@ -188,13 +178,13 @@ export default function AddListingScreen() {
         : [];
       if (cancelled) return;
       const urlByPath = new Map(signed.map((s) => [s.path, s.signedUrl]));
-      const loaded: FormValues = {
+      const loaded: FormValues & { photos: FormPhoto[] } = {
         name: row.name,
         price: formatPriceInput(row.price_cents),
         description: row.description,
         selectedTags: (row.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
         condition: CONDITION_LABEL[row.condition] ?? 'Good',
-        availability: row.status.charAt(0).toUpperCase() + row.status.slice(1),
+        availability: statusToLabel(row.status),
         selectedShopId: row.shop_id,
         photos: paths.map((path) => ({ path, uri: urlByPath.get(path) ?? '' })),
       };
@@ -345,9 +335,14 @@ export default function AddListingScreen() {
       description: checked.value.description,
       price_cents: checked.value.priceCents,
       condition: CONDITION_DB[condition],
-      status: availability.toLowerCase(),
+      status: labelToStatus(availability),
     };
-    const tagIds = dbTags.filter((t) => selectedTags.includes(t.name)).map((t) => t.id);
+    const { tagIds, complete } = resolveTagIds(selectedTags, dbTags);
+    if (!complete) {
+      // Tags haven't loaded (or failed to); saving now would drop the listing's tags.
+      setError('Tags are still loading. Check your connection, then try again.');
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -413,11 +408,11 @@ export default function AddListingScreen() {
       const { error: updateError } = await supabase.from('listings').update(fields).eq('id', listingId);
       if (updateError) throw updateError;
       await replaceListingTags(supabase, listingId, original.tagIds, tagIds);
+      // Remember what's saved so a retry after a later failure doesn't re-add tags.
+      setOriginal((current) => (current ? { ...current, tagIds } : current));
 
       const paths = await uploadNewPhotos(listingId, uploadedPaths);
-      const photosChanged =
-        paths.length !== original.photoPaths.length || paths.some((path, i) => path !== original.photoPaths[i]);
-      if (photosChanged) {
+      if (photoOrderChanged(original.photoPaths, paths)) {
         await replaceListingImages(supabase, listingId, original.photoPaths, paths);
         await removeListingFiles(supabase, original.photoPaths.filter((path) => !paths.includes(path)));
       }

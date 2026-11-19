@@ -119,3 +119,56 @@ export async function deleteListing(client: Client, listingId: string, photoPath
   if (error) throw toError(error);
   await removeListingFiles(client, photoPaths);
 }
+
+// ---- Listing form logic (kept here so it can be tested without React) ----
+
+export type ListingStatusLabel = "Available" | "Reserved" | "Sold";
+
+export function statusToLabel(status: string): ListingStatusLabel {
+  if (status === "reserved") return "Reserved";
+  if (status === "sold") return "Sold";
+  return "Available";
+}
+
+export function labelToStatus(label: string): ListingStatusValue {
+  const value = label.toLowerCase();
+  return value === "reserved" || value === "sold" ? value : "available";
+}
+
+/**
+ * Tag IDs for the selected tag names. `complete` is false when some selected
+ * names have no loaded tag, in which case saving would silently drop tags.
+ */
+export function resolveTagIds(selectedNames: readonly string[], tags: readonly { id: string; name: string }[]) {
+  const tagIds = tags.filter((t) => selectedNames.includes(t.name)).map((t) => t.id);
+  return { tagIds, complete: tagIds.length >= new Set(selectedNames).size };
+}
+
+export function photoOrderChanged(previous: readonly string[], next: readonly string[]) {
+  return previous.length !== next.length || next.some((path, i) => path !== previous[i]);
+}
+
+export type ListingFormValues = {
+  name: string;
+  price: string;
+  description: string;
+  selectedTags: string[];
+  condition: string;
+  availability: string;
+  selectedShopId: string | null;
+  photos: { uri: string; path?: string }[];
+};
+
+/** Comparable fingerprint of the form: tag order doesn't matter, photo order does. */
+export function listingFormSnapshot(v: ListingFormValues) {
+  return JSON.stringify({
+    name: v.name,
+    price: v.price,
+    description: v.description,
+    selectedTags: [...v.selectedTags].sort(),
+    condition: v.condition,
+    availability: v.availability,
+    selectedShopId: v.selectedShopId,
+    photos: v.photos.map((p) => p.path ?? p.uri),
+  });
+}

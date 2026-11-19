@@ -121,3 +121,72 @@ test("deleteListing keeps the files when the row cannot be deleted", async () =>
   await assert.rejects(deleteListing(client, "l1", ["a.jpg"]), /not allowed/);
   assert.deepEqual(client.removed, []);
 });
+
+import {
+  labelToStatus,
+  listingFormSnapshot,
+  photoOrderChanged,
+  resolveTagIds,
+  statusToLabel,
+} from "../src/lib/manage-listing.ts";
+
+const form = (overrides = {}) => ({
+  name: "Lamp",
+  price: "15",
+  description: "",
+  selectedTags: ["Decor", "Electronics"],
+  condition: "Good",
+  availability: "Available",
+  selectedShopId: null,
+  photos: [{ uri: "https://signed/a?token=1", path: "u/listings/l1/a.jpg" }],
+  ...overrides,
+});
+
+test("status labels round-trip and unknown values fall back to Available", () => {
+  for (const status of ["available", "reserved", "sold"]) {
+    assert.equal(labelToStatus(statusToLabel(status)), status);
+  }
+  assert.equal(statusToLabel("archived"), "Available");
+  assert.equal(labelToStatus("Whatever"), "available");
+});
+
+test("resolveTagIds flags selections whose tags have not loaded", () => {
+  const tags = [{ id: "t1", name: "Decor" }, { id: "t2", name: "Books" }];
+  assert.deepEqual(resolveTagIds(["Decor"], tags), { tagIds: ["t1"], complete: true });
+  assert.deepEqual(resolveTagIds([], []), { tagIds: [], complete: true });
+  // Tags list failed to load: must not be treated as "no tags".
+  assert.equal(resolveTagIds(["Decor", "Books"], []).complete, false);
+  assert.equal(resolveTagIds(["Decor", "Gone"], tags).complete, false);
+});
+
+test("photoOrderChanged detects add, remove, and reorder only", () => {
+  assert.equal(photoOrderChanged(["a", "b"], ["a", "b"]), false);
+  assert.equal(photoOrderChanged(["a", "b"], ["b", "a"]), true);
+  assert.equal(photoOrderChanged(["a", "b"], ["a"]), true);
+  assert.equal(photoOrderChanged([], ["a"]), true);
+});
+
+test("form snapshot ignores tag order and refreshed photo URLs", () => {
+  const base = listingFormSnapshot(form());
+  assert.equal(listingFormSnapshot(form({ selectedTags: ["Electronics", "Decor"] })), base);
+  // Existing photos compare by storage path, so a re-signed URL is not a change.
+  assert.equal(
+    listingFormSnapshot(form({ photos: [{ uri: "https://signed/a?token=2", path: "u/listings/l1/a.jpg" }] })),
+    base,
+  );
+});
+
+test("form snapshot notices real edits", () => {
+  const base = listingFormSnapshot(form());
+  for (const change of [
+    { name: "Lamp!" },
+    { price: "16" },
+    { selectedTags: ["Decor"] },
+    { availability: "Sold" },
+    { selectedShopId: "s1" },
+    { photos: [] },
+    { photos: [...form().photos, { uri: "file:///new.jpg" }] },
+  ]) {
+    assert.notEqual(listingFormSnapshot(form(change)), base, JSON.stringify(change));
+  }
+});
