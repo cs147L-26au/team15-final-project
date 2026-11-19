@@ -21,18 +21,19 @@ export default function NativeCampusMap({ pins, selectedId, command, onSelect, o
   useEffect(() => {
     if (!ready || command.sequence === lastCommand.current) return;
     lastCommand.current = command.sequence;
+    const duration = command.duration ?? 400;
     if (command.kind === "campus") {
-      camera.current?.easeTo({ center: STANFORD_CENTER, zoom: CAMPUS_ZOOM, duration: 400 });
+      camera.current?.easeTo({ center: STANFORD_CENTER, zoom: CAMPUS_ZOOM, duration });
     } else if (command.kind === "spot") {
       const pin = pins.find((p) => p.spotIds.includes(command.spotId ?? ""));
-      if (pin) camera.current?.easeTo({ center: [pin.longitude, pin.latitude], zoom: 16, duration: 400 });
+      if (pin) camera.current?.easeTo({ center: [pin.longitude, pin.latitude], zoom: 16, duration });
     } else if (pins.length === 1) {
-      camera.current?.easeTo({ center: [pins[0].longitude, pins[0].latitude], zoom: 15, duration: 400 });
+      camera.current?.easeTo({ center: [pins[0].longitude, pins[0].latitude], zoom: 15, duration });
     } else if (pins.length > 1) {
       camera.current?.fitBounds([
         Math.min(...pins.map((p) => p.longitude)), Math.min(...pins.map((p) => p.latitude)),
         Math.max(...pins.map((p) => p.longitude)), Math.max(...pins.map((p) => p.latitude)),
-      ], { padding: { top: 55, right: 55, bottom: 55, left: 55 }, duration: 400 });
+      ], { padding: { top: 55, right: 55, bottom: 55, left: 55 }, duration });
     }
   }, [pins, command, ready]);
 

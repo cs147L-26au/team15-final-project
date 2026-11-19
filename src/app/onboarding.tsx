@@ -18,6 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { markOnboardingComplete } from "../lib/onboarding";
+import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
 
@@ -86,6 +87,7 @@ export default function OnboardingScreen() {
   const { profile } = useProfile();
   const { width } = useWindowDimensions();
   const scrollX = useRef(new Animated.Value(0)).current;
+  const { reduceMotion } = useAccessibility();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const [index, setIndex] = useState(0);
   const [agreed, setAgreed] = useState(false);
@@ -96,7 +98,7 @@ export default function OnboardingScreen() {
   const firstName = profile?.display_name?.split(" ")[0];
 
   function goTo(next: number) {
-    scrollRef.current?.scrollTo({ x: next * width, animated: true });
+    scrollRef.current?.scrollTo({ x: next * width, animated: !reduceMotion });
     setIndex(next);
     AccessibilityInfo.announceForAccessibility(
       `Step ${next + 1} of ${SLIDES.length}: ${SLIDES[next].eyebrow.toLowerCase()}`,
@@ -171,11 +173,13 @@ export default function OnboardingScreen() {
               showsVerticalScrollIndicator={false}
               style={{ width }}
             >
-              <Animated.View style={[styles.hero, { backgroundColor: slide.tint, transform: [{ scale: iconScale }] }]}>
+              <Animated.View
+                style={[styles.hero, { backgroundColor: slide.tint }, !reduceMotion && { transform: [{ scale: iconScale }] }]}
+              >
                 <Ionicons name={slide.icon} size={56} color={slide.accent} />
               </Animated.View>
 
-              <Animated.View style={[styles.textBlock, { transform: [{ translateX: contentShift }] }]}>
+              <Animated.View style={[styles.textBlock, !reduceMotion && { transform: [{ translateX: contentShift }] }]}>
                 <Text style={[styles.eyebrow, { color: slide.accent }]}>{slide.eyebrow}</Text>
                 <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
                 <Text style={styles.body}>{greeting}{slide.body}</Text>

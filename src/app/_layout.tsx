@@ -1,15 +1,27 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
+import { AccessibilityProvider, useAccessibility } from "../providers/AccessibilityProvider";
 import { AuthProvider } from "../providers/AuthProvider";
 import { ProfileProvider } from "../providers/ProfileProvider";
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <ProfileProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }}>
+    <AccessibilityProvider>
+      <AuthProvider>
+        <ProfileProvider>
+          <StatusBar style="dark" />
+          <Screens />
+        </ProfileProvider>
+      </AuthProvider>
+    </AccessibilityProvider>
+  );
+}
+
+function Screens() {
+  const { reduceMotion } = useAccessibility();
+  return (
+        <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? "fade" : "default" }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
@@ -22,7 +34,5 @@ export default function RootLayout() {
           <Stack.Screen name="collection" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
-      </ProfileProvider>
-    </AuthProvider>
   );
 }

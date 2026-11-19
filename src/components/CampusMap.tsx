@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, TurboModuleRegistry, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { campusMapHtml, MAP_USER_AGENT, scriptJson, type MapViewCommand } from "../lib/campus-map";
+import { MOTION_DURATION_MS } from "../lib/accessibility";
 import type { SpotPin } from "../lib/pickup-spots";
+import { useAccessibility } from "../providers/AccessibilityProvider";
 
 export type CampusMapProps = {
   pins: SpotPin[];
@@ -18,7 +20,13 @@ const NativeMap: ComponentType<CampusMapProps & { apiKey: string }> | null =
   TurboModuleRegistry.get("MLRNTransformRequestModule")
     ? require("./NativeCampusMap").default : null;
 
-export default function CampusMap(props: CampusMapProps) {
+export default function CampusMap({ command: requested, ...rest }: CampusMapProps) {
+  const { reduceMotion } = useAccessibility();
+  const command = useMemo(
+    () => ({ ...requested, duration: reduceMotion ? 0 : MOTION_DURATION_MS }),
+    [requested, reduceMotion],
+  );
+  const props: CampusMapProps = { ...rest, command };
   const key = process.env.EXPO_PUBLIC_MAPTILER_MAPS_API_KEY?.trim() || process.env.EXPO_PUBLIC_MAPTILER_API_KEY?.trim();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);

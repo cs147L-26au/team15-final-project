@@ -141,6 +141,18 @@ appId: host.exp.Exponent
     centerElement: true
 - tapOn: ".*Settings.*"
 - assertVisible: "Back"
+# Accessibility options: Reduce Motion follows the phone by default.
+- scrollUntilVisible:
+    element: "Spoken confirmations"
+    direction: DOWN
+- assertVisible: "Reduce motion"
+- assertVisible:
+    text: "Match phone setting.*"
+    checked: true
+- assertVisible: "Text size"
+- scrollUntilVisible:
+    element: "Back"
+    direction: UP
 - tapOn: "Back"
 - assertVisible: ".*Welcome tour & community norms.*"
 

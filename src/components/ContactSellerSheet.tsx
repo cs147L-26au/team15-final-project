@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { mapsSearchUrl, sellerEmailUrl, venmoProfileUrl } from "../lib/contact-seller";
 import { formatPaymentSummary } from "../lib/payment-methods";
+import { useSheetAnimation } from "../providers/AccessibilityProvider";
 import Avatar from "./Avatar";
 
 export type SellerContact = {
@@ -52,9 +53,10 @@ async function open(url: string, failure: string) {
 export default function ContactSellerSheet({ visible, listingName, seller, pickup, onClose }: Props) {
   const payment = formatPaymentSummary(seller.paymentMethods, seller.venmoUsername);
   const firstName = seller.name.split(" ")[0] || "The seller";
+  const sheetAnimation = useSheetAnimation();
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType={sheetAnimation} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.sheet}>

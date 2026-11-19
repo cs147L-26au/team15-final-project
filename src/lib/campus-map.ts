@@ -3,7 +3,13 @@ import type { SpotPin } from "./pickup-spots";
 export const STANFORD_CENTER: [number, number] = [-122.1697, 37.4275];
 export const CAMPUS_ZOOM = 13.8;
 export const MAP_USER_AGENT = "Selli/1.0";
-export type MapViewCommand = { sequence: number; kind: "campus" | "fit" | "spot"; spotId?: string };
+export type MapViewCommand = {
+  sequence: number;
+  kind: "campus" | "fit" | "spot";
+  spotId?: string;
+  /** Camera animation length; 0 when Reduce Motion is on. */
+  duration?: number;
+};
 export type CampusMapUpdate = { pins: SpotPin[]; selectedId: string | null; command: MapViewCommand };
 
 // The map HTML is local, but strings can originate in seller-entered data.
@@ -55,16 +61,17 @@ html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:sy
   var command=next.command;
   if(command.sequence===lastCommand)return;
   lastCommand=command.sequence;
-  if(command.kind==='campus'){map.easeTo({center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},duration:400});return;}
+  var d=typeof command.duration==='number'?command.duration:d;
+  if(command.kind==='campus'){map.easeTo({center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},duration:d});return;}
   if(command.kind==='spot'){
    var pin=next.pins.find(function(p){return p.spotIds.indexOf(command.spotId)!==-1;});
-   if(pin)map.easeTo({center:[pin.longitude,pin.latitude],zoom:16,duration:400});
+   if(pin)map.easeTo({center:[pin.longitude,pin.latitude],zoom:16,duration:d});
    return;
   }
-  if(next.pins.length===1){map.easeTo({center:[next.pins[0].longitude,next.pins[0].latitude],zoom:15,duration:400});}
+  if(next.pins.length===1){map.easeTo({center:[next.pins[0].longitude,next.pins[0].latitude],zoom:15,duration:d});}
   else if(next.pins.length>1){
    var bounds=new maplibregl.LngLatBounds();next.pins.forEach(function(p){bounds.extend([p.longitude,p.latitude]);});
-   map.fitBounds(bounds,{padding:55,maxZoom:16,duration:400});
+   map.fitBounds(bounds,{padding:55,maxZoom:16,duration:d});
   }
  }
  window.selliMapUpdate=update;

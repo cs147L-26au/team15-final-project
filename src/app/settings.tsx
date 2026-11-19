@@ -9,16 +9,25 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorMessage } from "../components/ui";
+import { formatFontScale, type MotionPreference } from "../lib/accessibility";
 import { supabase } from "../lib/supabase";
+import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
+
+const SCREEN_READER = Platform.OS === "ios" ? "VoiceOver" : "TalkBack";
+const TEXT_SIZE_PATH = Platform.OS === "ios"
+  ? "Settings → Accessibility → Display & Text Size → Larger Text"
+  : "Settings → Accessibility → Font size";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -32,6 +41,13 @@ export default function SettingsScreen() {
   const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const { preferences, setPreferences, systemReduceMotion, screenReaderEnabled } = useAccessibility();
+  const { fontScale } = useWindowDimensions();
+  const motionOptions: { value: MotionPreference; label: string }[] = [
+    { value: "system", label: `Phone (${systemReduceMotion ? "on" : "off"})` },
+    { value: "reduce", label: "On" },
+    { value: "full", label: "Off" },
+  ];
 
   if (!user) {
     return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
@@ -101,7 +117,7 @@ export default function SettingsScreen() {
             <Text style={styles.navTitle}>Settings</Text>
           </View>
 
-          <Text style={styles.sectionLabel}>ACCOUNT</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>ACCOUNT</Text>
           <View style={styles.group}>
             <View style={styles.row}>
               <Text style={styles.rowLabel}>Email</Text>
@@ -139,7 +155,7 @@ export default function SettingsScreen() {
                   autoComplete="new-password"
                   onChangeText={setNewPassword}
                   placeholder="New password"
-                  placeholderTextColor="#A8A8A8"
+                  placeholderTextColor="#767676"
                   secureTextEntry
                   style={styles.input}
                   textContentType="newPassword"
@@ -152,7 +168,7 @@ export default function SettingsScreen() {
                   onChangeText={setConfirmPassword}
                   onSubmitEditing={() => void savePassword()}
                   placeholder="Confirm new password"
-                  placeholderTextColor="#A8A8A8"
+                  placeholderTextColor="#767676"
                   secureTextEntry
                   style={styles.input}
                   textContentType="newPassword"
@@ -166,7 +182,62 @@ export default function SettingsScreen() {
           </View>
           {passwordNotice ? <Text style={styles.notice}>{passwordNotice}</Text> : null}
 
-          <Text style={styles.sectionLabel}>PRIVACY</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>ACCESSIBILITY</Text>
+          <View style={styles.group}>
+            <View style={styles.rowStacked}>
+              <Text style={styles.rowLabel}>Reduce motion</Text>
+              <Text style={styles.rowHelp}>
+                Screens and sheets fade instead of sliding, and the map jumps instead of gliding.
+              </Text>
+              <View accessibilityLabel="Reduce motion" accessibilityRole="radiogroup" style={styles.segment}>
+                {motionOptions.map((option) => {
+                  const selected = preferences.motion === option.value;
+                  return (
+                    <TouchableOpacity
+                      accessibilityLabel={option.value === "system" ? `Match phone setting, currently ${systemReduceMotion ? "on" : "off"}` : option.label}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      key={option.value}
+                      onPress={() => setPreferences({ motion: option.value })}
+                      style={[styles.segmentOption, selected && styles.segmentSelected]}
+                    >
+                      <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+            <View style={styles.row}>
+              <View style={styles.rowCopy}>
+                <Text style={styles.rowLabel}>Spoken confirmations</Text>
+                <Text style={styles.rowHelp}>
+                  With {SCREEN_READER} on, hear “Saved”, result counts, and other updates as they happen.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Spoken confirmations"
+                ios_backgroundColor="#CFCFCF"
+                onValueChange={(announcements) => setPreferences({ announcements })}
+                trackColor={{ false: "#CFCFCF", true: "#087F5B" }}
+                value={preferences.announcements}
+              />
+            </View>
+            <View style={styles.rowStacked}>
+              <View style={styles.rowSplit}>
+                <Text style={styles.rowLabel}>Text size</Text>
+                <Text style={styles.rowValue}>{formatFontScale(fontScale)}</Text>
+              </View>
+              <Text style={styles.rowHelp}>
+                Selli follows your phone’s text size. To change it, go to {TEXT_SIZE_PATH}.
+              </Text>
+            </View>
+            <View style={[styles.row, styles.rowNoBorder]}>
+              <Text style={styles.rowLabel}>{SCREEN_READER}</Text>
+              <Text style={styles.rowValue}>{screenReaderEnabled ? "On" : "Off"}</Text>
+            </View>
+          </View>
+
+          <Text accessibilityRole="header" style={styles.sectionLabel}>PRIVACY</Text>
           <View style={styles.group}>
             <View style={[styles.rowStacked, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>What others can see</Text>
@@ -178,7 +249,7 @@ export default function SettingsScreen() {
             </View>
           </View>
 
-          <Text style={styles.sectionLabel}>ABOUT</Text>
+          <Text accessibilityRole="header" style={styles.sectionLabel}>ABOUT</Text>
           <View style={styles.group}>
             <View style={[styles.row, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>Version</Text>
@@ -226,6 +297,20 @@ const styles = StyleSheet.create({
   rowStacked: { borderBottomColor: "#E0E0E0", borderBottomWidth: 1, gap: 4, paddingVertical: 14 },
   rowNoBorder: { borderBottomWidth: 0 },
   rowLabel: { color: "#111111", fontSize: 15 },
+  rowCopy: { flex: 1, gap: 2, paddingVertical: 12 },
+  rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  segment: {
+    borderColor: "#CFCFCF",
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    marginTop: 8,
+    overflow: "hidden",
+  },
+  segmentOption: { alignItems: "center", flex: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 6 },
+  segmentSelected: { backgroundColor: "#111111" },
+  segmentText: { color: "#111111", fontSize: 14, fontWeight: "500", textAlign: "center" },
+  segmentTextSelected: { color: "#FFFFFF" },
   rowValue: { color: "#5C5C5C", flexShrink: 1, fontSize: 14 },
   rowHelp: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
   passwordForm: { borderTopColor: "#E0E0E0", borderTopWidth: 1, gap: 10, paddingVertical: 14 },
@@ -235,7 +320,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     color: "#111111",
     fontSize: 15,
-    height: 44,
+    minHeight: 44,
     paddingHorizontal: 12,
   },
   notice: { color: "#067647", fontSize: 13, marginTop: 4 },
@@ -244,7 +329,7 @@ const styles = StyleSheet.create({
     borderColor: "#FECDCA",
     borderRadius: 12,
     borderWidth: 1,
-    height: 50,
+    minHeight: 50,
     justifyContent: "center",
     marginTop: 24,
   },

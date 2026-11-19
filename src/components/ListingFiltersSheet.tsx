@@ -11,6 +11,7 @@ import {
   STATUS_OPTIONS,
   toggleValue,
 } from "../lib/listing-filters";
+import { useSheetAnimation } from "../providers/AccessibilityProvider";
 
 type Props = {
   visible: boolean;
@@ -24,6 +25,7 @@ type Props = {
 /** Bottom sheet for sort, price, condition, and availability. Changes apply on "Show". */
 export default function ListingFiltersSheet({ visible, filters, countFor, onApply, onClose }: Props) {
   const [draft, setDraft] = useState(filters);
+  const sheetAnimation = useSheetAnimation();
 
   useEffect(() => {
     if (visible) setDraft(filters);
@@ -32,7 +34,7 @@ export default function ListingFiltersSheet({ visible, filters, countFor, onAppl
   const count = countFor(draft);
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType={sheetAnimation} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close filters" onPress={onClose} style={StyleSheet.absoluteFill} />
         <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.sheet}>
