@@ -35,16 +35,28 @@ function messageFrom(error: unknown) {
  * Bookmark button for a listing. The first tap saves it and opens a sheet to
  * file it into collections; later taps reopen the sheet.
  */
-export default function SaveListingButton({ listingId }: { listingId: string }) {
+type SaveListingButtonProps = {
+  listingId: string;
+  /** Known saved state (e.g. from a list that loaded it in bulk); skips the per-button lookup. */
+  initialSaved?: boolean;
+  /** Smaller button for listing cards. */
+  compact?: boolean;
+};
+
+export default function SaveListingButton({ listingId, initialSaved, compact = false }: SaveListingButtonProps) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(initialSaved ?? false);
   const [memberOf, setMemberOf] = useState<string[]>([]);
-  const [isReady, setIsReady] = useState(false);
+  const [isReady, setIsReady] = useState(initialSaved !== undefined);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   useEffect(() => {
-    if (!userId) return;
+    if (initialSaved !== undefined) setSaved(initialSaved);
+  }, [initialSaved]);
+
+  useEffect(() => {
+    if (!userId || initialSaved !== undefined) return;
     let cancelled = false;
     fetchListingSaveState(supabase, userId, listingId)
       .then((state) => {
@@ -61,7 +73,7 @@ export default function SaveListingButton({ listingId }: { listingId: string }) 
     return () => {
       cancelled = true;
     };
-  }, [userId, listingId]);
+  }, [userId, listingId, initialSaved]);
 
   if (!userId) return null;
 
@@ -90,9 +102,9 @@ export default function SaveListingButton({ listingId }: { listingId: string }) 
         disabled={!isReady}
         hitSlop={6}
         onPress={() => void onPress()}
-        style={styles.circleBtn}
+        style={[styles.circleBtn, compact && styles.circleBtnCompact]}
       >
-        <Ionicons color="#111111" name={saved ? "bookmark" : "bookmark-outline"} size={20} />
+        <Ionicons color="#111111" name={saved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
       </TouchableOpacity>
       <SaveToCollectionSheet
         listingId={listingId}
@@ -139,13 +151,19 @@ function SaveToCollectionSheet({
     setIsLoading(true);
     setError(null);
     try {
-      setCollections(await fetchCollections(supabase, userId));
+      const [loaded, state] = await Promise.all([
+        fetchCollections(supabase, userId),
+        fetchListingSaveState(supabase, userId, listingId),
+      ]);
+      setCollections(loaded);
+      onChangeMembership(state.collectionIds);
     } catch (loadError) {
       setError(messageFrom(loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, listingId]);
 
   useEffect(() => {
     if (visible) void load();
@@ -324,6 +342,7 @@ const styles = StyleSheet.create({
     width: 40,
     elevation: 2,
   },
+  circleBtnCompact: { borderRadius: 16, height: 32, width: 32 },
   backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: "#FFFFFF",

@@ -13,6 +13,7 @@ import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
+import SaveListingButton from '../../components/SaveListingButton';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -68,6 +69,7 @@ export default function BrowseScreen() {
   const [filters, setFilters] = useState<ListingFilters>(DEFAULT_FILTERS);
   const [categories, setCategories] = useState<string[]>([]);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
 
   const loadListings = useCallback(async () => {
     if (!user) return;
@@ -84,6 +86,14 @@ export default function BrowseScreen() {
         .order('created_at', { ascending: false }),
       supabase.from('tags').select('name').order('name'),
     ]);
+    // One request for which listings you saved, instead of one per card.
+    void supabase
+      .from('saved_items')
+      .select('listing_id')
+      .eq('user_id', user.id)
+      .then(({ data: savedRows }) => {
+        if (savedRows) setSavedIds(new Set(savedRows.map((r) => r.listing_id)));
+      });
     // Categories are a nice-to-have; Browse still works if they fail to load.
     if (tagsResult.data) setCategories(tagsResult.data.map((t) => t.name));
 
@@ -318,24 +328,30 @@ export default function BrowseScreen() {
 
             <View style={styles.grid}>
               {visibleListings.map((l) => (
-                <TouchableOpacity
-                  key={l.id}
-                  accessibilityRole="button"
-                  activeOpacity={0.8}
-                  onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
-                  style={styles.gridItem}
-                >
-                  {l.imageUrl ? (
-                    <Image source={{ uri: l.imageUrl }} style={styles.listingPhoto} />
-                  ) : (
-                    <View style={styles.listingPhoto} />
-                  )}
-                  <Text style={styles.listingName} numberOfLines={1}>{l.name}</Text>
-                  <View style={styles.listingRow}>
-                    <Text style={styles.listingPrice}>{formatPrice(l.priceCents)}</Text>
-                    <StatusPill status={l.statusLabel} />
+                <View key={l.id} style={styles.gridItem}>
+                  <TouchableOpacity
+                    accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.statusLabel}`}
+                    accessibilityRole="button"
+                    activeOpacity={0.8}
+                    onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
+                  >
+                    {l.imageUrl ? (
+                      <Image source={{ uri: l.imageUrl }} style={styles.listingPhoto} />
+                    ) : (
+                      <View style={[styles.listingPhoto, styles.listingPhotoEmpty]}>
+                        <Ionicons name="image-outline" size={26} color="#9A9A9A" />
+                      </View>
+                    )}
+                    <Text style={styles.listingName} numberOfLines={1}>{l.name}</Text>
+                    <View style={styles.listingRow}>
+                      <Text style={styles.listingPrice}>{formatPrice(l.priceCents)}</Text>
+                      <StatusPill status={l.statusLabel} />
+                    </View>
+                  </TouchableOpacity>
+                  <View style={styles.cardSave}>
+                    <SaveListingButton compact initialSaved={savedIds.has(l.id)} listingId={l.id} />
                   </View>
-                </TouchableOpacity>
+                </View>
               ))}
             </View>
           </>
@@ -443,6 +459,8 @@ const styles = StyleSheet.create({
   newListingText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
   errorText: { color: '#B00020', fontSize: 13, marginVertical: 8 },
   listingPhoto: { height: 112, backgroundColor: '#EDEDED', borderRadius: 10 },
+  listingPhotoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  cardSave: { position: 'absolute', top: 6, right: 6 },
   listingName: { fontSize: 14, fontWeight: '500', marginTop: 6, color: '#111111' },
   listingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   listingPrice: { fontSize: 14, fontWeight: '600', color: '#111111' },

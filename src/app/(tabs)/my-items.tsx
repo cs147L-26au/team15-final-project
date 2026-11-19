@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
@@ -43,6 +43,7 @@ export default function MyItemsScreen() {
   const [myListings, setMyListings] = useState<MyListing[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const loadListings = useCallback(async () => {
     if (!user) return;
@@ -119,7 +120,23 @@ export default function MyItemsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          user ? (
+            <RefreshControl
+              refreshing={isRefreshing}
+              tintColor="#111111"
+              onRefresh={() => {
+                setIsRefreshing(true);
+                void loadListings().finally(() => setIsRefreshing(false));
+              }}
+            />
+          ) : undefined
+        }
+      >
         <SelliHeader />
         <GuestPreviewBanner />
         <Text style={styles.title}>My Items</Text>
@@ -187,7 +204,9 @@ export default function MyItemsScreen() {
                     {l.imageUrl ? (
                       <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
                     ) : (
-                      <View style={styles.thumb} />
+                      <View style={[styles.thumb, styles.thumbEmpty]}>
+                        <Ionicons name="image-outline" size={22} color="#9A9A9A" />
+                      </View>
                     )}
                     <View style={styles.info}>
                       <Text style={styles.itemName}>{l.name}</Text>
@@ -224,6 +243,7 @@ const styles = StyleSheet.create({
   },
   rowInner: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 12 },
   thumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#EDEDED' },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
   info: { flex: 1, gap: 2 },
   itemName: { fontSize: 15, fontWeight: '600', color: '#111111' },
   shopName: { fontSize: 13, color: '#5C5C5C' },
