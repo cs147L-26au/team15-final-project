@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AUTH_REDIRECT_URL } from "../lib/auth-deep-link";
+import { friendlyAuthError } from "../lib/auth-errors";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
@@ -67,7 +68,14 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsSubmitting(false);
 
     if (authError) {
-      setError(authError.message);
+      setError(friendlyAuthError(authError, isSignUp ? "sign-up" : "sign-in"));
+      return;
+    }
+
+    // With email confirmation on, Supabase hides whether an email is taken by
+    // returning a user with no identities instead of an error.
+    if (isSignUp && data.user && data.user.identities?.length === 0) {
+      setError(friendlyAuthError({ code: "user_already_exists" }, "sign-up"));
       return;
     }
 
