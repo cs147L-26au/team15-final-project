@@ -14,7 +14,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../mock-data';
-import { ITEMS, SHOPS } from '../mock-data';
+import { ITEMS, SELLERS } from '../mock-data';
 import Avatar from '../components/Avatar';
 import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
@@ -73,7 +73,6 @@ function LiveListingDetail({ id }: { id: string }) {
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [sellerName, setSellerName] = useState<string | null>(null);
   const [sellerAvatarUrl, setSellerAvatarUrl] = useState<string | null>(null);
-  const [shopName, setShopName] = useState<string | null>(null);
   const [sellerContact, setSellerContact] = useState<Omit<SellerContact, 'name' | 'avatarUrl'>>({
     contactEmail: null,
     paymentMethods: [],
@@ -111,14 +110,15 @@ function LiveListingDetail({ id }: { id: string }) {
         .sort((a, b) => a.position - b.position)
         .map((i) => i.storage_path);
 
-      const [signedRes, profileRes, shopRes] = await Promise.all([
+      const [signedRes, profileRes, legacyRes] = await Promise.all([
         paths.length > 0
           ? supabase.storage.from('marketplace-media').createSignedUrls(paths, 3600)
           : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
         // "*" so optional contact columns are read when present.
         supabase.from('profiles').select('*').eq('id', row.user_id).maybeSingle(),
-        row.shop_id
-          ? supabase.from('shops').select('name, pickup_location_id').eq('id', row.shop_id).maybeSingle()
+        // Older listings got their pickup spot from a shop.
+        row.shop_id && !row.pickup_location_id
+          ? supabase.from('shops').select('pickup_location_id').eq('id', row.shop_id).maybeSingle()
           : Promise.resolve({ data: null }),
       ]);
       if (cancelled) return;
@@ -135,7 +135,6 @@ function LiveListingDetail({ id }: { id: string }) {
           if (!cancelled) setSellerAvatarUrl(url);
         });
       }
-      setShopName(shopRes.data?.name ?? null);
       const seller = profileRes.data;
       setSellerContact({
         contactEmail: seller?.contact_email ?? null,
@@ -144,8 +143,8 @@ function LiveListingDetail({ id }: { id: string }) {
       });
       setIsLoading(false);
 
-      // The listing's own pickup spot, or else its shop's. Hidden spots stay hidden (RLS).
-      const pickupId = row.pickup_location_id ?? shopRes.data?.pickup_location_id ?? null;
+      // Private pickup spots stay hidden (RLS).
+      const pickupId = row.pickup_location_id ?? legacyRes.data?.pickup_location_id ?? null;
       if (pickupId) {
         const { data: spot } = await supabase
           .from('pickup_locations')
@@ -214,9 +213,6 @@ function LiveListingDetail({ id }: { id: string }) {
   const conditionLabel = CONDITION_LABEL[listing.condition] ?? listing.condition;
   const payment = formatPaymentSummary(sellerContact.paymentMethods, sellerContact.venmoUsername);
   const openEdit = () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
-  const openShop = listing.shop_id && shopName
-    ? () => router.push({ pathname: '/shops/[id]', params: { id: listing.shop_id! } })
-    : undefined;
 
   return (
     <View style={styles.root}>
@@ -286,19 +282,12 @@ function LiveListingDetail({ id }: { id: string }) {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
-            <TouchableOpacity
-              accessibilityHint={openShop ? `Opens ${shopName}` : undefined}
-              accessibilityRole={openShop ? 'button' : undefined}
-              activeOpacity={openShop ? 0.7 : 1}
-              disabled={!openShop}
-              onPress={openShop}
-              style={styles.sellerCard}
-            >
+            <View accessible style={styles.sellerCard}>
               <Avatar name={sellerLabel} size={48} uri={sellerAvatarUrl} />
               <View style={styles.sellerInfo}>
                 <Text style={styles.sellerName}>{sellerLabel}</Text>
                 <Text numberOfLines={1} style={styles.sellerSub}>
-                  {shopName ? `Sells at ${shopName}` : 'Stanford student'}
+                  Stanford student
                 </Text>
                 <View style={styles.paymentLine}>
                   <Ionicons color="#5C5C5C" name="wallet-outline" size={14} />
@@ -307,8 +296,7 @@ function LiveListingDetail({ id }: { id: string }) {
                   </Text>
                 </View>
               </View>
-              {openShop ? <Ionicons color="#8A8A8A" name="chevron-forward" size={18} /> : null}
-            </TouchableOpacity>
+            </View>
           </View>
 
           {!isOwner ? (
@@ -418,7 +406,7 @@ function DetailRow({
 
 function MockItemDetail() {
   const item = ITEMS[0];
-  const shop = item.shopId ? SHOPS.find((s) => s.id === item.shopId) : undefined;
+  const seller = item.sellerId ? SELLERS.find((s) => s.id === item.sellerId) : undefined;
 
   return (
     <View style={styles.root}>
@@ -468,23 +456,22 @@ function MockItemDetail() {
             {item.cartCount} people have this in their cart · {item.bookmarkCount} saved
           </Text>
 
-          {shop && (
-            <TouchableOpacity style={styles.shopRow} onPress={() => router.push('/shop')}>
-              <View style={styles.shopAvatar} />
-              <View style={styles.shopInfo}>
-                <Text style={styles.shopName}>{shop.name}</Text>
-                <Text style={styles.shopSeller}>{shop.sellerName}</Text>
+          {seller && (
+            <View style={styles.sellerRow}>
+              <Avatar name={seller.sellerName} size={44} />
+              <View style={styles.sellerInfoMock}>
+                <Text style={styles.sellerNameMock}>{seller.sellerName}</Text>
+                <Text style={styles.sellerSubMock}>Stanford student</Text>
               </View>
-              <Text style={styles.viewShop}>View shop</Text>
-            </TouchableOpacity>
+            </View>
           )}
 
-          {shop && (
+          {seller && (
             <View style={styles.pickupRow}>
               <Ionicons name="location-outline" size={20} color="#111111" />
               <View>
-                <Text style={styles.pickupTitle}>Pickup at {shop.pickupSpot}</Text>
-                <Text style={styles.pickupSub}>{shop.pickupInstructions}</Text>
+                <Text style={styles.pickupTitle}>Pickup at {seller.pickupSpot}</Text>
+                <Text style={styles.pickupSub}>{seller.pickupInstructions}</Text>
               </View>
             </View>
           )}
@@ -616,7 +603,7 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: '#F2F2F2', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   tagText: { fontSize: 12, color: '#111111' },
   description: { fontSize: 14, lineHeight: 21, color: '#3D3D3D' },
-  shopRow: {
+  sellerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
@@ -625,11 +612,10 @@ const styles = StyleSheet.create({
     borderColor: '#E0E0E0',
     borderRadius: 12,
   },
-  shopAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EDEDED' },
-  shopInfo: { flex: 1 },
-  shopName: { fontSize: 14, fontWeight: '600', color: '#111111' },
-  shopSeller: { fontSize: 12, color: '#5C5C5C' },
-  viewShop: { fontSize: 13, fontWeight: '500', color: '#111111' },
+  sellerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EDEDED' },
+  sellerInfoMock: { flex: 1 },
+  sellerNameMock: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  sellerSubMock: { fontSize: 12, color: '#5C5C5C' },
   pickupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   pickupTitle: { fontSize: 14, fontWeight: '500', color: '#111111' },
   pickupSub: { fontSize: 13, color: '#5C5C5C', marginTop: 2 },

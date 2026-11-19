@@ -12,7 +12,7 @@ export interface Item {
   name: string;
   price: number;
   status: Status;
-  shopId?: string;
+  sellerId?: string;
   condition: Condition;
   tags: string[];
   description: string;
@@ -20,7 +20,7 @@ export interface Item {
   bookmarkCount: number;
 }
 
-export interface Shop {
+export interface Seller {
   id: string;
   name: string;
   sellerName: string;
@@ -41,9 +41,9 @@ export interface PickupResult {
   selected: boolean;
 }
 
-export const SHOPS: Shop[] = [
+export const SELLERS: Seller[] = [
   {
-    id: 'shop-1',
+    id: 'seller-1',
     name: 'Moving-out sale',
     sellerName: 'Alex Chen',
     pickupSpot: 'Huang lobby',
@@ -55,7 +55,7 @@ export const SHOPS: Shop[] = [
     zelle: 'alex@stanford.edu',
   },
   {
-    id: 'shop-2',
+    id: 'seller-2',
     name: 'Dorm essentials',
     sellerName: 'Jordan Park',
     pickupSpot: 'FloMo main entrance',
@@ -68,12 +68,12 @@ export const SHOPS: Shop[] = [
 ];
 
 export const ITEMS: Item[] = [
-  { id: 'item-1', name: 'IKEA desk lamp', price: 15, status: 'Available', shopId: 'shop-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'White IKEA desk lamp, used for one year. Works perfectly, no scratches.', cartCount: 4, bookmarkCount: 7 },
-  { id: 'item-2', name: 'Stanford hoodie', price: 25, status: 'Available', shopId: 'shop-1', condition: 'Good', tags: ['Clothing', 'Moving sale'], description: 'Size M Stanford cardinal hoodie. Worn a handful of times, good condition.', cartCount: 6, bookmarkCount: 9 },
-  { id: 'item-3', name: 'Mini fridge', price: 80, status: 'Reserved', shopId: 'shop-2', condition: 'Good', tags: ['Appliances', 'Moving sale'], description: 'Compact 1.7 cu ft mini fridge. Perfect for a dorm room, runs quietly.', cartCount: 3, bookmarkCount: 5 },
-  { id: 'item-4', name: 'Ergonomic chair', price: 60, status: 'Available', shopId: 'shop-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'Adjustable office chair with lumbar support. Very comfortable for long study sessions.', cartCount: 2, bookmarkCount: 4 },
-  { id: 'item-5', name: 'Calculus textbook', price: 20, status: 'Sold', shopId: 'shop-2', condition: 'Good', tags: ['Books'], description: 'Stewart Calculus 8th edition. Some highlighting in chapters 1–3, otherwise clean.', cartCount: 1, bookmarkCount: 3 },
-  { id: 'item-6', name: 'Air purifier', price: 45, status: 'Available', shopId: 'shop-2', condition: 'Like new', tags: ['Appliances'], description: 'LEVOIT air purifier, used for 6 months. Includes one extra filter.', cartCount: 5, bookmarkCount: 8 },
+  { id: 'item-1', name: 'IKEA desk lamp', price: 15, status: 'Available', sellerId: 'seller-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'White IKEA desk lamp, used for one year. Works perfectly, no scratches.', cartCount: 4, bookmarkCount: 7 },
+  { id: 'item-2', name: 'Stanford hoodie', price: 25, status: 'Available', sellerId: 'seller-1', condition: 'Good', tags: ['Clothing', 'Moving sale'], description: 'Size M Stanford cardinal hoodie. Worn a handful of times, good condition.', cartCount: 6, bookmarkCount: 9 },
+  { id: 'item-3', name: 'Mini fridge', price: 80, status: 'Reserved', sellerId: 'seller-2', condition: 'Good', tags: ['Appliances', 'Moving sale'], description: 'Compact 1.7 cu ft mini fridge. Perfect for a dorm room, runs quietly.', cartCount: 3, bookmarkCount: 5 },
+  { id: 'item-4', name: 'Ergonomic chair', price: 60, status: 'Available', sellerId: 'seller-1', condition: 'Like new', tags: ['Furniture', 'Moving sale'], description: 'Adjustable office chair with lumbar support. Very comfortable for long study sessions.', cartCount: 2, bookmarkCount: 4 },
+  { id: 'item-5', name: 'Calculus textbook', price: 20, status: 'Sold', sellerId: 'seller-2', condition: 'Good', tags: ['Books'], description: 'Stewart Calculus 8th edition. Some highlighting in chapters 1–3, otherwise clean.', cartCount: 1, bookmarkCount: 3 },
+  { id: 'item-6', name: 'Air purifier', price: 45, status: 'Available', sellerId: 'seller-2', condition: 'Like new', tags: ['Appliances'], description: 'LEVOIT air purifier, used for 6 months. Includes one extra filter.', cartCount: 5, bookmarkCount: 8 },
   { id: 'item-7', name: 'Python tutoring', price: 30, status: 'Available', condition: 'New', tags: ['Services'], description: '1-on-1 Python tutoring for CS106A/B. Flexible scheduling. Message to arrange a time.', cartCount: 2, bookmarkCount: 5 },
   { id: 'item-8', name: 'Dyson desk fan', price: 55, status: 'Available', condition: 'Like new', tags: ['Appliances', 'Moving sale'], description: 'Dyson AM07 tower fan, barely used. Quiet and energy-efficient. Pickup at Wilbur.', cartCount: 3, bookmarkCount: 6 },
 ];

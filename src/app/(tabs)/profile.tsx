@@ -240,7 +240,7 @@ function SettingsRow({
 function GuestMeScreen() {
   const { exitGuest } = useAuth();
   const [isLeaving, setIsLeaving] = useState(false);
-  const generalListings = ITEMS.filter((item) => !item.shopId);
+  const generalListings = ITEMS.filter((item) => item.status !== "Sold").slice(0, 4);
 
   async function leaveGuestMode() {
     setIsLeaving(true);
@@ -296,7 +296,7 @@ function GuestMeScreen() {
         </View>
 
         <View style={styles.emptyState}>
-          <Text style={styles.emptyText}>Sign in to set up your profile and create shops.</Text>
+          <Text style={styles.emptyText}>Sign in to set up your profile and start selling.</Text>
         </View>
 
         <View style={styles.settingsList}>

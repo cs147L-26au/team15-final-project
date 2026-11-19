@@ -54,11 +54,11 @@ const SLIDES: Slide[] = [
     accent: "#2F6B47",
     eyebrow: "HOW IT WORKS",
     title: "Browse, meet,\nhand off",
-    body: "Moving out? Open a shop to group your items and share one pickup spot.",
+    body: "Moving out? List your items in minutes and pick a pickup spot buyers can find on the map.",
     points: [
-      { icon: "search-outline", title: "Find it", text: "Browse shops and listings near campus." },
+      { icon: "search-outline", title: "Find it", text: "Browse listings and pickup spots near campus." },
       { icon: "location-outline", title: "Pick it up", text: "Meet at the seller's public pickup spot." },
-      { icon: "storefront-outline", title: "Sell yours", text: "Create a shop, add a photo, and publish." },
+      { icon: "camera-outline", title: "Sell yours", text: "Snap a photo, set a price, and post." },
     ],
   },
   {

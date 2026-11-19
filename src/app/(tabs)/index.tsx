@@ -5,9 +5,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import type { Status } from '../../mock-data';
-import { SHOPS, ITEMS, ITEM_TAGS } from '../../mock-data';
+import { ITEMS, ITEM_TAGS } from '../../mock-data';
 import StatusPill from '../../components/StatusPill';
-import ShopCard from '../../components/ShopCard';
 import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
@@ -205,19 +204,6 @@ export default function BrowseScreen() {
                 </TouchableOpacity>
               ))}
             </ScrollView>
-
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Shops near campus</Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/map')}>
-                <Text style={styles.seeMap}>See map</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.shopsRow}>
-              {SHOPS.map((shop) => (
-                <ShopCard key={shop.id} shop={shop} />
-              ))}
-            </View>
 
             <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
 
@@ -452,7 +438,6 @@ const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
   sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
   seeMap: { fontSize: 13, color: '#111111' },
-  shopsRow: { flexDirection: 'row', gap: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   gridItem: { width: '47%' },
   newListingBtn: {

@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 export function showMessagesComingSoon() {
   Alert.alert(
     'Messages are coming soon',
-    "Soon you'll be able to chat with buyers and sellers right here. For now, use a shop's pickup details to plan your handoff.",
+    "Soon you'll be able to chat with buyers and sellers right here. For now, tap Contact seller on a listing to email them and plan your pickup.",
     [{ text: 'Got it' }],
   );
 }

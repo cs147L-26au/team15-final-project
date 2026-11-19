@@ -113,8 +113,8 @@ export function AuthForm({ mode }: AuthFormProps) {
             </Text>
             <Text style={styles.subtitle}>
               {isSignUp
-                ? "Start building your shop in a few steps."
-                : "Sign in to manage your shops."}
+                ? "Sell what you don't need and find what you do, right on campus."
+                : "Sign in to manage your listings and saved items."}
             </Text>
           </View>
 

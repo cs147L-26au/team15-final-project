@@ -6,7 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import CollectionsStrip from '../../components/CollectionsStrip';
 import { supabase } from '../../lib/supabase';
 import type { Status } from '../../mock-data';
-import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SHOPS } from '../../mock-data';
+import { ITEMS, CART_ITEM_IDS, BOOKMARKED_ITEM_IDS, SELLERS } from '../../mock-data';
 import SelliHeader from '../../components/SelliHeader';
 import StatusPill from '../../components/StatusPill';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
@@ -101,14 +101,14 @@ export default function MyItemsScreen() {
   const bookmarkedItems = BOOKMARKED_ITEM_IDS.map((id) => ITEMS.find((i) => i.id === id)).filter(Boolean) as typeof ITEMS;
 
   const renderRow = (item: (typeof ITEMS)[number], rightSlot: React.ReactNode) => {
-    const shop = SHOPS.find((s) => s.id === item.shopId);
+    const pickup = SELLERS.find((s) => s.id === item.sellerId)?.pickupSpot;
     return (
       <View key={item.id} style={styles.row}>
         <TouchableOpacity style={styles.rowInner} onPress={() => router.push('/item-detail')} activeOpacity={0.8}>
           <View style={styles.thumb} />
           <View style={styles.info}>
             <Text style={styles.itemName}>{item.name}</Text>
-            <Text style={styles.shopName}>{shop?.name ?? ''}</Text>
+            {pickup ? <Text style={styles.sellerNameMock}>Pickup at {pickup}</Text> : null}
             <View style={styles.priceRow}>
               <Text style={styles.price}>${item.price}</Text>
               <StatusPill status={item.status} />
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   collectionsSection: { marginTop: 28 },
   info: { flex: 1, gap: 2 },
   itemName: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  shopName: { fontSize: 13, color: '#5C5C5C' },
+  sellerNameMock: { fontSize: 13, color: '#5C5C5C' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   price: { fontSize: 14, fontWeight: '600', color: '#111111' },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

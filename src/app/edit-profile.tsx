@@ -214,7 +214,7 @@ export default function EditProfileScreen() {
               style={styles.input}
               value={displayName}
             />
-            <Text style={styles.hint}>Shown on your shops and listings.</Text>
+            <Text style={styles.hint}>Shown on your listings.</Text>
           </View>
 
           <View style={styles.field}>
