@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -10,9 +10,11 @@ import StatusPill from '../../components/StatusPill';
 import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
+import { useAccessibility } from '../../providers/AccessibilityProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
 import SaveListingButton from '../../components/SaveListingButton';
+import { resultsAnnouncement } from '../../lib/accessibility';
 import { listingIconName } from '../../lib/listing-display';
 import {
   applyListingFilters,
@@ -158,9 +160,19 @@ export default function BrowseScreen() {
     return categories.filter((c) => used.has(c));
   }, [categories, listings]);
 
+  // Tell screen reader users how many results a search or filter left, once typing pauses.
+  const { announce } = useAccessibility();
+  const resultCount = visibleListings.length;
+  useEffect(() => {
+    if (!isFiltering || isLoading) return;
+    const timer = setTimeout(() => announce(resultsAnnouncement(resultCount)), 900);
+    return () => clearTimeout(timer);
+  }, [announce, isFiltering, isLoading, resultCount, query, filters]);
+
   function clearFilters() {
     setFilters(DEFAULT_FILTERS);
     setQuery('');
+    announce('Filters cleared');
   }
 
   return (
@@ -178,7 +190,7 @@ export default function BrowseScreen() {
       >
         <SelliHeader />
         <GuestPreviewBanner />
-        <Text style={styles.title}>Browse</Text>
+        <Text accessibilityRole="header" style={styles.title}>Browse</Text>
 
         {isGuest ? (
           <>
@@ -240,7 +252,7 @@ export default function BrowseScreen() {
                 />
                 {query ? (
                   <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
-                    <Ionicons name="close-circle" size={18} color="#9A9A9A" />
+                    <Ionicons name="close-circle" size={18} color="#767676" />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -280,7 +292,7 @@ export default function BrowseScreen() {
             ) : null}
 
             <View style={styles.resultsHeader}>
-              <Text style={styles.sectionTitle}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>
                 {isFiltering
                   ? `${visibleListings.length} ${visibleListings.length === 1 ? 'result' : 'results'}`
                   : 'Recent listings'}
@@ -332,7 +344,7 @@ export default function BrowseScreen() {
                         <Ionicons
                           name={listingIconName(l.tags) as React.ComponentProps<typeof Ionicons>['name']}
                           size={28}
-                          color="#8A8A8A"
+                          color="#767676"
                         />
                       </View>
                     )}

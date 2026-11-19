@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import {
+  AccessibilityInfo,
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -63,7 +65,7 @@ export function Field({ label, multiline, style, ...props }: FieldProps) {
       <Text style={styles.label}>{label}</Text>
       <TextInput
         multiline={multiline}
-        placeholderTextColor="#8a8a8a"
+        placeholderTextColor="#767676"
         style={[styles.input, multiline && styles.multilineInput, style]}
         {...props}
       />
@@ -72,8 +74,14 @@ export function Field({ label, multiline, style, ...props }: FieldProps) {
 }
 
 export function ErrorMessage({ message }: { message: string }) {
+  // Screen readers don't notice text that appears on its own: speak it (iOS) or
+  // mark it live (Android) so errors are heard as soon as they show up.
+  useEffect(() => {
+    if (Platform.OS === "ios" && message) AccessibilityInfo.announceForAccessibility(message);
+  }, [message]);
+
   return (
-    <View accessibilityRole="alert" style={styles.errorBox}>
+    <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.errorBox}>
       <Text style={styles.errorText}>{message}</Text>
     </View>
   );

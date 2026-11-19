@@ -42,6 +42,7 @@ import { preparePhoto, readPreparedPhoto, removePreparedPhoto, type PreparedPhot
 import { createPickupSpot, fetchMyPickupSpots, type PickupLocationRow } from '../lib/pickup-spots';
 import { supabase } from '../lib/supabase';
 import { ITEM_TAGS } from '../mock-data';
+import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
@@ -155,6 +156,8 @@ export default function AddListingScreen() {
   const [newPickup, setNewPickup] = useState<PickupSelection | null>(null);
   const [pickupOptions, setPickupOptions] = useState<PickupLocationRow[]>([]);
   const [isPickingLocation, setIsPickingLocation] = useState(false);
+  const sheetAnimation = useSheetAnimation();
+  const { announce } = useAccessibility();
   const pickupKey = newPickup ? `new:${newPickup.id}` : pickupId;
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -326,6 +329,7 @@ export default function AddListingScreen() {
         prepared.push(await preparePhoto(asset));
       }
       setPhotos((prev) => [...prev, ...prepared.map((photo) => ({ uri: photo.uri, prepared: photo }))]);
+      if (prepared.length > 0) announce(prepared.length === 1 ? 'Photo added' : `${prepared.length} photos added`);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'Could not add that photo. Try again.');
     } finally {
@@ -336,6 +340,7 @@ export default function AddListingScreen() {
   const removePhoto = (index: number) => {
     removePreparedPhoto(photos[index]?.prepared ?? null);
     setPhotos((prev) => prev.filter((_, i) => i !== index));
+    announce('Photo removed');
   };
 
   /** Storage paths for every photo in order, uploading the ones picked in this session. */
@@ -481,6 +486,7 @@ export default function AddListingScreen() {
         await removeListingFiles(supabase, original.photoPaths.filter((path) => !paths.includes(path)));
       }
 
+      announce('Changes saved');
       leave(() => goBack({ pathname: '/item-detail', params: { id: listingId } }));
     } catch (e) {
       await removeListingFiles(supabase, uploadedPaths);
@@ -506,6 +512,7 @@ export default function AddListingScreen() {
     setIsDeleting(true);
     try {
       await deleteListing(supabase, listingId, photoPaths);
+      announce('Listing deleted');
       leave(() => router.dismissTo('/(tabs)/my-items'));
     } catch (e) {
       const message = errorMessage(e);
@@ -567,11 +574,16 @@ export default function AddListingScreen() {
           {isProcessingPhoto ? <ActivityIndicator color="#111111" style={{ width: 84 }} /> : null}
           {photos.map((p, i) => (
             <View key={p.uri + i} style={styles.photoThumb}>
-              <Image source={{ uri: p.uri }} style={styles.photoImage} />
+              <Image
+                accessibilityLabel={i === 0 ? `Photo 1 of ${photos.length}, cover photo` : `Photo ${i + 1} of ${photos.length}`}
+                accessible
+                source={{ uri: p.uri }}
+                style={styles.photoImage}
+              />
               <TouchableOpacity
-                accessibilityLabel="Remove photo"
+                accessibilityLabel={`Remove photo ${i + 1}`}
                 accessibilityRole="button"
-                hitSlop={8}
+                hitSlop={12}
                 onPress={() => removePhoto(i)}
                 style={styles.photoRemove}
               >
@@ -590,7 +602,7 @@ export default function AddListingScreen() {
             value={name}
             onChangeText={setName}
             placeholder="What are you listing?"
-            placeholderTextColor="#A8A8A8"
+            placeholderTextColor="#767676"
             style={styles.input}
             maxLength={100}
           />
@@ -605,7 +617,7 @@ export default function AddListingScreen() {
             value={price}
             onChangeText={setPrice}
             placeholder="$0  —  leave blank if free"
-            placeholderTextColor="#A8A8A8"
+            placeholderTextColor="#767676"
             style={styles.input}
             keyboardType="decimal-pad"
           />
@@ -654,7 +666,7 @@ export default function AddListingScreen() {
             value={description}
             onChangeText={setDescription}
             placeholder="Size, wear, what's included — anything a buyer should know"
-            placeholderTextColor="#A8A8A8"
+            placeholderTextColor="#767676"
             style={styles.textarea}
             multiline
             numberOfLines={4}
@@ -750,7 +762,7 @@ export default function AddListingScreen() {
       </ScrollView>
       </KeyboardAvoidingView>
       <Modal
-        animationType="slide"
+        animationType={sheetAnimation}
         onRequestClose={() => setIsPickingLocation(false)}
         presentationStyle="pageSheet"
         visible={isPickingLocation}

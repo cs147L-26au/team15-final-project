@@ -13,10 +13,14 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAccessibility } from "../providers/AccessibilityProvider";
+
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
 type Props = {
   urls: string[];
+  /** The item's name, so screen readers say what each photo shows. */
+  title?: string;
   /** Category icon shown when there are no photos. */
   iconName: string;
   /** Under the "No photos yet" title, e.g. what the viewer can do about it. */
@@ -25,7 +29,7 @@ type Props = {
 };
 
 /** Swipeable listing photos that open full screen, or a clear "no photos" state. */
-export default function ListingPhotoGallery({ urls, iconName, emptyHint, emptyAction }: Props) {
+export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, emptyAction }: Props) {
   const { width, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
@@ -63,7 +67,7 @@ export default function ListingPhotoGallery({ urls, iconName, emptyHint, emptyAc
           <Pressable
             key={url}
             accessibilityHint="Opens the photo full screen"
-            accessibilityLabel={`Photo ${i + 1} of ${urls.length}`}
+            accessibilityLabel={`${title ? `${title}, photo` : "Photo"} ${i + 1} of ${urls.length}`}
             accessibilityRole="imagebutton"
             onPress={() => setViewerIndex(i)}
           >
@@ -73,18 +77,19 @@ export default function ListingPhotoGallery({ urls, iconName, emptyHint, emptyAc
       </ScrollView>
 
       {urls.length > 1 ? (
-        <View pointerEvents="none" style={styles.dotRow}>
+        <View importantForAccessibility="no-hide-descendants" pointerEvents="none" style={styles.dotRow}>
           {urls.map((url, i) => (
             <View key={url} style={[styles.dot, i === active && styles.dotActive]} />
           ))}
         </View>
       ) : null}
-      <View pointerEvents="none" style={styles.counter}>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none" style={styles.counter}>
         <Ionicons color="#FFFFFF" name="expand-outline" size={12} />
         {urls.length > 1 ? <Text style={styles.counterText}>{active + 1} / {urls.length}</Text> : null}
       </View>
 
       <PhotoViewer
+        title={title}
         index={viewerIndex}
         onClose={() => setViewerIndex(null)}
         urls={urls}
@@ -93,14 +98,25 @@ export default function ListingPhotoGallery({ urls, iconName, emptyHint, emptyAc
   );
 }
 
-function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number | null; onClose: () => void }) {
+function PhotoViewer({
+  urls,
+  title,
+  index,
+  onClose,
+}: {
+  urls: string[];
+  title?: string;
+  index: number | null;
+  onClose: () => void;
+}) {
   const { width, height } = useWindowDimensions();
+  const { reduceMotion } = useAccessibility();
   const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState(0);
 
   return (
     <Modal
-      animationType="fade"
+      animationType={reduceMotion ? "none" : "fade"}
       onRequestClose={onClose}
       onShow={() => setCurrent(index ?? 0)}
       statusBarTranslucent
@@ -117,7 +133,8 @@ function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: number |
           {urls.map((url, i) => (
             <Image
               key={url}
-              accessibilityLabel={`Photo ${i + 1} of ${urls.length}`}
+              accessibilityLabel={`${title ? `${title}, photo` : "Photo"} ${i + 1} of ${urls.length}`}
+              accessible
               resizeMode="contain"
               source={{ uri: url }}
               style={{ width, height }}
@@ -168,6 +185,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
     marginTop: 14,
+    minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
@@ -207,9 +225,9 @@ const styles = StyleSheet.create({
   viewerClose: {
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.18)",
-    borderRadius: 20,
-    height: 40,
+    borderRadius: 22,
+    height: 44,
     justifyContent: "center",
-    width: 40,
+    width: 44,
   },
 });

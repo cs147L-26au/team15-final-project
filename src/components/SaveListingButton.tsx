@@ -24,6 +24,7 @@ import {
   unsaveListing,
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
+import { useAccessibility, useSheetAnimation } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import CollectionNameDialog from "./CollectionNameDialog";
 
@@ -50,6 +51,7 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
   const [memberOf, setMemberOf] = useState<string[]>([]);
   const [isReady, setIsReady] = useState(initialSaved !== undefined);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { announce } = useAccessibility();
 
   useEffect(() => {
     if (initialSaved !== undefined) setSaved(initialSaved);
@@ -83,6 +85,7 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
       setSaved(true);
       try {
         await saveListing(supabase, userId, listingId);
+        announce("Saved");
       } catch (error) {
         setSaved(false);
         Alert.alert("Couldn't save", messageFrom(error));
@@ -146,6 +149,9 @@ function SaveToCollectionSheet({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isNaming, setIsNaming] = useState(false);
+  const sheetAnimation = useSheetAnimation();
+  const { announce } = useAccessibility();
+  const nameOf = (id: string) => collections.find((c) => c.id === id)?.name ?? "collection";
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -178,6 +184,7 @@ function SaveToCollectionSheet({
       if (isMember) {
         await removeFromCollection(supabase, collectionId, listingId);
         onChangeMembership(memberOf.filter((id) => id !== collectionId));
+        announce(`Removed from ${nameOf(collectionId)}`);
       } else {
         // A collection holds saved items, so make sure this one is saved.
         if (!saved) {
@@ -186,6 +193,7 @@ function SaveToCollectionSheet({
         }
         await addToCollection(supabase, userId, collectionId, listingId);
         onChangeMembership([...memberOf, collectionId]);
+        announce(`Added to ${nameOf(collectionId)}`);
       }
     } catch (toggleError) {
       setError(messageFrom(toggleError));
@@ -201,6 +209,7 @@ function SaveToCollectionSheet({
       await unsaveListing(supabase, userId, listingId);
       onChangeSaved(false);
       onChangeMembership([]);
+      announce("Removed from saved");
       onClose();
     } catch (unsaveError) {
       setError(messageFrom(unsaveError));
@@ -233,11 +242,12 @@ function SaveToCollectionSheet({
     await addToCollection(supabase, userId, created.id, listingId);
     setCollections((current) => [...current, { ...created, listingIds: [listingId] }]);
     onChangeMembership([...memberOf, created.id]);
+    announce(`Added to new collection ${created.name}`);
     setIsNaming(false);
   }
 
   return (
-    <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
+    <Modal animationType={sheetAnimation} onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.backdrop}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <SafeAreaView accessibilityViewIsModal edges={["bottom"]} style={styles.sheet}>

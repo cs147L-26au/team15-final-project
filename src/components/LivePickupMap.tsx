@@ -16,10 +16,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { usePickupSpots } from "../hooks/usePickupSpots";
+import { resultsAnnouncement } from "../lib/accessibility";
 import type { MapViewCommand } from "../lib/campus-map";
 import { formatListingPrice, signImagePaths } from "../lib/collections";
 import { filterSpots, groupSpotPins, type PickupSpot, walkingDirectionsUrl } from "../lib/pickup-spots";
 import { supabase } from "../lib/supabase";
+import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import CampusMap from "./CampusMap";
 import StatusPill from "./StatusPill";
@@ -47,6 +49,14 @@ export default function LivePickupMap() {
   const sameSpot = selected ? pins.find((pin) => pin.spotIds.includes(selected.id))?.spotIds ?? [] : [];
   const totalItems = filtered.reduce((sum, spot) => sum + spot.listings.length, 0);
   const requestedExists = spots.some((s) => s.id === requestedId);
+  const { announce } = useAccessibility();
+
+  // Spoken result count once typing pauses.
+  useEffect(() => {
+    if (!query.trim()) return;
+    const timer = setTimeout(() => announce(resultsAnnouncement(filtered.length, "pickup spot")), 900);
+    return () => clearTimeout(timer);
+  }, [announce, query, filtered.length]);
 
   const focusSpot = useCallback((id: string) => {
     setSelectedId(id);

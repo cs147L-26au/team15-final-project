@@ -19,11 +19,12 @@ import Avatar from '../components/Avatar';
 import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import SaveListingButton from '../components/SaveListingButton';
-import { type ListingStatusValue, setListingStatus } from '../lib/manage-listing';
+import { type ListingStatusValue, setListingStatus, statusToLabel } from '../lib/manage-listing';
 import { formatPostedAgo, listingIconName } from '../lib/listing-display';
 import { formatPaymentSummary } from '../lib/payment-methods';
 import { getAvatarUrl } from '../lib/profile';
 import StatusPill from '../components/StatusPill';
+import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
 
 const STATUS_LABEL: Record<string, Status> = {
@@ -69,6 +70,7 @@ export default function ItemDetailScreen() {
 
 function LiveListingDetail({ id }: { id: string }) {
   const { user } = useAuth();
+  const { announce } = useAccessibility();
   const [listing, setListing] = useState<ListingDetailRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [sellerName, setSellerName] = useState<string | null>(null);
@@ -175,6 +177,7 @@ function LiveListingDetail({ id }: { id: string }) {
     setStatusSaving(next);
     try {
       await setListingStatus(supabase, listing.id, next);
+      announce(`Marked as ${statusToLabel(next).toLowerCase()}`);
     } catch (e) {
       setListing((current) => (current ? { ...current, status: previous } : current));
       Alert.alert('Could not update status', e instanceof Error ? e.message : 'Please try again.');
@@ -225,6 +228,7 @@ function LiveListingDetail({ id }: { id: string }) {
               : `Ask ${sellerFirstName} for a photo when you reach out.`
           }
           iconName={listingIconName(tags)}
+          title={listing.name}
           urls={photoUrls}
         />
 
@@ -414,14 +418,14 @@ function MockItemDetail() {
         {/* Photo area */}
         <View style={styles.photoArea}>
           <SafeAreaView style={styles.photoNav} edges={['top']}>
-            <TouchableOpacity style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
+            <TouchableOpacity accessibilityLabel="Go back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
               <Ionicons name="chevron-back" size={20} color="#111111" />
             </TouchableOpacity>
             <View style={styles.photoActions}>
-              <TouchableOpacity style={styles.circleBtn}>
+              <TouchableOpacity accessibilityLabel="Share listing" accessibilityRole="button" style={styles.circleBtn}>
                 <Ionicons name="share-outline" size={20} color="#111111" />
               </TouchableOpacity>
-              <TouchableOpacity style={styles.circleBtn}>
+              <TouchableOpacity accessibilityLabel="Save listing" accessibilityRole="button" style={styles.circleBtn}>
                 <Ionicons name="bookmark-outline" size={20} color="#111111" />
               </TouchableOpacity>
             </View>
