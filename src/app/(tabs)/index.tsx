@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -12,6 +12,14 @@ import ItemCard from '../../components/ItemCard';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import { useAuth } from '../../providers/AuthProvider';
+import ListingFiltersSheet from '../../components/ListingFiltersSheet';
+import {
+  applyListingFilters,
+  countActiveFilters,
+  DEFAULT_FILTERS,
+  hasActiveFilters,
+  type ListingFilters,
+} from '../../lib/listing-filters';
 
 const BROWSE_TAGS = ['All', ...ITEM_TAGS.slice(0, 5)] as string[];
 
@@ -19,7 +27,12 @@ type BrowseListing = {
   id: string;
   name: string;
   priceCents: number;
-  status: Status;
+  /** Database value (available, reserved, sold), used for filtering. */
+  status: string;
+  statusLabel: Status;
+  condition: string;
+  tags: string[];
+  createdAt: string;
   imageUrl: string | null;
 };
 
@@ -34,7 +47,10 @@ type ListingRow = {
   name: string;
   price_cents: number;
   status: string;
+  condition: string;
+  created_at: string;
   listing_images: { storage_path: string; position: number }[] | null;
+  listing_tags: { tags: { name: string } | null }[] | null;
 };
 
 function formatPrice(cents: number) {
@@ -49,17 +65,27 @@ export default function BrowseScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [filters, setFilters] = useState<ListingFilters>(DEFAULT_FILTERS);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   const loadListings = useCallback(async () => {
     if (!user) return;
     setLoadError(null);
     // Published listings from other sellers; your own live in My Items.
-    const { data, error } = await supabase
-      .from('listings')
-      .select('id, name, price_cents, status, listing_images(storage_path, position)')
-      .not('published_at', 'is', null)
-      .neq('user_id', user.id)
-      .order('created_at', { ascending: false });
+    const [{ data, error }, tagsResult] = await Promise.all([
+      supabase
+        .from('listings')
+        .select(
+          'id, name, price_cents, status, condition, created_at, listing_images(storage_path, position), listing_tags(tags(name))',
+        )
+        .not('published_at', 'is', null)
+        .neq('user_id', user.id)
+        .order('created_at', { ascending: false }),
+      supabase.from('tags').select('name').order('name'),
+    ]);
+    // Categories are a nice-to-have; Browse still works if they fail to load.
+    if (tagsResult.data) setCategories(tagsResult.data.map((t) => t.name));
 
     if (error || !data) {
       setLoadError(error?.message ?? 'Could not load listings.');
@@ -87,7 +113,11 @@ export default function BrowseScreen() {
         id: l.id,
         name: l.name,
         priceCents: l.price_cents,
-        status: STATUS_LABEL[l.status] ?? 'Available',
+        status: l.status,
+        statusLabel: STATUS_LABEL[l.status] ?? 'Available',
+        condition: l.condition,
+        tags: (l.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
+        createdAt: l.created_at,
         imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
       })),
     );
@@ -106,9 +136,22 @@ export default function BrowseScreen() {
     setIsRefreshing(false);
   }
 
-  const visibleListings = listings.filter((l) =>
-    l.name.toLowerCase().includes(query.trim().toLowerCase()),
+  const visibleListings = useMemo(
+    () => applyListingFilters(listings, filters, query),
+    [listings, filters, query],
   );
+  const activeFilterCount = countActiveFilters(filters);
+  const isFiltering = hasActiveFilters(filters, query);
+  // Only offer categories that at least one listing uses, so no chip is a dead end.
+  const usedCategories = useMemo(() => {
+    const used = new Set(listings.flatMap((l) => l.tags));
+    return categories.filter((c) => used.has(c));
+  }, [categories, listings]);
+
+  function clearFilters() {
+    setFilters(DEFAULT_FILTERS);
+    setQuery('');
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -183,19 +226,71 @@ export default function BrowseScreen() {
               <Text style={styles.newListingText}>New listing</Text>
             </TouchableOpacity>
 
-            <View style={styles.searchBar}>
-              <Ionicons name="search-outline" size={18} color="#5C5C5C" />
-              <TextInput
-                accessibilityLabel="Search items"
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Search items"
-                placeholderTextColor="#5C5C5C"
-                style={styles.searchInput}
-              />
+            <View style={styles.searchRow}>
+              <View style={[styles.searchBar, styles.searchBarFlex]}>
+                <Ionicons name="search-outline" size={18} color="#5C5C5C" />
+                <TextInput
+                  accessibilityLabel="Search items"
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search items"
+                  placeholderTextColor="#5C5C5C"
+                  returnKeyType="search"
+                  style={styles.searchInput}
+                />
+                {query ? (
+                  <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
+                    <Ionicons name="close-circle" size={18} color="#9A9A9A" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              <TouchableOpacity
+                accessibilityHint="Sort and filter listings"
+                accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+                accessibilityRole="button"
+                onPress={() => setIsFilterSheetOpen(true)}
+                style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+              >
+                <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? '#FFFFFF' : '#111111'} />
+                {activeFilterCount > 0 ? (
+                  <View style={styles.filterBadge}>
+                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
             </View>
 
-            <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent listings</Text>
+            {usedCategories.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+                {[null, ...usedCategories].map((category) => {
+                  const selected = filters.tag === category;
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      key={category ?? 'all'}
+                      onPress={() => setFilters({ ...filters, tag: category })}
+                      style={[styles.chip, selected && styles.chipActive]}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextActive]}>{category ?? 'All'}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            <View style={styles.resultsHeader}>
+              <Text style={styles.sectionTitle}>
+                {isFiltering
+                  ? `${visibleListings.length} ${visibleListings.length === 1 ? 'result' : 'results'}`
+                  : 'Recent listings'}
+              </Text>
+              {isFiltering ? (
+                <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={clearFilters}>
+                  <Text style={styles.clearText}>Clear all</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
 
             {isLoading && listings.length === 0 ? (
               <ActivityIndicator color="#111111" style={{ marginTop: 16 }} />
@@ -211,8 +306,13 @@ export default function BrowseScreen() {
                 <Text style={styles.emptyDescription}>
                   {listings.length === 0
                     ? "Listings from other students will show up here. Yours are in the My Items tab."
-                    : 'Try a different search.'}
+                    : 'Try a different search or fewer filters.'}
                 </Text>
+                {listings.length > 0 ? (
+                  <TouchableOpacity accessibilityRole="button" onPress={clearFilters} style={styles.clearBtn}>
+                    <Text style={styles.clearBtnText}>Clear filters</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             ) : null}
 
@@ -233,7 +333,7 @@ export default function BrowseScreen() {
                   <Text style={styles.listingName} numberOfLines={1}>{l.name}</Text>
                   <View style={styles.listingRow}>
                     <Text style={styles.listingPrice}>{formatPrice(l.priceCents)}</Text>
-                    <StatusPill status={l.status} />
+                    <StatusPill status={l.statusLabel} />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -241,6 +341,17 @@ export default function BrowseScreen() {
           </>
         )}
       </ScrollView>
+
+      <ListingFiltersSheet
+        countFor={(draft) => applyListingFilters(listings, draft, query).length}
+        filters={filters}
+        onApply={(next) => {
+          setFilters(next);
+          setIsFilterSheetOpen(false);
+        }}
+        onClose={() => setIsFilterSheetOpen(false)}
+        visible={isFilterSheetOpen}
+      />
     </SafeAreaView>
   );
 }
@@ -261,6 +372,44 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   searchInput: { flex: 1, fontSize: 15, color: '#111111' },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchBarFlex: { flex: 1 },
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CFCFCF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBtnActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  filterBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: '#3B4E8A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
+  clearText: { fontSize: 13, color: '#111111', textDecorationLine: 'underline' },
+  clearBtn: {
+    marginTop: 4,
+    height: 38,
+    paddingHorizontal: 16,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: '#111111',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearBtnText: { fontSize: 14, fontWeight: '600', color: '#111111' },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   chip: {
     height: 34,
