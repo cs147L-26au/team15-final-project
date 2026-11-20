@@ -203,6 +203,16 @@ blocked, use:
 npm run start:dev:tunnel
 ```
 
+### Sharing listings
+
+The share button on a listing opens the phone's Share sheet with the item's
+name, price, pickup spot, and a link (`cs147l-26au-team15://item-detail?id=…`
+in builds, an `exp://` link in Expo Go). The message never includes the
+seller's email or payment details. Opening the link while signed out goes to
+sign-in and then straight to the listing; in guest mode it asks the person to
+sign in first. Links to deleted or unpublished listings say the listing is no
+longer available. These links only open on phones with Selli installed.
+
 ## Sprint 1 demo
 
 1. On the sign-in screen, tap **Continue as guest**.
