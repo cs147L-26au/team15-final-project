@@ -30,6 +30,7 @@ import { PREVIEW_SAVED_IDS } from "../lib/preview-data";
 import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
+import { tapFeedback } from "../lib/haptics";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -105,6 +106,7 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
       setSaved(true);
       try {
         await saveListing(supabase, userId, listingId);
+        tapFeedback();
         announce("Saved");
       } catch (error) {
         setSaved(false);

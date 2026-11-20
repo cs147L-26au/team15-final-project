@@ -45,6 +45,7 @@ import GuestPreviewBanner, { useGuestSignIn } from '../components/GuestPreviewBa
 import { supabase } from '../lib/supabase';
 import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
+import { successFeedback } from '../lib/haptics';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
 const AVAILABILITY = ['Available', 'Reserved', 'Sold'] as const;
@@ -456,6 +457,7 @@ export default function AddListingScreen() {
       }
 
       const postedId = listing.id;
+      successFeedback();
       leave(() => router.dismissTo('/(tabs)/my-items'));
       Alert.alert('Listing posted', `"${fields.name}" is now live on Browse.`, [
         { text: 'View listing', onPress: () => router.push({ pathname: '/item-detail', params: { id: postedId } }) },
@@ -488,6 +490,7 @@ export default function AddListingScreen() {
         await removeListingFiles(supabase, original.photoPaths.filter((path) => !paths.includes(path)));
       }
 
+      successFeedback();
       announce('Changes saved');
       leave(() => goBack({ pathname: '/item-detail', params: { id: listingId } }));
     } catch (e) {
