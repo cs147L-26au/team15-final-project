@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AUTH_REDIRECT_URL } from "../lib/auth-deep-link";
 import { friendlyAuthError } from "../lib/auth-errors";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { hasSharedListing } from "../lib/share-listing";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
 
@@ -112,9 +113,11 @@ export function AuthForm({ mode }: AuthFormProps) {
               {isSignUp ? "Create your account" : "Welcome back"}
             </Text>
             <Text style={styles.subtitle}>
-              {isSignUp
-                ? "Sell what you don't need and find what you do, right on campus."
-                : "Sign in to manage your listings and saved items."}
+              {hasSharedListing()
+                ? `${isSignUp ? "Create an account" : "Sign in"} to see the listing that was shared with you.`
+                : isSignUp
+                  ? "Sell what you don't need and find what you do, right on campus."
+                  : "Sign in to manage your listings and saved items."}
             </Text>
           </View>
 

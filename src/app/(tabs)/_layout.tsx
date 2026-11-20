@@ -1,9 +1,10 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, router, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 
 import { FullScreenLoader } from '../../components/ui';
 import { cachedOnboardingStatus, hasCompletedOnboarding } from '../../lib/onboarding';
+import { takeSharedListing } from '../../lib/share-listing';
 import { useAuth } from '../../providers/AuthProvider';
 
 export default function TabsLayout() {
@@ -27,6 +28,13 @@ export default function TabsLayout() {
     // Re-check only when the account changes, not on every token refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  // Open a listing someone shared, now that they're signed in and past onboarding.
+  useEffect(() => {
+    if (!userId || !onboarded) return;
+    const sharedId = takeSharedListing();
+    if (sharedId) router.push({ pathname: '/item-detail', params: { id: sharedId } });
+  }, [userId, onboarded]);
 
   if (isLoading || (userId && onboarded === undefined)) {
     return <FullScreenLoader label="Loading Selli…" />;

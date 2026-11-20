@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   ScrollView,
+  Share,
   View,
   Text,
   TouchableOpacity,
@@ -10,7 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { goBack } from '../lib/navigation';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../lib/listing-display';
@@ -24,6 +26,8 @@ import { formatPostedAgo, listingIconName } from '../lib/listing-display';
 import { formatPaymentSummary } from '../lib/payment-methods';
 import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewListing, previewPostedAt, previewSeller } from '../lib/preview-data';
 import { getAvatarUrl } from '../lib/profile';
+import { listingShareMessage, rememberSharedListing } from '../lib/share-listing';
+import { Button } from '../components/ui';
 import StatusPill from '../components/StatusPill';
 import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
@@ -64,8 +68,53 @@ function formatPrice(cents: number) {
 
 export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const { isGuest, isLoading, user } = useAuth();
+  const { signIn } = useGuestSignIn();
   // Sample listings (guest preview) use ids starting with "preview-".
-  return <LiveListingDetail id={id ?? PREVIEW_LISTINGS[0].id} />;
+  const listingId = id ?? PREVIEW_LISTINGS[0].id;
+
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.root, styles.centered]}>
+        <ActivityIndicator color="#111111" size="large" />
+      </SafeAreaView>
+    );
+  }
+
+  // A shared link opened while signed out: sign in first, then the listing opens.
+  if (!user && !isPreviewId(listingId)) {
+    if (!isGuest) {
+      rememberSharedListing(listingId);
+      return <Redirect href="/sign-in" />;
+    }
+    return (
+      <SafeAreaView style={styles.root} edges={['top']}>
+        <View style={styles.liveNav}>
+          <TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
+            <Ionicons name="chevron-back" size={20} color="#111111" />
+          </TouchableOpacity>
+        </View>
+        <View style={[styles.centered, styles.missing]}>
+          <Ionicons color="#5C5C5C" name="lock-closed-outline" size={32} />
+          <Text accessibilityRole="header" style={styles.missingTitle}>Sign in to see this listing</Text>
+          <Text style={styles.missingText}>
+            Someone shared a real listing with you. You're previewing Selli with sample items, so sign in to open it.
+          </Text>
+          <Button
+            onPress={() => {
+              rememberSharedListing(listingId);
+              void signIn();
+            }}
+            style={styles.missingButton}
+          >
+            Sign in
+          </Button>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return <LiveListingDetail id={listingId} />;
 }
 
 function LiveListingDetail({ id }: { id: string }) {
@@ -134,7 +183,8 @@ function LiveListingDetail({ id }: { id: string }) {
       if (cancelled) return;
       if (queryError || !data) {
         setListing(null);
-        setError(queryError?.message ?? 'This listing could not be found.');
+        // No row (deleted or unpublished) or a malformed id from a link: show "no longer available".
+        setError(queryError && queryError.code !== '22P02' ? queryError.message : null);
         setIsLoading(false);
         return;
       }
@@ -228,11 +278,20 @@ function LiveListingDetail({ id }: { id: string }) {
             <Ionicons name="chevron-back" size={20} color="#111111" />
           </TouchableOpacity>
         </View>
-        <View style={styles.centered}>
+        <View style={[styles.centered, styles.missing]}>
           {isLoading ? (
             <ActivityIndicator color="#111111" size="large" />
+          ) : error ? (
+            <Text style={styles.description}>{error}</Text>
           ) : (
-            <Text style={styles.description}>{error ?? 'This listing could not be found.'}</Text>
+            <>
+              <Ionicons color="#5C5C5C" name="pricetag-outline" size={32} />
+              <Text accessibilityRole="header" style={styles.missingTitle}>This listing is no longer available</Text>
+              <Text style={styles.missingText}>The seller may have taken it down. There's plenty more on Browse.</Text>
+              <Button onPress={() => router.replace('/(tabs)')} style={styles.missingButton}>
+                Browse listings
+              </Button>
+            </>
           )}
         </View>
       </SafeAreaView>
@@ -253,6 +312,24 @@ function LiveListingDetail({ id }: { id: string }) {
   const openEdit = isPreview
     ? () => promptSignIn('edit your listings')
     : () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
+
+  async function shareListing() {
+    if (!listing) return;
+    if (isPreviewId(listing.id)) {
+      promptSignIn('share listings');
+      return;
+    }
+    const url = Linking.createURL('item-detail', { queryParams: { id: listing.id } });
+    const message = listingShareMessage(
+      { name: listing.name, priceCents: listing.price_cents, status: listing.status, pickupName: pickup?.name ?? null },
+      url,
+    );
+    try {
+      await Share.share({ message, title: listing.name });
+    } catch {
+      Alert.alert('Could not open sharing', 'Please try again.');
+    }
+  }
 
   return (
     <View style={styles.root}>
@@ -359,7 +436,18 @@ function LiveListingDetail({ id }: { id: string }) {
         >
           <Ionicons name="chevron-back" size={20} color="#111111" />
         </TouchableOpacity>
-        {isOwner ? null : <SaveListingButton listingId={listing.id} />}
+        <View style={styles.navActions}>
+          <TouchableOpacity
+            accessibilityHint="Opens the share sheet with a link to this listing"
+            accessibilityLabel="Share"
+            accessibilityRole="button"
+            onPress={() => void shareListing()}
+            style={[styles.circleBtn, styles.floatingBtn]}
+          >
+            <Ionicons name="share-outline" size={19} color="#111111" />
+          </TouchableOpacity>
+          {isOwner ? null : <SaveListingButton listingId={listing.id} />}
+        </View>
       </SafeAreaView>
 
       <View style={styles.cta}>
@@ -447,6 +535,11 @@ function DetailRow({
 
 const styles = StyleSheet.create({
   liveNav: { paddingHorizontal: 16, paddingTop: 8 },
+  navActions: { flexDirection: 'row', gap: 8 },
+  missing: { gap: 10 },
+  missingTitle: { color: '#111111', fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  missingText: { color: '#5C5C5C', fontSize: 14, lineHeight: 20, maxWidth: 300, textAlign: 'center' },
+  missingButton: { alignSelf: 'stretch', marginTop: 8 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   ownerControls: { flexDirection: 'row', gap: 10 },
   statusRow: {
