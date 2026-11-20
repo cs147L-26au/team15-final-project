@@ -8,21 +8,24 @@ import { useAuth } from '../../providers/AuthProvider';
 
 export default function TabsLayout() {
   const { isGuest, isLoading, session } = useAuth();
-  const userId = session?.user.id ?? null;
+  const user = session?.user ?? null;
+  const userId = user?.id ?? null;
   const [onboarded, setOnboarded] = useState<boolean | undefined>(() =>
-    userId ? cachedOnboardingStatus(userId) : undefined,
+    user ? cachedOnboardingStatus(user) : undefined,
   );
 
   useEffect(() => {
-    if (!userId) return;
+    if (!user) return;
     let active = true;
-    setOnboarded(cachedOnboardingStatus(userId));
-    void hasCompletedOnboarding(userId).then((done) => {
+    setOnboarded(cachedOnboardingStatus(user));
+    void hasCompletedOnboarding(user).then((done) => {
       if (active) setOnboarded(done);
     });
     return () => {
       active = false;
     };
+    // Re-check only when the account changes, not on every token refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   if (isLoading || (userId && onboarded === undefined)) {
@@ -33,7 +36,7 @@ export default function TabsLayout() {
     return <Redirect href="/sign-in" />;
   }
 
-  // New accounts see the welcome tour and community norms once.
+  // Each account sees the welcome tour and community norms once, on any device.
   if (userId && !onboarded) {
     return <Redirect href="/onboarding" />;
   }
