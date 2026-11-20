@@ -87,8 +87,9 @@ render("adaptive-icon.png", width: 1024, height: 1024, opaque: false) { rect in
   drawTag(center: CGPoint(x: 652, y: 370), width: 104, color: paper, holeColor: ink)
 }
 
-// Splash wordmarks: ink on light, white on dark.
-for (name, color) in [("splash-icon.png", ink), ("splash-icon-dark.png", paper)] {
+// Splash wordmark: ink on white.
+// The app is light-only (userInterfaceStyle "light"), so there is one splash.
+for (name, color) in [("splash-icon.png", ink)] {
   render(name, width: 1200, height: 520, opaque: false) { rect in
     NSColor.clear.setFill()
     rect.fill()

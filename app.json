@@ -3,6 +3,16 @@
     "name": "Selli",
     "slug": "team-15",
     "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/55e6404c-b73f-4254-b4e0-48d80868b152",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "platforms": [
       "ios",
       "android"
@@ -10,10 +20,11 @@
     "scheme": "cs147l-26au-team15",
     "icon": "./assets/icon.png",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "edu.stanford.cs147l.au2026.team15",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocationWhenInUseUsageDescription": "Selli shows pickup spots on a campus map. It doesn't track or share your location."
       }
     },
     "android": {
@@ -31,11 +42,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
-          "dark": {
-            "image": "./assets/splash-icon-dark.png",
-            "backgroundColor": "#111111"
-          }
+          "backgroundColor": "#ffffff"
         }
       ],
       "expo-font",
