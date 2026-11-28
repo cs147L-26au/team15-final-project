@@ -35,7 +35,7 @@ import {
   type ListingFormValues as FormValues,
 } from '../lib/manage-listing';
 
-import { ErrorMessage } from '../components/ui';
+import { Button, ErrorMessage } from '../components/ui';
 import PickupLocationPicker from '../components/PickupLocationPicker';
 import type { PickupSelection } from '../lib/maptiler';
 import { preparePhoto, readPreparedPhoto, removePreparedPhoto, type PreparedPhoto } from '../lib/photo-upload';
@@ -390,7 +390,7 @@ export default function AddListingScreen() {
       description: checked.value.description,
       price_cents: checked.value.priceCents,
       condition: CONDITION_DB[condition],
-      status: labelToStatus(availability),
+      status: isEditing ? labelToStatus(availability) : 'available',
     };
     const { tagIds, complete } = resolveTagIds(selectedTags, dbTags);
     if (!complete) {
@@ -537,27 +537,15 @@ export default function AddListingScreen() {
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/my-items')}
+            style={styles.navAction}
           >
             <Text style={styles.navCancel}>Cancel</Text>
           </TouchableOpacity>
           <Text accessibilityRole="header" style={styles.navTitle}>{isEditing ? 'Edit listing' : 'New listing'}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            disabled={isBusy || !isFormReady || (isEditing && !hasChanges)}
-            onPress={() => void submit()}
-          >
-            {isSaving ? (
-              <ActivityIndicator color="#111111" size="small" />
-            ) : (
-              <Text style={[styles.navPost, isEditing && !hasChanges && styles.navPostDisabled]}>
-                {isEditing ? 'Save' : 'Post'}
-              </Text>
-            )}
-          </TouchableOpacity>
+          <View style={styles.navAction} />
         </View>
 
         {isGuest ? <GuestPreviewBanner /> : null}
-        {error ? <ErrorMessage message={error} /> : null}
 
         {!isFormReady ? (
           error ? null : <ActivityIndicator color="#111111" size="large" style={styles.formLoader} />
@@ -678,7 +666,7 @@ export default function AddListingScreen() {
         </View>
 
         {/* Availability */}
-        <View style={styles.field}>
+        {isEditing ? <View style={styles.field}>
           <Text style={styles.label}>Availability</Text>
           <View style={styles.availRow}>
             {AVAILABILITY.map((a, i) => (
@@ -695,7 +683,7 @@ export default function AddListingScreen() {
               </TouchableOpacity>
             ))}
           </View>
-        </View>
+        </View> : null}
 
         {/* Optional pickup spot */}
         <View style={styles.field}>
@@ -763,6 +751,16 @@ export default function AddListingScreen() {
         </>
         )}
       </ScrollView>
+      <SafeAreaView edges={['bottom']} style={styles.footer}>
+        {error ? <ErrorMessage message={error} /> : null}
+        <Button
+          disabled={isBusy || isProcessingPhoto || !isFormReady || (isEditing && !hasChanges)}
+          loading={isSaving}
+          onPress={() => void submit()}
+        >
+          {isEditing ? 'Save' : 'Post'}
+        </Button>
+      </SafeAreaView>
       </KeyboardAvoidingView>
       <Modal
         animationType={sheetAnimation}
@@ -789,6 +787,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
+  footer: {
+    backgroundColor: '#FFFFFF',
+    borderTopColor: '#E5E5E5',
+    borderTopWidth: 1,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
   fieldHint: { fontSize: 12, color: '#5C5C5C', lineHeight: 17, marginTop: -2 },
   pickupRow: {
     alignItems: 'center',
@@ -819,7 +826,6 @@ const styles = StyleSheet.create({
   addPickupBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
   addPickupText: { fontSize: 15, fontWeight: '600', color: '#111111' },
   formLoader: { marginTop: 40 },
-  navPostDisabled: { color: '#A8A8A8' },
   deleteBtn: {
     alignItems: 'center',
     borderColor: '#F1C7C3',
@@ -834,9 +840,9 @@ const styles = StyleSheet.create({
   },
   deleteText: { color: '#B42318', fontSize: 15, fontWeight: '600' },
   navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
+  navAction: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
   navCancel: { fontSize: 15, color: '#111111' },
-  navTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
-  navPost: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: '#111111' },
   photosRow: { flexDirection: 'row', gap: 10 },
   photoBtn: {
     width: 84,
