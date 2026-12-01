@@ -15,6 +15,7 @@ import {
 import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/collections";
 
 import { ErrorMessage } from "./ui";
+import { KeyboardDoneBar } from "./KeyboardDoneBar";
 
 type Props = {
   visible: boolean;
@@ -76,6 +77,7 @@ export default function CollectionNameDialog({
         <View accessibilityViewIsModal style={styles.card}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <TextInput
+            inputAccessoryViewID="collection-name-keyboard"
             accessibilityLabel="Collection name"
             autoFocus
             maxLength={COLLECTION_NAME_MAX_LENGTH}
@@ -116,6 +118,7 @@ export default function CollectionNameDialog({
           </View>
         </View>
       </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="collection-name-keyboard" />
     </Modal>
   );
 }

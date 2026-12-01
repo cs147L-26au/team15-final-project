@@ -8,6 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { searchPickupLocations, type PickupPlace, type PickupSelection } from "../lib/maptiler";
 import { ErrorMessage } from "./ui";
+import { KeyboardDoneBar } from "./KeyboardDoneBar";
 
 type Props = {
   initialSelection: PickupSelection | null;
@@ -87,6 +88,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           <Text style={styles.body}>Choose a public place to meet buyers. Search favors locations near Stanford.</Text>
           <View style={styles.searchRow}>
             <TextInput
+              inputAccessoryViewID="pickup-keyboard"
               accessibilityLabel="Search pickup locations"
               autoCapitalize="words"
               maxLength={160}
@@ -136,6 +138,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           ) : null}
           <Text style={styles.placeName}>Pickup instructions (optional)</Text>
           <TextInput
+            inputAccessoryViewID="pickup-keyboard"
             accessibilityLabel="Pickup instructions"
             maxLength={500}
             multiline
@@ -160,6 +163,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           <Text style={styles.hint}>Your pickup spot is saved when you save the listing.</Text>
         </View>
       </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="pickup-keyboard" />
     </SafeAreaView>
   );
 }

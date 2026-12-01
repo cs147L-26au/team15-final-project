@@ -3,8 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  InputAccessoryView,
-  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -49,6 +47,7 @@ import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityP
 import { useAuth } from '../providers/AuthProvider';
 import { useProfile } from '../providers/ProfileProvider';
 import { successFeedback } from '../lib/haptics';
+import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
 const AVAILABILITY = ['Available', 'Reserved', 'Sold'] as const;
@@ -655,6 +654,7 @@ export default function AddListingScreen() {
             style={styles.input}
             maxLength={100}
             returnKeyType="done"
+            inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
         </View>
 
@@ -830,22 +830,7 @@ export default function AddListingScreen() {
       </SafeAreaView>
       </KeyboardAvoidingView>
 
-      {/* The number pad and multiline description have no key that closes the
-          keyboard on iOS, so give them a Done bar. Android has its own back key. */}
-      {Platform.OS === 'ios' ? (
-        <InputAccessoryView nativeID={KEYBOARD_DONE_ID}>
-          <View style={styles.keyboardBar}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Done, hide keyboard"
-              onPress={() => Keyboard.dismiss()}
-              style={styles.keyboardDone}
-            >
-              <Text style={styles.keyboardDoneText}>Done</Text>
-            </TouchableOpacity>
-          </View>
-        </InputAccessoryView>
-      ) : null}
+      <KeyboardDoneBar nativeID={KEYBOARD_DONE_ID} />
       <Modal
         animationType={sheetAnimation}
         onRequestClose={() => setIsPickingLocation(false)}
@@ -871,15 +856,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
-  keyboardBar: {
-    alignItems: 'flex-end',
-    backgroundColor: '#F7F7F7',
-    borderTopColor: '#E0E0E0',
-    borderTopWidth: 1,
-    paddingHorizontal: 8,
-  },
-  keyboardDone: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
-  keyboardDoneText: { color: '#111111', fontSize: 16, fontWeight: '600' },
   footer: {
     backgroundColor: '#FFFFFF',
     borderTopColor: '#E5E5E5',

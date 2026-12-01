@@ -30,6 +30,7 @@ import {
 import { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from "../lib/profile";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
+import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 
 function messageFrom(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
@@ -203,6 +204,7 @@ export default function EditProfileScreen() {
               </Text>
             </View>
             <TextInput
+              inputAccessoryViewID="edit-profile-keyboard"
               accessibilityLabel="Display name"
               autoCapitalize="words"
               maxLength={DISPLAY_NAME_MAX_LENGTH}
@@ -223,6 +225,7 @@ export default function EditProfileScreen() {
               <Text style={styles.counter}>Optional</Text>
             </View>
             <TextInput
+              inputAccessoryViewID="edit-profile-keyboard"
               accessibilityHint="Buyers see this on your listings so they can contact you"
               accessibilityLabel="Contact email for buyers"
               autoCapitalize="none"
@@ -291,6 +294,7 @@ export default function EditProfileScreen() {
                 <View style={styles.prefixedInput}>
                   <Text style={styles.prefix}>@</Text>
                   <TextInput
+                    inputAccessoryViewID="edit-profile-keyboard"
                     accessibilityLabel="Venmo username"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -320,6 +324,7 @@ export default function EditProfileScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="edit-profile-keyboard" />
     </SafeAreaView>
   );
 }

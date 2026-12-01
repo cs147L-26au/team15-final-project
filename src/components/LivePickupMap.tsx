@@ -30,6 +30,7 @@ import GuestPreviewBanner from "./GuestPreviewBanner";
 import SelliHeader from "./SelliHeader";
 import StatusPill from "./StatusPill";
 import { Button, ErrorMessage } from "./ui";
+import { KeyboardDoneBar } from "./KeyboardDoneBar";
 
 const PREVIEW_SPOTS = previewPickupSpots();
 
@@ -145,6 +146,7 @@ export default function LivePickupMap() {
         <View style={styles.search}>
           <Ionicons color="#5C5C5C" name="search-outline" size={18} />
           <TextInput
+            inputAccessoryViewID="map-keyboard"
             accessibilityLabel="Search items or pickup spots"
             onChangeText={search}
             placeholder="Search items or pickup spots"
@@ -292,6 +294,7 @@ export default function LivePickupMap() {
           </TouchableOpacity>
         )}
       />
+      <KeyboardDoneBar nativeID="map-keyboard" />
     </SafeAreaView>
   );
 }

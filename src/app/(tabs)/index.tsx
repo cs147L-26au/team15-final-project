@@ -22,6 +22,7 @@ import {
   hasActiveFilters,
   type ListingFilters,
 } from '../../lib/listing-filters';
+import { KeyboardDoneBar } from "../../components/KeyboardDoneBar";
 
 type BrowseListing = {
   id: string;
@@ -219,6 +220,7 @@ export default function BrowseScreen() {
               <View style={[styles.searchBar, styles.searchBarFlex]}>
                 <Ionicons name="search-outline" size={18} color="#5C5C5C" />
                 <TextInput
+                  inputAccessoryViewID="browse-keyboard"
                   accessibilityLabel="Search items"
                   value={query}
                   onChangeText={setQuery}
@@ -350,6 +352,7 @@ export default function BrowseScreen() {
         onClose={() => setIsFilterSheetOpen(false)}
         visible={isFilterSheetOpen}
       />
+      <KeyboardDoneBar nativeID="browse-keyboard" />
     </SafeAreaView>
   );
 }

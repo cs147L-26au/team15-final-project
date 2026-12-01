@@ -16,6 +16,7 @@ import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { hasSharedListing } from "../lib/share-listing";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
+import { KeyboardDoneBar } from "./KeyboardDoneBar";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -129,6 +130,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               </View>
             ) : null}
             <Field
+              inputAccessoryViewID="auth-keyboard"
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -138,6 +140,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               value={email}
             />
             <Field
+              inputAccessoryViewID="auth-keyboard"
               autoCapitalize="none"
               autoComplete={isSignUp ? "new-password" : "current-password"}
               label="Password"
@@ -149,6 +152,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             />
             {isSignUp ? (
               <Field
+                inputAccessoryViewID="auth-keyboard"
                 autoCapitalize="none"
                 autoComplete="new-password"
                 label="Confirm password"
@@ -183,6 +187,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="auth-keyboard" />
     </SafeAreaView>
   );
 }

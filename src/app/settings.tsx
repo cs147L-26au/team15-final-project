@@ -25,6 +25,7 @@ import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { colors, fontSize } from "../theme";
+import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 
 const SCREEN_READER = Platform.OS === "ios" ? "VoiceOver" : "TalkBack";
 const TEXT_SIZE_PATH = Platform.OS === "ios"
@@ -145,6 +146,7 @@ export default function SettingsScreen() {
                   <View style={styles.passwordForm}>
                     {passwordError ? <ErrorMessage message={passwordError} /> : null}
                     <TextInput
+                      inputAccessoryViewID="settings-keyboard"
                       accessibilityLabel="New password"
                       autoCapitalize="none"
                       autoComplete="new-password"
@@ -157,6 +159,7 @@ export default function SettingsScreen() {
                       value={newPassword}
                     />
                     <TextInput
+                      inputAccessoryViewID="settings-keyboard"
                       accessibilityLabel="Confirm new password"
                       autoCapitalize="none"
                       autoComplete="new-password"
@@ -281,6 +284,7 @@ export default function SettingsScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="settings-keyboard" />
     </SafeAreaView>
   );
 }
