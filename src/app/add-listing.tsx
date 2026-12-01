@@ -31,6 +31,7 @@ import {
   statusToLabel,
   replaceListingImages,
   replaceListingTags,
+  parsePriceCents,
   validateListingFields,
   type ListingFormValues as FormValues,
 } from '../lib/manage-listing';
@@ -49,6 +50,7 @@ import { useAuth } from '../providers/AuthProvider';
 import { useProfile } from '../providers/ProfileProvider';
 import { successFeedback } from '../lib/haptics';
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
+import { colors } from '../theme';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
 const AVAILABILITY = ['Available', 'Reserved', 'Sold'] as const;
@@ -124,7 +126,7 @@ function PickupOption({
       onPress={onPress}
       style={[styles.pickupRow, selected && styles.pickupSelected]}
     >
-      <Ionicons name="location-outline" size={20} color="#5C5C5C" />
+      <Ionicons name="location-outline" size={20} color={colors.textSecondary} />
       <View style={styles.pickupInfo}>
         <View style={styles.pickupTitleRow}>
           <Text numberOfLines={1} style={styles.pickupTitle}>{title}</Text>
@@ -132,7 +134,7 @@ function PickupOption({
         </View>
         <Text numberOfLines={1} style={styles.pickupSub}>{subtitle}</Text>
       </View>
-      {selected ? <Ionicons name="checkmark" size={18} color="#111111" /> : null}
+      {selected ? <Ionicons name="checkmark" size={18} color={colors.text} /> : null}
     </TouchableOpacity>
   );
 }
@@ -301,6 +303,13 @@ export default function AddListingScreen() {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
+
+  // Field errors show as soon as they're knowable, not only after Post.
+  const [nameTouched, setNameTouched] = useState(false);
+  const nameError = nameTouched && !name.trim() ? 'Add a name so buyers know what this is.' : null;
+  const priceError =
+    // A trailing "." is a price still being typed, not a mistake.
+    price.trim() && !price.trim().endsWith('.') && parsePriceCents(price) === null ? 'Enter a price like 12 or 12.50, or leave it blank if free.' : null;
 
   // "+ New" is always the last chip, so sellers can add as many tags as they need.
   const [isAddingTag, setIsAddingTag] = useState(false);
@@ -479,6 +488,7 @@ export default function AddListingScreen() {
       promptSignIn(isEditing ? 'save listings' : 'post listings');
       return;
     }
+    setNameTouched(true);
     const checked = validateListingFields({ name, price, description });
     if ('error' in checked) {
       setError(checked.error);
@@ -655,7 +665,7 @@ export default function AddListingScreen() {
         {isGuest ? <GuestPreviewBanner /> : null}
 
         {!isFormReady ? (
-          error ? null : <ActivityIndicator color="#111111" size="large" style={styles.formLoader} />
+          error ? null : <ActivityIndicator color={colors.text} size="large" style={styles.formLoader} />
         ) : (
         <>
 
@@ -669,7 +679,7 @@ export default function AddListingScreen() {
             <Ionicons name="image-outline" size={22} color="#3D3D3D" />
             <Text style={styles.photoBtnText}>Library</Text>
           </TouchableOpacity>
-          {isProcessingPhoto ? <ActivityIndicator color="#111111" style={{ width: 84 }} /> : null}
+          {isProcessingPhoto ? <ActivityIndicator color={colors.text} style={{ width: 84 }} /> : null}
           {photos.map((p, i) => (
             <View key={p.uri + i} style={styles.photoThumb}>
               <Image
@@ -685,7 +695,7 @@ export default function AddListingScreen() {
                 onPress={() => removePhoto(i)}
                 style={styles.photoRemove}
               >
-                <Ionicons name="close" size={14} color="#FFFFFF" />
+                <Ionicons name="close" size={14} color={colors.onPrimary} />
               </TouchableOpacity>
             </View>
           ))}
@@ -700,12 +710,16 @@ export default function AddListingScreen() {
             value={name}
             onChangeText={setName}
             placeholder="What are you listing?"
-            placeholderTextColor="#767676"
-            style={styles.input}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.input, nameError ? styles.inputInvalid : null]}
             maxLength={100}
+            onBlur={() => setNameTouched(true)}
             returnKeyType="done"
             inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
+          {nameError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.fieldError}>{nameError}</Text>
+          ) : null}
         </View>
 
         {/* Price */}
@@ -716,12 +730,15 @@ export default function AddListingScreen() {
             testID="listing-price"
             value={price}
             onChangeText={setPrice}
-            placeholder="$0  —  leave blank if free"
-            placeholderTextColor="#767676"
-            style={styles.input}
+            placeholder="$0, or leave blank if free"
+            placeholderTextColor={colors.textMuted}
+            style={[styles.input, priceError ? styles.inputInvalid : null]}
             keyboardType="decimal-pad"
             inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
+          {priceError ? (
+            <Text accessibilityLiveRegion="polite" style={styles.fieldError}>{priceError}</Text>
+          ) : null}
         </View>
 
         {/* Tags */}
@@ -757,13 +774,13 @@ export default function AddListingScreen() {
                   onChangeText={setNewTagText}
                   onSubmitEditing={() => void addNewTag()}
                   placeholder="New tag"
-                  placeholderTextColor="#767676"
+                  placeholderTextColor={colors.textMuted}
                   returnKeyType="done"
                   style={styles.newTagInput}
                   value={newTagText}
                 />
                 {isCreatingTag ? (
-                  <ActivityIndicator color="#111111" size="small" />
+                  <ActivityIndicator color={colors.text} size="small" />
                 ) : (
                   <TouchableOpacity
                     accessibilityLabel="Add tag"
@@ -771,7 +788,7 @@ export default function AddListingScreen() {
                     hitSlop={8}
                     onPress={() => void addNewTag()}
                   >
-                    <Ionicons color="#111111" name="checkmark" size={18} />
+                    <Ionicons color={colors.text} name="checkmark" size={18} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -783,7 +800,7 @@ export default function AddListingScreen() {
                 onPress={() => setIsAddingTag(true)}
                 style={[styles.tagChip, styles.newTagChip]}
               >
-                <Ionicons color="#111111" name="add" size={16} />
+                <Ionicons color={colors.text} name="add" size={16} />
                 <Text style={styles.tagChipText}>New</Text>
               </TouchableOpacity>
             )}
@@ -816,7 +833,7 @@ export default function AddListingScreen() {
             value={description}
             onChangeText={setDescription}
             placeholder="Size, wear, what's included — anything a buyer should know"
-            placeholderTextColor="#767676"
+            placeholderTextColor={colors.textMuted}
             style={styles.textarea}
             multiline
             numberOfLines={4}
@@ -887,7 +904,7 @@ export default function AddListingScreen() {
             onPress={() => setIsPickingLocation(true)}
             style={styles.addPickupBtn}
           >
-            <Ionicons name="add-circle-outline" size={20} color="#111111" />
+            <Ionicons name="add-circle-outline" size={20} color={colors.text} />
             <Text style={styles.addPickupText}>Add a pickup spot</Text>
           </TouchableOpacity>
         </View>
@@ -901,10 +918,10 @@ export default function AddListingScreen() {
             style={styles.deleteBtn}
           >
             {isDeleting ? (
-              <ActivityIndicator color="#B42318" size="small" />
+              <ActivityIndicator color={colors.danger} size="small" />
             ) : (
               <>
-                <Ionicons name="trash-outline" size={18} color="#B42318" />
+                <Ionicons name="trash-outline" size={18} color={colors.danger} />
                 <Text style={styles.deleteText}>Delete listing</Text>
               </>
             )}
@@ -948,11 +965,13 @@ export default function AddListingScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  inputInvalid: { borderColor: colors.danger },
+  fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
+  safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
   footer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
     borderTopColor: '#E5E5E5',
     borderTopWidth: 1,
     gap: 12,
@@ -960,10 +979,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 12,
   },
-  fieldHint: { fontSize: 12, color: '#5C5C5C', lineHeight: 17, marginTop: -2 },
+  fieldHint: { fontSize: 12, color: colors.textSecondary, lineHeight: 17, marginTop: -2 },
   pickupRow: {
     alignItems: 'center',
-    borderColor: '#E0E0E0',
+    borderColor: colors.border,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
@@ -972,23 +991,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  pickupSelected: { borderColor: '#1F5FBF', borderWidth: 2 },
+  pickupSelected: { borderColor: colors.primary, borderWidth: 2 },
   pickupInfo: { flex: 1 },
   pickupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  pickupTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: '#111111' },
+  pickupTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: colors.text },
   pickupBadge: {
-    backgroundColor: '#E8F5EC',
+    backgroundColor: colors.successSurface,
     borderRadius: 6,
-    color: '#1E6B37',
+    color: colors.success,
     fontSize: 11,
     fontWeight: '600',
     overflow: 'hidden',
     paddingHorizontal: 6,
     paddingVertical: 1,
   },
-  pickupSub: { fontSize: 12, color: '#5C5C5C', marginTop: 1 },
+  pickupSub: { fontSize: 12, color: colors.textSecondary, marginTop: 1 },
   addPickupBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
-  addPickupText: { fontSize: 15, fontWeight: '600', color: '#111111' },
+  addPickupText: { fontSize: 15, fontWeight: '600', color: colors.text },
   formLoader: { marginTop: 40 },
   deleteBtn: {
     alignItems: 'center',
@@ -1002,20 +1021,20 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
   },
-  deleteText: { color: '#B42318', fontSize: 15, fontWeight: '600' },
+  deleteText: { color: colors.danger, fontSize: 15, fontWeight: '600' },
   navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   navAction: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
-  navCancel: { fontSize: 15, color: '#111111' },
-  navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: '#111111' },
+  navCancel: { fontSize: 15, color: colors.text },
+  navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: colors.text },
   photosRow: { flexDirection: 'row', gap: 10 },
   photoBtn: {
     width: 84,
     height: 84,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
-    backgroundColor: '#F7F7F7',
+    backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -1035,16 +1054,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '500', color: '#111111' },
-  labelHint: { fontSize: 12, fontWeight: '400', color: '#5C5C5C' },
+  label: { fontSize: 13, fontWeight: '500', color: colors.text },
+  labelHint: { fontSize: 12, fontWeight: '400', color: colors.textSecondary },
   input: {
     minHeight: 44,
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
-    color: '#111111',
+    color: colors.text,
   },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tagChip: {
@@ -1053,17 +1072,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: '#949494',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   newTagChip: { borderStyle: 'dashed', flexDirection: 'row', gap: 4 },
   newTagField: { flexDirection: 'row', gap: 6, minWidth: 140, paddingRight: 10 },
-  newTagInput: { color: '#111111', flexShrink: 1, fontSize: 13, minWidth: 100, paddingVertical: 0 },
-  tagChipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
-  tagChipText: { fontSize: 13, color: '#111111' },
-  tagChipTextActive: { color: '#FFFFFF' },
+  newTagInput: { color: colors.text, flexShrink: 1, fontSize: 13, minWidth: 100, paddingVertical: 0 },
+  tagChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tagChipText: { fontSize: 13, color: colors.text },
+  tagChipTextActive: { color: colors.onPrimary },
   chipsRow: { flexDirection: 'row', gap: 8 },
   chip: {
     minHeight: 36,
@@ -1071,35 +1090,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#949494',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
-  chipText: { fontSize: 13, color: '#111111' },
-  chipTextActive: { color: '#FFFFFF' },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 13, color: colors.text },
+  chipTextActive: { color: colors.onPrimary },
   textarea: {
     minHeight: 88,
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingTop: 10,
     fontSize: 15,
-    color: '#111111',
+    color: colors.text,
     textAlignVertical: 'top',
   },
   availRow: {
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     overflow: 'hidden',
   },
-  availBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  availBtnBorder: { borderLeftWidth: 1, borderLeftColor: '#949494' },
-  availBtnActive: { backgroundColor: '#1F5FBF' },
-  availText: { fontSize: 14, color: '#111111' },
-  availTextActive: { color: '#FFFFFF', fontWeight: '500' },
+  availBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  availBtnBorder: { borderLeftWidth: 1, borderLeftColor: colors.borderStrong },
+  availBtnActive: { backgroundColor: colors.primary },
+  availText: { fontSize: 14, color: colors.text },
+  availTextActive: { color: colors.onPrimary, fontWeight: '500' },
 });

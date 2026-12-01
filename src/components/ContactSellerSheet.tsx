@@ -16,6 +16,7 @@ import { mapsSearchUrl, sellerEmailUrl, venmoProfileUrl } from "../lib/contact-s
 import { formatPaymentSummary } from "../lib/payment-methods";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
 import Avatar from "./Avatar";
+import { colors } from "../theme";
 
 export type SellerContact = {
   name: string;
@@ -69,7 +70,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
                 <Text numberOfLines={1} style={styles.subtitle}>About “{listingName}”</Text>
               </View>
               <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={onClose}>
-                <Ionicons color="#111111" name="close" size={24} />
+                <Ionicons color={colors.text} name="close" size={24} />
               </TouchableOpacity>
             </View>
 
@@ -85,14 +86,14 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
                 }
                 style={styles.primaryBtn}
               >
-                <Ionicons color="#FFFFFF" name="mail-outline" size={18} />
+                <Ionicons color={colors.onPrimary} name="mail-outline" size={18} />
                 <Text style={styles.primaryText}>Email {firstName}</Text>
               </TouchableOpacity>
             ) : (
               <View style={styles.notice}>
-                <Ionicons color="#5C5C5C" name="mail-unread-outline" size={18} />
+                <Ionicons color={colors.textSecondary} name="mail-unread-outline" size={18} />
                 <Text style={styles.noticeText}>
-                  {firstName} hasn't added a contact email yet. In-app messaging is coming soon.
+                  {firstName} hasn't added a contact email yet, so there's no way to reach them in Selli right now. Save this item to keep an eye on it, and check back soon.
                 </Text>
               </View>
             )}
@@ -162,7 +163,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
 const styles = StyleSheet.create({
   backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: "85%",
@@ -173,18 +174,18 @@ const styles = StyleSheet.create({
   body: { gap: 10, paddingBottom: 16 },
   header: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 6 },
   headerText: { flex: 1 },
-  title: { color: "#111111", fontSize: 18, fontWeight: "700" },
-  subtitle: { color: "#5C5C5C", fontSize: 13 },
+  title: { color: colors.text, fontSize: 18, fontWeight: "700" },
+  subtitle: { color: colors.textSecondary, fontSize: 13 },
   primaryBtn: {
     alignItems: "center",
-    backgroundColor: "#1F5FBF",
+    backgroundColor: colors.primary,
     borderRadius: 12,
     flexDirection: "row",
     gap: 8,
     minHeight: 50,
     justifyContent: "center",
   },
-  primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  primaryText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
   notice: {
     alignItems: "center",
     backgroundColor: "#F5F5F5",
@@ -194,21 +195,21 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   noticeText: { color: "#3D3D3D", flex: 1, fontSize: 13, lineHeight: 18 },
-  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600", marginTop: 8 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: 8 },
   row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
-  rowText: { color: "#111111", flexShrink: 1, fontSize: 14 },
-  muted: { color: "#5C5C5C", fontSize: 13, lineHeight: 18 },
+  rowText: { color: colors.text, flexShrink: 1, fontSize: 14 },
+  muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
   instructions: { color: "#3D3D3D", fontSize: 13, fontStyle: "italic", lineHeight: 18, marginTop: 2 },
   flex: { flex: 1 },
   secondaryBtn: {
     alignItems: "center",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
     minHeight: 42,
     justifyContent: "center",
   },
-  secondaryText: { color: "#111111", fontSize: 14, fontWeight: "500" },
+  secondaryText: { color: colors.text, fontSize: 14, fontWeight: "500" },
   safety: {
     backgroundColor: "#FFF6E5",
     borderRadius: 12,

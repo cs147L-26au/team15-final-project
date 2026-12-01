@@ -14,10 +14,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { goBack } from '../lib/navigation';
+import { walkingDirectionsUrl } from '../lib/pickup-spots';
 import { supabase } from '../lib/supabase';
 import type { Status } from '../lib/listing-display';
 import Avatar from '../components/Avatar';
 import ListingPhotoGallery from '../components/ListingPhotoGallery';
+import ReportSheet from '../components/ReportSheet';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import { useGuestSignIn } from '../components/GuestPreviewBanner';
 import SaveListingButton from '../components/SaveListingButton';
@@ -31,6 +33,7 @@ import { Button } from '../components/ui';
 import StatusPill from '../components/StatusPill';
 import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
+import { colors } from '../theme';
 
 const STATUS_LABEL: Record<string, Status> = {
   available: 'Available',
@@ -76,7 +79,7 @@ export default function ItemDetailScreen() {
   if (isLoading) {
     return (
       <SafeAreaView style={[styles.root, styles.centered]}>
-        <ActivityIndicator color="#111111" size="large" />
+        <ActivityIndicator color={colors.text} size="large" />
       </SafeAreaView>
     );
   }
@@ -91,11 +94,11 @@ export default function ItemDetailScreen() {
       <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.liveNav}>
           <TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
-            <Ionicons name="chevron-back" size={20} color="#111111" />
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>
         <View style={[styles.centered, styles.missing]}>
-          <Ionicons color="#5C5C5C" name="lock-closed-outline" size={32} />
+          <Ionicons color={colors.textSecondary} name="lock-closed-outline" size={32} />
           <Text accessibilityRole="header" style={styles.missingTitle}>Sign in to see this listing</Text>
           <Text style={styles.missingText}>
             Someone shared a real listing with you. You're previewing Selli with sample items, so sign in to open it.
@@ -132,6 +135,7 @@ function LiveListingDetail({ id }: { id: string }) {
   });
   const [pickup, setPickup] = useState<PickupSpot | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const [statusSaving, setStatusSaving] = useState<ListingStatusValue | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -253,6 +257,23 @@ function LiveListingDetail({ id }: { id: string }) {
     };
   }, [id]));
 
+  function requestStatus(next: ListingStatusValue) {
+    if (!listing || listing.status === next || statusSaving) return;
+    if (next !== 'sold') {
+      void changeStatus(next);
+      return;
+    }
+    // Sold hides the Contact button for buyers, so check first.
+    Alert.alert(
+      'Mark as sold?',
+      'Buyers will see this item has sold and won\'t be able to contact you about it. You can change it back later.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Mark as sold', onPress: () => void changeStatus('sold') },
+      ],
+    );
+  }
+
   async function changeStatus(next: ListingStatusValue) {
     if (!listing || listing.status === next || statusSaving) return;
     const previous = listing.status;
@@ -275,17 +296,17 @@ function LiveListingDetail({ id }: { id: string }) {
       <SafeAreaView style={styles.root} edges={['top']}>
         <View style={styles.liveNav}>
           <TouchableOpacity accessibilityLabel="Back" accessibilityRole="button" style={styles.circleBtn} onPress={() => goBack('/(tabs)')}>
-            <Ionicons name="chevron-back" size={20} color="#111111" />
+            <Ionicons name="chevron-back" size={20} color={colors.text} />
           </TouchableOpacity>
         </View>
         <View style={[styles.centered, styles.missing]}>
           {isLoading ? (
-            <ActivityIndicator color="#111111" size="large" />
+            <ActivityIndicator color={colors.text} size="large" />
           ) : error ? (
             <Text style={styles.description}>{error}</Text>
           ) : (
             <>
-              <Ionicons color="#5C5C5C" name="pricetag-outline" size={32} />
+              <Ionicons color={colors.textSecondary} name="pricetag-outline" size={32} />
               <Text accessibilityRole="header" style={styles.missingTitle}>This listing is no longer available</Text>
               <Text style={styles.missingText}>The seller may have taken it down. There's plenty more on Browse.</Text>
               <Button onPress={() => router.replace('/(tabs)')} style={styles.missingButton}>
@@ -312,6 +333,17 @@ function LiveListingDetail({ id }: { id: string }) {
   const openEdit = isPreview
     ? () => promptSignIn('edit your listings')
     : () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
+
+  const pickupHasCoords = pickup?.latitude != null && pickup?.longitude != null;
+
+  async function openDirections() {
+    if (!pickup || pickup.latitude == null || pickup.longitude == null) return;
+    try {
+      await Linking.openURL(walkingDirectionsUrl({ latitude: pickup.latitude, longitude: pickup.longitude }));
+    } catch {
+      Alert.alert('Could not open Maps', 'Please try again.');
+    }
+  }
 
   async function shareListing() {
     if (!listing) return;
@@ -396,6 +428,17 @@ function LiveListingDetail({ id }: { id: string }) {
                 value={pickup ? pickup.name : 'Arrange with the seller'}
               />
             </View>
+            {pickupHasCoords ? (
+              <TouchableOpacity
+                accessibilityHint={`Opens walking directions to ${pickup!.name} in Maps`}
+                accessibilityRole="button"
+                onPress={() => void openDirections()}
+                style={styles.directionsBtn}
+              >
+                <Ionicons color={colors.text} name="walk-outline" size={18} />
+                <Text style={styles.directionsText}>Walking directions</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
 
           <View style={styles.section}>
@@ -415,22 +458,28 @@ function LiveListingDetail({ id }: { id: string }) {
                   {isOwner ? 'View your seller page' : `See all of ${sellerFirstName}'s listings`}
                 </Text>
                 <View style={styles.paymentLine}>
-                  <Ionicons color="#5C5C5C" name="wallet-outline" size={14} />
+                  <Ionicons color={colors.textSecondary} name="wallet-outline" size={14} />
                   <Text numberOfLines={1} style={styles.paymentText}>
                     {payment ? `Accepts ${payment}` : 'Payment: ask when you reach out'}
                   </Text>
                 </View>
               </View>
-              <Ionicons color="#767676" name="chevron-forward" size={18} />
+              <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
             </TouchableOpacity>
           </View>
 
           {!isOwner ? (
-            <View style={styles.safety}>
-              <Ionicons color="#5C5C5C" name="shield-checkmark-outline" size={16} />
-              <Text style={styles.safetyText}>Meet in a public spot on campus and inspect the item before paying.</Text>
-            </View>
+            <TouchableOpacity
+              accessibilityHint="Tell the Selli team this listing breaks the community norms"
+              accessibilityRole="button"
+              onPress={() => (isPreview ? promptSignIn('report listings') : setIsReportOpen(true))}
+              style={styles.reportBtn}
+            >
+              <Ionicons color={colors.textSecondary} name="flag-outline" size={16} />
+              <Text style={styles.reportText}>Report this listing</Text>
+            </TouchableOpacity>
           ) : null}
+
         </View>
       </ScrollView>
 
@@ -442,7 +491,7 @@ function LiveListingDetail({ id }: { id: string }) {
           onPress={() => goBack('/(tabs)')}
           style={[styles.circleBtn, styles.floatingBtn]}
         >
-          <Ionicons name="chevron-back" size={20} color="#111111" />
+          <Ionicons name="chevron-back" size={20} color={colors.text} />
         </TouchableOpacity>
         <View style={styles.navActions}>
           <TouchableOpacity
@@ -452,7 +501,7 @@ function LiveListingDetail({ id }: { id: string }) {
             onPress={() => void shareListing()}
             style={[styles.circleBtn, styles.floatingBtn]}
           >
-            <Ionicons name="share-outline" size={19} color="#111111" />
+            <Ionicons name="share-outline" size={19} color={colors.text} />
           </TouchableOpacity>
           {isOwner ? null : <SaveListingButton listingId={listing.id} />}
         </View>
@@ -469,7 +518,7 @@ function LiveListingDetail({ id }: { id: string }) {
                     key={value}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active, busy: statusSaving === value }}
-                    onPress={() => void changeStatus(value)}
+                    onPress={() => requestStatus(value)}
                     style={[styles.statusOption, active && styles.statusOptionActive]}
                   >
                     <Text style={[styles.statusOptionText, active && styles.statusOptionTextActive]}>
@@ -484,16 +533,12 @@ function LiveListingDetail({ id }: { id: string }) {
               onPress={openEdit}
               style={styles.editBtn}
             >
-              <Ionicons name="create-outline" size={18} color="#111111" />
+              <Ionicons name="create-outline" size={18} color={colors.text} />
               <Text style={styles.editBtnText}>Edit</Text>
             </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.ctaRow}>
-            <View style={styles.ctaPrice}>
-              <Text style={styles.ctaPriceValue}>{formatPrice(listing.price_cents)}</Text>
-              <Text style={styles.ctaPriceLabel}>{conditionLabel}</Text>
-            </View>
             <TouchableOpacity
               accessibilityHint="Shows how to reach the seller, pay, and pick up"
               accessibilityRole="button"
@@ -510,6 +555,12 @@ function LiveListingDetail({ id }: { id: string }) {
         )}
       </View>
 
+      <ReportSheet
+        onClose={() => setIsReportOpen(false)}
+        subject={{ listingId: listing.id, userId: listing.user_id }}
+        subjectLabel="this listing"
+        visible={isReportOpen}
+      />
       <ContactSellerSheet
         listingName={listing.name}
         onClose={() => setIsContactOpen(false)}
@@ -534,7 +585,7 @@ function DetailRow({
 }) {
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.detailRow, !last && styles.detailRowDivider]}>
-      <Ionicons color="#5C5C5C" name={icon} size={18} />
+      <Ionicons color={colors.textSecondary} name={icon} size={18} />
       <Text style={styles.detailLabel}>{label}</Text>
       <Text numberOfLines={2} style={styles.detailValue}>{value}</Text>
     </View>
@@ -542,11 +593,26 @@ function DetailRow({
 }
 
 const styles = StyleSheet.create({
+  reportBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
+  reportText: { color: colors.textSecondary, fontSize: 14, textDecorationLine: 'underline' },
+  directionsBtn: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderColor: colors.borderStrong,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 10,
+    minHeight: 44,
+    paddingHorizontal: 14,
+  },
+  directionsText: { color: colors.text, fontSize: 15, fontWeight: '600' },
   liveNav: { paddingHorizontal: 16, paddingTop: 8 },
   navActions: { flexDirection: 'row', gap: 8 },
   missing: { gap: 10 },
-  missingTitle: { color: '#111111', fontSize: 17, fontWeight: '600', textAlign: 'center' },
-  missingText: { color: '#5C5C5C', fontSize: 14, lineHeight: 20, maxWidth: 300, textAlign: 'center' },
+  missingTitle: { color: colors.text, fontSize: 17, fontWeight: '600', textAlign: 'center' },
+  missingText: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, maxWidth: 300, textAlign: 'center' },
   missingButton: { alignSelf: 'stretch', marginTop: 8 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   ownerControls: { flexDirection: 'row', gap: 10 },
@@ -554,43 +620,43 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     overflow: 'hidden',
   },
   statusOption: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  statusOptionActive: { backgroundColor: '#1F5FBF' },
+  statusOptionActive: { backgroundColor: colors.primary },
   statusOptionText: { fontSize: 14, fontWeight: '500', color: '#3D3D3D' },
-  statusOptionTextActive: { color: '#FFFFFF', fontWeight: '600' },
+  statusOptionTextActive: { color: colors.onPrimary, fontWeight: '600' },
   editBtn: {
     minHeight: 50,
     paddingHorizontal: 16,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  editBtnText: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  editBtnText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  root: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { paddingBottom: 120 },
   header: { gap: 6 },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  meta: { fontSize: 13, color: '#767676' },
+  meta: { fontSize: 13, color: colors.textMuted },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, padding: 12 },
   noticeSold: { backgroundColor: '#F2F2F2' },
   noticeReserved: { backgroundColor: '#FFF6E5' },
   noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: '#3D3D3D' },
   noticeTextReserved: { color: '#5C3D00' },
   section: { gap: 8, marginTop: 6 },
-  sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
+  sectionTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
   detailsCard: { borderWidth: 1, borderColor: '#E6E6E6', borderRadius: 12, paddingHorizontal: 14 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
   detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDDDDD' },
-  detailLabel: { width: 82, fontSize: 14, color: '#5C5C5C' },
-  detailValue: { flex: 1, fontSize: 14, fontWeight: '500', color: '#111111', textAlign: 'right' },
+  detailLabel: { width: 82, fontSize: 14, color: colors.textSecondary },
+  detailValue: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.text, textAlign: 'right' },
   sellerCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -601,17 +667,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   sellerInfo: { flex: 1, gap: 2 },
-  sellerName: { fontSize: 15, fontWeight: '600', color: '#111111' },
-  sellerSub: { fontSize: 13, color: '#5C5C5C' },
+  sellerName: { fontSize: 15, fontWeight: '600', color: colors.text },
+  sellerSub: { fontSize: 13, color: colors.textSecondary },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  paymentText: { flex: 1, fontSize: 12, color: '#5C5C5C' },
-  safety: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-  safetyText: { flex: 1, fontSize: 12, lineHeight: 17, color: '#5C5C5C' },
-  ctaPrice: { justifyContent: 'center', minWidth: 72 },
-  ctaPriceValue: { fontSize: 18, fontWeight: '700', color: '#111111' },
-  ctaPriceLabel: { fontSize: 12, color: '#5C5C5C' },
+  paymentText: { flex: 1, fontSize: 12, color: colors.textSecondary },
   ctaBtnDisabled: { backgroundColor: '#E6E6E6' },
-  ctaBtnDisabledText: { color: '#767676' },
+  ctaBtnDisabledText: { color: colors.textMuted },
   photoNav: {
     position: 'absolute',
     top: 0,
@@ -626,7 +687,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -638,8 +699,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   body: { padding: 20, gap: 12 },
-  itemName: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: '#111111', lineHeight: 30 },
-  price: { fontSize: 22, fontWeight: '700', color: '#111111' },
+  itemName: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: colors.text, lineHeight: 30 },
+  price: { fontSize: 22, fontWeight: '700', color: colors.text },
   description: { fontSize: 14, lineHeight: 21, color: '#3D3D3D' },
   cta: {
     position: 'absolute',
@@ -650,17 +711,17 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 34,
     borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-    backgroundColor: '#FFFFFF',
+    borderTopColor: colors.border,
+    backgroundColor: colors.background,
   },
   ctaRow: { flexDirection: 'row', gap: 10 },
   ctaBtnPrimary: {
     flex: 1,
     minHeight: 50,
     borderRadius: 12,
-    backgroundColor: '#1F5FBF',
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaBtnPrimaryText: { fontSize: 16, fontWeight: '600', color: '#FFFFFF' },
+  ctaBtnPrimaryText: { fontSize: 16, fontWeight: '600', color: colors.onPrimary },
 });

@@ -13,7 +13,7 @@ import ListingCard from '../../components/ListingCard';
 import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
 import { type Status } from '../../lib/listing-display';
-import { PREVIEW_SAVED_IDS, previewBrowseListings, previewPostedAt } from '../../lib/preview-data';
+import { PREVIEW_LISTINGS, PREVIEW_SAVED_IDS, PREVIEW_YOU, previewPostedAt } from '../../lib/preview-data';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -22,6 +22,7 @@ import {
   type ListingFilters,
 } from '../../lib/listing-filters';
 import { KeyboardDoneBar } from "../../components/KeyboardDoneBar";
+import { colors } from '../../theme';
 
 type BrowseListing = {
   id: string;
@@ -34,6 +35,8 @@ type BrowseListing = {
   tags: string[];
   createdAt: string;
   imageUrl: string | null;
+  /** Your own listing: shown with a "Yours" badge instead of a save button. */
+  isMine: boolean;
 };
 
 const STATUS_LABEL: Record<string, Status> = {
@@ -44,6 +47,7 @@ const STATUS_LABEL: Record<string, Status> = {
 
 type ListingRow = {
   id: string;
+  user_id: string;
   name: string;
   price_cents: number;
   status: string;
@@ -70,7 +74,7 @@ export default function BrowseScreen() {
     if (!user) {
       // Guest preview: the same screen, with sample listings.
       if (isGuest) {
-        const sample = previewBrowseListings();
+        const sample = [...PREVIEW_LISTINGS].sort((a, b) => a.hoursAgo - b.hoursAgo);
         setListings(
           sample.map((l) => ({
             id: l.id,
@@ -82,6 +86,7 @@ export default function BrowseScreen() {
             tags: l.tags,
             createdAt: previewPostedAt(l),
             imageUrl: null,
+            isMine: l.sellerId === PREVIEW_YOU,
           })),
         );
         setCategories([...new Set(sample.flatMap((l) => l.tags))].sort());
@@ -90,15 +95,14 @@ export default function BrowseScreen() {
       return;
     }
     setLoadError(null);
-    // Published listings from other sellers; your own live in My Items.
+    // Everyone's published listings, yours included, so a new post shows up here right away.
     const [{ data, error }, tagsResult] = await Promise.all([
       supabase
         .from('listings')
         .select(
-          'id, name, price_cents, status, condition, created_at, listing_images(storage_path, position), listing_tags(tags(name))',
+          'id, user_id, name, price_cents, status, condition, created_at, listing_images(storage_path, position), listing_tags(tags(name))',
         )
         .not('published_at', 'is', null)
-        .neq('user_id', user.id)
         .order('created_at', { ascending: false }),
       supabase.from('tags').select('name').order('name'),
     ]);
@@ -145,6 +149,7 @@ export default function BrowseScreen() {
         tags: (l.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
         createdAt: l.created_at,
         imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
+        isMine: l.user_id === user.id,
       })),
     );
   }, [user, isGuest]);
@@ -213,20 +218,20 @@ export default function BrowseScreen() {
 
             <View style={styles.searchRow}>
               <View style={[styles.searchBar, styles.searchBarFlex]}>
-                <Ionicons name="search-outline" size={18} color="#5C5C5C" />
+                <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
                 <TextInput
                   inputAccessoryViewID="browse-keyboard"
                   accessibilityLabel="Search items"
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Search items"
-                  placeholderTextColor="#5C5C5C"
+                  placeholderTextColor={colors.textSecondary}
                   returnKeyType="search"
                   style={styles.searchInput}
                 />
                 {query ? (
                   <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
-                    <Ionicons name="close-circle" size={18} color="#767676" />
+                    <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -237,7 +242,7 @@ export default function BrowseScreen() {
                 onPress={() => setIsFilterSheetOpen(true)}
                 style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
               >
-                <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? '#FFFFFF' : '#111111'} />
+                <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.background : colors.ink} />
                 {activeFilterCount > 0 ? (
                   <View style={styles.filterBadge}>
                     <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
@@ -279,19 +284,19 @@ export default function BrowseScreen() {
             </View>
 
             {isLoading && listings.length === 0 ? (
-              <ActivityIndicator color="#111111" style={{ marginTop: 16 }} />
+              <ActivityIndicator color={colors.text} style={{ marginTop: 16 }} />
             ) : null}
             {loadError ? <ErrorMessage message={loadError} /> : null}
 
             {!isLoading && !loadError && visibleListings.length === 0 ? (
               <View style={styles.emptyState}>
-                <Ionicons name="storefront-outline" size={32} color="#767676" />
+                <Ionicons name="storefront-outline" size={32} color={colors.textMuted} />
                 <Text style={styles.emptyTitle}>
                   {listings.length === 0 ? 'No listings yet' : 'No matching items'}
                 </Text>
                 <Text style={styles.emptyDescription}>
                   {listings.length === 0
-                    ? "Listings from other students will show up here. Yours are in the My Items tab."
+                    ? "Listings from other students will show up here. Tap New listing to post your own."
                     : 'Try a different search or fewer filters.'}
                 </Text>
                 {listings.length > 0 ? (
@@ -304,7 +309,7 @@ export default function BrowseScreen() {
 
             <View style={styles.grid}>
               {visibleListings.map((l) => (
-                <ListingCard initialSaved={savedIds.has(l.id)} key={l.id} listing={l} showSave />
+                <ListingCard initialSaved={savedIds.has(l.id)} isMine={l.isMine} key={l.id} listing={l} showSave={!l.isMine} />
               ))}
             </View>
         </>
@@ -326,10 +331,10 @@ export default function BrowseScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FFFFFF' },
+  safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', color: '#111111' },
+  title: { fontSize: 28, fontWeight: '700', color: colors.text },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -337,10 +342,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 14,
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     borderRadius: 12,
   },
-  searchInput: { flex: 1, fontSize: 15, color: '#111111' },
+  searchInput: { flex: 1, fontSize: 15, color: colors.text },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchBarFlex: { flex: 1 },
   filterBtn: {
@@ -348,11 +353,11 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#949494',
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBtnActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
+  filterBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   filterBadge: {
     position: 'absolute',
     top: -6,
@@ -361,13 +366,13 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#111111',
+    backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  filterBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
   resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
-  clearText: { fontSize: 13, color: '#111111', textDecorationLine: 'underline' },
+  clearText: { fontSize: 13, color: colors.text, textDecorationLine: 'underline' },
   clearBtn: {
     marginTop: 4,
     minHeight: 38,
@@ -375,11 +380,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 19,
     borderWidth: 1,
-    borderColor: '#111111',
+    borderColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  clearBtnText: { fontSize: 14, fontWeight: '600', color: '#111111' },
+  clearBtnText: { fontSize: 14, fontWeight: '600', color: colors.text },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   chip: {
     minHeight: 34,
@@ -387,24 +392,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: '#949494',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  chipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
-  chipText: { fontSize: 13, color: '#111111' },
-  chipTextActive: { color: '#FFFFFF' },
-  sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 13, color: colors.text },
+  chipTextActive: { color: colors.onPrimary },
+  sectionTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   emptyState: {
     alignItems: 'center',
-    backgroundColor: '#F7F7F7',
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
     gap: 8,
     marginTop: 8,
     padding: 24,
   },
-  emptyTitle: { color: '#111111', fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  emptyDescription: { color: '#5C5C5C', fontSize: 13, lineHeight: 20, textAlign: 'center' },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyDescription: { color: colors.textSecondary, fontSize: 13, lineHeight: 20, textAlign: 'center' },
 });

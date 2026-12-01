@@ -3,7 +3,7 @@
     "name": "Selli",
     "slug": "team-15",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "light",
     "runtimeVersion": {
       "policy": "fingerprint"

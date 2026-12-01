@@ -331,6 +331,36 @@ export type Database = {
         }
         Relationships: []
       }
+      reports: {
+        Row: {
+          created_at: string
+          details: string
+          id: string
+          listing_id: string | null
+          reason: string
+          reported_user_id: string | null
+          reporter_id: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string
+          id?: string
+          listing_id?: string | null
+          reason: string
+          reported_user_id?: string | null
+          reporter_id?: string
+        }
+        Update: {
+          created_at?: string
+          details?: string
+          id?: string
+          listing_id?: string | null
+          reason?: string
+          reported_user_id?: string | null
+          reporter_id?: string
+        }
+        Relationships: []
+      }
       saved_items: {
         Row: {
           created_at: string

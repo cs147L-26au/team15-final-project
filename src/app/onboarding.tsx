@@ -21,6 +21,7 @@ import { markOnboardingComplete } from "../lib/onboarding";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
+import { colors } from "../theme";
 
 type Point = { icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
 type Slide = {
@@ -65,8 +66,8 @@ const SLIDES: Slide[] = [
   {
     key: "norms",
     icon: "heart",
-    tint: "#EAF1FD",
-    accent: "#1F5FBF",
+    tint: colors.accentSurface,
+    accent: colors.primary,
     eyebrow: "COMMUNITY NORMS",
     title: "Keep Selli\nfriendly and safe",
     body: "A few ground rules everyone agrees to.",
@@ -133,7 +134,7 @@ export default function OnboardingScreen() {
         <Text style={styles.brand}>Selli</Text>
         {isReview ? (
           <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => goBack("/(tabs)/profile")} style={styles.topAction}>
-            <Ionicons name="close" size={24} color="#111111" />
+            <Ionicons name="close" size={24} color={colors.text} />
           </TouchableOpacity>
         ) : !isLast ? (
           <TouchableOpacity
@@ -210,7 +211,7 @@ export default function OnboardingScreen() {
                     <Ionicons
                       name={agreed ? "checkbox" : "square-outline"}
                       size={22}
-                      color={agreed ? "#FFFFFF" : "#111111"}
+                      color={agreed ? colors.background : colors.ink}
                     />
                     <Text style={[styles.agreeText, agreed && styles.agreeTextActive]}>
                       I agree to follow Selli's community norms
@@ -245,7 +246,7 @@ export default function OnboardingScreen() {
               onPress={() => goTo(index - 1)}
               style={styles.backButton}
             >
-              <Ionicons name="arrow-back" size={20} color="#111111" />
+              <Ionicons name="arrow-back" size={20} color={colors.text} />
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
@@ -257,7 +258,7 @@ export default function OnboardingScreen() {
             style={[styles.primary, primaryDisabled && styles.primaryDisabled]}
           >
             <Text style={styles.primaryText}>{primaryLabel}</Text>
-            {!isLast ? <Ionicons name="arrow-forward" size={18} color="#FFFFFF" /> : null}
+            {!isLast ? <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} /> : null}
           </TouchableOpacity>
         </View>
       </View>
@@ -266,7 +267,7 @@ export default function OnboardingScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { backgroundColor: "#FFFFFF", flex: 1 },
+  safe: { backgroundColor: colors.background, flex: 1 },
   topBar: {
     alignItems: "center",
     flexDirection: "row",
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   brand: {
-    color: "#111111",
+    color: colors.text,
     fontSize: 28,
     ...Platform.select({
       ios: { fontFamily: "Snell Roundhand" },
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     }),
   },
   topAction: { alignItems: "flex-end", justifyContent: "center", minHeight: 44, minWidth: 52 },
-  skip: { color: "#5C5C5C", fontSize: 15, fontWeight: "500" },
+  skip: { color: colors.textSecondary, fontSize: 15, fontWeight: "500" },
   slideContent: { alignItems: "center", flexGrow: 1, paddingBottom: 24, paddingHorizontal: 24, paddingTop: 12 },
   hero: {
     alignItems: "center",
@@ -296,17 +297,17 @@ const styles = StyleSheet.create({
   },
   textBlock: { alignSelf: "stretch", gap: 10 },
   eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.4 },
-  title: { color: "#111111", fontSize: 28, fontWeight: "700", lineHeight: 34 },
-  body: { color: "#5C5C5C", fontSize: 15, lineHeight: 22 },
+  title: { color: colors.text, fontSize: 28, fontWeight: "700", lineHeight: 34 },
+  body: { color: colors.textSecondary, fontSize: 15, lineHeight: 22 },
   points: { gap: 14, marginTop: 10 },
   point: { alignItems: "center", flexDirection: "row", gap: 12 },
   pointIcon: { alignItems: "center", borderRadius: 12, height: 40, justifyContent: "center", width: 40 },
   pointText: { flex: 1 },
-  pointTitle: { color: "#111111", fontSize: 15, fontWeight: "600" },
-  pointBody: { color: "#5C5C5C", fontSize: 13, lineHeight: 18, marginTop: 1 },
+  pointTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  pointBody: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 1 },
   agree: {
     alignItems: "center",
-    borderColor: "#111111",
+    borderColor: colors.ink,
     borderRadius: 12,
     borderWidth: 1.5,
     flexDirection: "row",
@@ -315,16 +316,16 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 14,
   },
-  agreeActive: { backgroundColor: "#1F5FBF" },
-  agreeText: { color: "#111111", flex: 1, fontSize: 14, fontWeight: "600" },
-  agreeTextActive: { color: "#FFFFFF" },
+  agreeActive: { backgroundColor: colors.primary },
+  agreeText: { color: colors.text, flex: 1, fontSize: 14, fontWeight: "600" },
+  agreeTextActive: { color: colors.onPrimary },
   footer: { gap: 18, paddingBottom: 8, paddingHorizontal: 20, paddingTop: 8 },
   dots: { alignSelf: "center", flexDirection: "row", gap: 6 },
-  dot: { backgroundColor: "#111111", borderRadius: 4, height: 8 },
+  dot: { backgroundColor: colors.ink, borderRadius: 4, height: 8 },
   buttons: { flexDirection: "row", gap: 10 },
   backButton: {
     alignItems: "center",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
     height: 50,
@@ -333,7 +334,7 @@ const styles = StyleSheet.create({
   },
   primary: {
     alignItems: "center",
-    backgroundColor: "#111111",
+    backgroundColor: colors.ink,
     borderRadius: 12,
     flex: 1,
     flexDirection: "row",
@@ -342,5 +343,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryDisabled: { backgroundColor: "#A8A8A8" },
-  primaryText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  primaryText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
 });

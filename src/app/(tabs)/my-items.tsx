@@ -13,6 +13,7 @@ import { listingIconName, type Status } from '../../lib/listing-display';
 import { previewMyListings } from '../../lib/preview-data';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../providers/AuthProvider';
+import { useProfile } from '../../providers/ProfileProvider';
 import { colors, fontSize, radius } from '../../theme';
 
 type MyListing = {
@@ -46,6 +47,7 @@ function formatPrice(cents: number) {
 
 export default function MyItemsScreen() {
   const { isGuest, user } = useAuth();
+  const { profile } = useProfile();
   const [myListings, setMyListings] = useState<MyListing[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -146,6 +148,24 @@ export default function MyItemsScreen() {
           New listing
         </Button>
 
+        {/* Buyers contact sellers by email; without one, every listing here is a dead end for them. */}
+        {user && profile && !profile.contact_email?.trim() && myListings.some((l) => l.status !== 'Sold') ? (
+          <View accessibilityRole="alert" style={styles.nudge}>
+            <View style={styles.nudgeRow}>
+              <Ionicons color="#7A4F00" name="mail-unread-outline" size={20} />
+              <View style={styles.nudgeText}>
+                <Text style={styles.nudgeTitle}>Buyers can't reach you yet</Text>
+                <Text style={styles.nudgeBody}>
+                  Add a contact email so buyers can ask about your listings. It shows only to signed-in students.
+                </Text>
+              </View>
+            </View>
+            <Button onPress={() => router.push('/edit-profile')} variant="secondary">
+              Add contact email
+            </Button>
+          </View>
+        ) : null}
+
         <Text accessibilityRole="header" style={styles.sectionTitle}>Your listings ({myListings.length})</Text>
         {isLoading && myListings.length === 0 ? <ActivityIndicator color={colors.text} style={styles.loader} /> : null}
         {loadError ? <ErrorMessage message={loadError} /> : null}
@@ -198,6 +218,11 @@ export default function MyItemsScreen() {
 }
 
 const styles = StyleSheet.create({
+  nudge: { backgroundColor: '#FFF3DC', borderRadius: radius.md, gap: 12, padding: 14 },
+  nudgeRow: { flexDirection: 'row', gap: 10 },
+  nudgeText: { flex: 1, gap: 2 },
+  nudgeTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  nudgeBody: { color: '#4D3200', fontSize: fontSize.caption, lineHeight: 19 },
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 12 },

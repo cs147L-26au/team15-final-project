@@ -17,6 +17,7 @@ import { hasSharedListing } from "../lib/share-listing";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
+import { colors } from "../theme";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -193,7 +194,7 @@ export function AuthForm({ mode }: AuthFormProps) {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { backgroundColor: "#FFFFFF", flex: 1 },
+  safeArea: { backgroundColor: colors.background, flex: 1 },
   flex: { flex: 1 },
   content: {
     flexGrow: 1,
@@ -202,20 +203,20 @@ const styles = StyleSheet.create({
   },
   heading: { alignItems: "center", gap: 8, marginBottom: 32 },
   brand: {
-    color: "#111111",
+    color: colors.text,
     fontFamily: Platform.select({ ios: "Snell Roundhand", default: "serif" }),
     fontSize: 42,
     fontStyle: Platform.OS === "ios" ? "normal" : "italic",
     marginBottom: 22,
   },
-  title: { color: "#111111", fontSize: 28, fontWeight: "700" },
-  subtitle: { color: "#5C5C5C", fontSize: 15, lineHeight: 22, textAlign: "center" },
+  title: { color: colors.text, fontSize: 28, fontWeight: "700" },
+  subtitle: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: "center" },
   form: { gap: 16 },
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
-  divider: { backgroundColor: "#E0E0E0", flex: 1, height: 1 },
-  dividerText: { color: "#767676", fontSize: 13 },
+  divider: { backgroundColor: colors.border, flex: 1, height: 1 },
+  dividerText: { color: colors.textMuted, fontSize: 13 },
   guestNote: {
-    color: "#767676",
+    color: colors.textMuted,
     fontSize: 12,
     lineHeight: 17,
     marginTop: -6,
@@ -230,10 +231,10 @@ const styles = StyleSheet.create({
   },
   noticeText: { color: "#246B35", fontSize: 14, lineHeight: 20 },
   switchText: {
-    color: "#5C5C5C",
+    color: colors.textSecondary,
     fontSize: 14,
     marginTop: 24,
     textAlign: "center",
   },
-  link: { color: "#111111", fontWeight: "600", textDecorationLine: "underline" },
+  link: { color: colors.text, fontWeight: "600", textDecorationLine: "underline" },
 });

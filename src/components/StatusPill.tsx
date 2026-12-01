@@ -1,11 +1,12 @@
 import { View, Text, StyleSheet } from 'react-native';
 import type { Status } from '../lib/listing-display';
+import { colors } from '../theme';
 
 // Color makes availability readable at a glance; the word keeps it accessible.
 const TONES: Record<Status, { background: string; color: string; dot: string }> = {
-  Available: { background: '#E8F5EC', color: '#1E6B37', dot: '#2E9E55' },
+  Available: { background: colors.successSurface, color: colors.success, dot: '#2E9E55' },
   Reserved: { background: '#FFF3DC', color: '#7A4F00', dot: '#D99A1E' },
-  Sold: { background: '#EDEDED', color: '#4D4D4D', dot: '#767676' },
+  Sold: { background: '#EDEDED', color: '#4D4D4D', dot: colors.textMuted },
 };
 
 export default function StatusPill({ status, size = 'small' }: { status: Status; size?: 'small' | 'large' }) {

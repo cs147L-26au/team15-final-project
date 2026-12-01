@@ -127,7 +127,7 @@ export default function SettingsScreen() {
                   style={styles.row}
                 >
                   <Text style={styles.rowLabel}>Edit profile</Text>
-                  <Ionicons name="chevron-forward" size={16} color="#767676" />
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -139,7 +139,7 @@ export default function SettingsScreen() {
                   <Ionicons
                     name={isChangingPassword ? "chevron-up" : "chevron-down"}
                     size={16}
-                    color="#767676"
+                    color={colors.textMuted}
                   />
                 </TouchableOpacity>
                 {isChangingPassword ? (
@@ -152,7 +152,7 @@ export default function SettingsScreen() {
                       autoComplete="new-password"
                       onChangeText={setNewPassword}
                       placeholder="New password"
-                      placeholderTextColor="#767676"
+                      placeholderTextColor={colors.textMuted}
                       secureTextEntry
                       style={styles.input}
                       textContentType="newPassword"
@@ -166,7 +166,7 @@ export default function SettingsScreen() {
                       onChangeText={setConfirmPassword}
                       onSubmitEditing={() => void savePassword()}
                       placeholder="Confirm new password"
-                      placeholderTextColor="#767676"
+                      placeholderTextColor={colors.textMuted}
                       secureTextEntry
                       style={styles.input}
                       textContentType="newPassword"
@@ -219,9 +219,9 @@ export default function SettingsScreen() {
               </View>
               <Switch
                 accessibilityLabel="Spoken confirmations"
-                ios_backgroundColor="#949494"
+                ios_backgroundColor={colors.borderStrong}
                 onValueChange={(announcements) => setPreferences({ announcements })}
-                trackColor={{ false: "#949494", true: "#1E6B37" }}
+                trackColor={{ false: colors.borderStrong, true: colors.success }}
                 value={preferences.announcements}
               />
             </View>
@@ -275,7 +275,7 @@ export default function SettingsScreen() {
                 style={styles.signOutBtn}
               >
                 {isSigningOut ? (
-                  <ActivityIndicator color="#B42318" />
+                  <ActivityIndicator color={colors.danger} />
                 ) : (
                   <Text style={styles.signOutText}>Sign out</Text>
                 )}
@@ -290,27 +290,27 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FFFFFF" },
+  safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 8, paddingBottom: 40 },
   sectionLabel: { color: colors.text, fontSize: fontSize.title, fontWeight: "600", marginTop: 16 },
-  group: { borderColor: "#E0E0E0", borderRadius: 12, borderWidth: 1, paddingHorizontal: 14 },
+  group: { borderColor: colors.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14 },
   row: {
     alignItems: "center",
-    borderBottomColor: "#E0E0E0",
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
     flexDirection: "row",
     gap: 12,
     justifyContent: "space-between",
     minHeight: 52,
   },
-  rowStacked: { borderBottomColor: "#E0E0E0", borderBottomWidth: 1, gap: 4, paddingVertical: 14 },
+  rowStacked: { borderBottomColor: colors.border, borderBottomWidth: 1, gap: 4, paddingVertical: 14 },
   rowNoBorder: { borderBottomWidth: 0 },
-  rowLabel: { color: "#111111", fontSize: 15 },
+  rowLabel: { color: colors.text, fontSize: 15 },
   rowCopy: { flex: 1, gap: 2, paddingVertical: 12 },
   rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   segment: {
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
@@ -318,30 +318,30 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   segmentOption: { alignItems: "center", flex: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 6 },
-  segmentSelected: { backgroundColor: "#1F5FBF" },
-  segmentText: { color: "#111111", fontSize: 14, fontWeight: "500", textAlign: "center" },
-  segmentTextSelected: { color: "#FFFFFF" },
-  rowValue: { color: "#5C5C5C", flexShrink: 1, fontSize: 14 },
-  rowHelp: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
-  passwordForm: { borderTopColor: "#E0E0E0", borderTopWidth: 1, gap: 10, paddingVertical: 14 },
+  segmentSelected: { backgroundColor: colors.primary },
+  segmentText: { color: colors.text, fontSize: 14, fontWeight: "500", textAlign: "center" },
+  segmentTextSelected: { color: colors.onPrimary },
+  rowValue: { color: colors.textSecondary, flexShrink: 1, fontSize: 14 },
+  rowHelp: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  passwordForm: { borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 14 },
   input: {
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
-    color: "#111111",
+    color: colors.text,
     fontSize: 15,
     minHeight: 44,
     paddingHorizontal: 12,
   },
-  notice: { color: "#1E6B37", fontSize: 13, marginTop: 4 },
+  notice: { color: colors.success, fontSize: 13, marginTop: 4 },
   signOutBtn: {
     alignItems: "center",
-    borderColor: "#FECDCA",
+    borderColor: colors.dangerBorder,
     borderRadius: 12,
     borderWidth: 1,
     minHeight: 50,
     justifyContent: "center",
     marginTop: 24,
   },
-  signOutText: { color: "#B42318", fontSize: 16, fontWeight: "600" },
+  signOutText: { color: colors.danger, fontSize: 16, fontWeight: "600" },
 });

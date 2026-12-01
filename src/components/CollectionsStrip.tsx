@@ -17,6 +17,7 @@ import { useAuth } from "../providers/AuthProvider";
 import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
+import { colors } from "../theme";
 
 type Props = {
   title: string;
@@ -117,11 +118,11 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
       {error ? <ErrorMessage message={error} /> : null}
 
       {!loaded ? (
-        <ActivityIndicator color="#111111" style={styles.loader} />
+        <ActivityIndicator color={colors.text} style={styles.loader} />
       ) : isEmpty ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons color="#1F5FBF" name="albums-outline" size={22} />
+            <Ionicons color={colors.primary} name="albums-outline" size={22} />
           </View>
           <View style={styles.emptyCopy}>
             <Text style={styles.emptyTitle}>Start a collection</Text>
@@ -165,7 +166,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
             style={styles.tile}
           >
             <View style={[styles.cover, styles.newCover]}>
-              <Ionicons color="#111111" name="add" size={28} />
+              <Ionicons color={colors.text} name="add" size={28} />
             </View>
             <Text numberOfLines={1} style={styles.tileName}>New collection</Text>
             <Text style={styles.tileMeta}>Group your saves</Text>
@@ -206,7 +207,7 @@ function Tile({
         <Image source={{ uri: cover }} style={styles.cover} />
       ) : (
         <View style={[styles.cover, styles.coverEmpty]}>
-          <Ionicons color="#1F5FBF" name={icon} size={26} />
+          <Ionicons color={colors.primary} name={icon} size={26} />
         </View>
       )}
       <Text numberOfLines={1} style={styles.tileName}>{name}</Text>
@@ -220,23 +221,23 @@ const TILE = 124;
 const styles = StyleSheet.create({
   section: { gap: 10 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  title: { color: "#111111", fontSize: 17, fontWeight: "600" },
-  seeAll: { color: "#111111", fontSize: 14, fontWeight: "500", textDecorationLine: "underline" },
+  title: { color: colors.text, fontSize: 17, fontWeight: "600" },
+  seeAll: { color: colors.text, fontSize: 14, fontWeight: "500", textDecorationLine: "underline" },
   loader: { alignSelf: "flex-start", marginVertical: 12 },
   row: { gap: 12, paddingRight: 4 },
   tile: { width: TILE },
   cover: { backgroundColor: "#EDEDED", borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
-  coverEmpty: { alignItems: "center", backgroundColor: "#EAF1FD", justifyContent: "center" },
+  coverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
   newCover: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderColor: "#949494",
+    backgroundColor: colors.background,
+    borderColor: colors.borderStrong,
     borderStyle: "dashed",
     borderWidth: 1.5,
     justifyContent: "center",
   },
-  tileName: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  tileMeta: { color: "#5C5C5C", fontSize: 12 },
+  tileName: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  tileMeta: { color: colors.textSecondary, fontSize: 12 },
   empty: {
     backgroundColor: "#F5F6FA",
     borderRadius: 12,
@@ -246,14 +247,14 @@ const styles = StyleSheet.create({
   },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderRadius: 20,
     height: 40,
     justifyContent: "center",
     width: 40,
   },
   emptyCopy: { flex: 1, gap: 4 },
-  emptyTitle: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  emptyText: { color: "#5C5C5C", fontSize: 13, lineHeight: 18 },
-  emptyLink: { color: "#111111", fontSize: 13, fontWeight: "600", marginTop: 2, textDecorationLine: "underline" },
+  emptyTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+  emptyLink: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 2, textDecorationLine: "underline" },
 });

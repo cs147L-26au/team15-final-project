@@ -137,7 +137,7 @@ export default function LivePickupMap() {
               <Image source={{ uri: thumb }} style={styles.thumb} />
             ) : (
               <View style={[styles.thumb, styles.thumbEmpty]}>
-                <Ionicons color="#767676" name="image-outline" size={18} />
+                <Ionicons color={colors.textMuted} name="image-outline" size={18} />
               </View>
             )}
             <View style={styles.flex}>
@@ -148,7 +148,7 @@ export default function LivePickupMap() {
                 {listing.sellerId === user?.id ? <Text style={styles.caption}>Yours</Text> : null}
               </View>
             </View>
-            <Ionicons color="#767676" name="chevron-forward" size={18} />
+            <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
           </TouchableOpacity>
         );
       })
@@ -168,13 +168,13 @@ export default function LivePickupMap() {
         <View pointerEvents="box-none" style={styles.topOverlay}>
           <View style={styles.searchRow}>
             <View style={styles.search}>
-              <Ionicons color="#5C5C5C" name="search-outline" size={18} />
+              <Ionicons color={colors.textSecondary} name="search-outline" size={18} />
               <TextInput
                 inputAccessoryViewID="map-keyboard"
                 accessibilityLabel="Search items or pickup spots"
                 onChangeText={search}
                 placeholder="Search items or pickup spots"
-                placeholderTextColor="#767676"
+                placeholderTextColor={colors.textMuted}
                 returnKeyType="search"
                 style={styles.input}
                 value={query}
@@ -186,7 +186,7 @@ export default function LivePickupMap() {
                   onPress={() => search("")}
                   style={styles.clear}
                 >
-                  <Ionicons color="#5C5C5C" name="close-circle" size={20} />
+                  <Ionicons color={colors.textSecondary} name="close-circle" size={20} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -197,7 +197,7 @@ export default function LivePickupMap() {
               onPress={refresh}
               style={styles.floatingButton}
             >
-              {isLoading ? <ActivityIndicator color="#111111" /> : <Ionicons color="#111111" name="refresh-outline" size={20} />}
+              {isLoading ? <ActivityIndicator color={colors.text} /> : <Ionicons color={colors.text} name="refresh-outline" size={20} />}
             </TouchableOpacity>
           </View>
           <View style={styles.mapControls}>
@@ -236,7 +236,7 @@ export default function LivePickupMap() {
                 {summary}
               </Text>
               <Text style={styles.toggleText}>{isSheetOpen ? "Hide list" : "Show list"}</Text>
-              <Ionicons color="#111111" name={isSheetOpen ? "chevron-down" : "chevron-up"} size={16} />
+              <Ionicons color={colors.text} name={isSheetOpen ? "chevron-down" : "chevron-up"} size={16} />
             </View>
           </TouchableOpacity>
 
@@ -304,7 +304,7 @@ export default function LivePickupMap() {
                         {itemsLabel(spot.listings.length)} · {spot.address}
                       </Text>
                     </View>
-                    <Ionicons color="#767676" name="chevron-forward" size={18} />
+                    <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
                   </TouchableOpacity>
                 ))}
               </>
@@ -327,16 +327,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
   },
   sheet: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
     shadowColor: "#000000",
@@ -348,24 +348,24 @@ const styles = StyleSheet.create({
   sheetToggle: { minHeight: 44, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
   handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "#D0D0D0", marginBottom: 8 },
   sheetToggleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  toggleText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  toggleText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   sheetContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
-  safe: { flex: 1, backgroundColor: "#FFFFFF" },
+  safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8, gap: 12 },
-  caption: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
+  caption: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   search: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     paddingLeft: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
   },
-  input: { flex: 1, minHeight: 44, color: "#111111", fontSize: 15 },
+  input: { flex: 1, minHeight: 44, color: colors.text, fontSize: 15 },
   clear: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   mapControls: { flexDirection: "row", gap: 8 },
   control: {
@@ -376,13 +376,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#DADADA",
+    borderColor: colors.borderStrong,
   },
-  controlText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  controlText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   textButton: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   cardContent: { gap: 6 },
   badge: { color: colors.success, fontSize: fontSize.footnote, fontWeight: "700" },
-  spotName: { fontSize: 18, fontWeight: "600", color: "#111111" },
+  spotName: { fontSize: 18, fontWeight: "600", color: colors.text },
   body: { fontSize: 14, lineHeight: 20, color: "#3D3D3D", fontStyle: "italic" },
   directions: { marginTop: 6 },
   items: { borderTopWidth: 1, borderTopColor: "#E6E6E6", marginHorizontal: -20 },
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#EDEDED" },
   thumbEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "#F4F3F0" },
-  itemName: { fontSize: 15, fontWeight: "600", color: "#111111" },
+  itemName: { fontSize: 15, fontWeight: "600", color: colors.text },
   itemMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
   itemPrice: { fontSize: 14, color: "#3D3D3D" },
   sectionTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
@@ -408,11 +408,11 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E0E0E0",
+    borderColor: colors.border,
     borderRadius: radius.md,
     minHeight: 72,
   },
-  rowName: { fontSize: 15, fontWeight: "600", color: "#111111" },
-  empty: { alignItems: "center", padding: 20, gap: 8, backgroundColor: "#F7F7F7", borderRadius: 12 },
-  emptyText: { color: "#5C5C5C", fontSize: 13, lineHeight: 19, textAlign: "center" },
+  rowName: { fontSize: 15, fontWeight: "600", color: colors.text },
+  empty: { alignItems: "center", padding: 20, gap: 8, backgroundColor: colors.surfaceMuted, borderRadius: 12 },
+  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, textAlign: "center" },
 });

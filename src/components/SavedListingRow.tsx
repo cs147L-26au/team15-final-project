@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { formatListingPrice, type SavedListing } from "../lib/collections";
 import type { Status } from "../lib/listing-display";
 import StatusPill from "./StatusPill";
+import { colors } from "../theme";
 
 const STATUS_LABEL: Record<string, Status> = {
   available: "Available",
@@ -35,7 +36,7 @@ export default function SavedListingRow({ listing, imageUrl, onPress, action }: 
           <Image source={{ uri: imageUrl }} style={styles.thumb} />
         ) : (
           <View style={[styles.thumb, styles.thumbEmpty]}>
-            <Ionicons color="#767676" name="image-outline" size={22} />
+            <Ionicons color={colors.textMuted} name="image-outline" size={22} />
           </View>
         )}
         <View style={styles.info}>
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
   thumb: { backgroundColor: "#EDEDED", borderRadius: 12, height: 64, width: 64 },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   info: { flex: 1, gap: 4 },
-  name: { color: "#111111", fontSize: 15, fontWeight: "600" },
+  name: { color: colors.text, fontSize: 15, fontWeight: "600" },
   priceRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  price: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  price: { color: colors.text, fontSize: 14, fontWeight: "600" },
 });

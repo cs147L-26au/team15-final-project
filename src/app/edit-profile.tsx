@@ -17,7 +17,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../components/Avatar";
-import { ErrorMessage } from "../components/ui";
+import { Button, ErrorMessage } from "../components/ui";
 import { normalizeContactEmail, validateContactEmail } from "../lib/contact-seller";
 import {
   PAYMENT_METHOD_LABELS,
@@ -31,6 +31,7 @@ import { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from "../lib/profile";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
+import { colors } from "../theme";
 
 function messageFrom(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
@@ -147,32 +148,20 @@ export default function EditProfileScreen() {
       >
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.navBar}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/(tabs)/profile")}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/(tabs)/profile")} style={styles.navAction}>
               <Text style={styles.navCancel}>Cancel</Text>
             </TouchableOpacity>
             <Text accessibilityRole="header" style={styles.navTitle}>Edit profile</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              disabled={isBusy || !profile}
-              onPress={() => void save()}
-              style={styles.saveButton}
-            >
-              {isSaving ? (
-                <ActivityIndicator color="#111111" size="small" />
-              ) : (
-                <Text style={[styles.navSave, (isBusy || !profile) && styles.disabled]}>Save</Text>
-              )}
-            </TouchableOpacity>
+            {/* Save sits at the bottom, where New listing keeps Post. */}
+            <View style={styles.navAction} />
           </View>
-
-          {error ? <ErrorMessage message={error} /> : null}
 
           <View style={styles.photoSection}>
             <View>
               <Avatar name={displayName || profile?.display_name} size={112} uri={avatarUrl} />
               {isUpdatingPhoto ? (
                 <View style={styles.photoOverlay}>
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.onPrimary} />
                 </View>
               ) : null}
             </View>
@@ -210,7 +199,7 @@ export default function EditProfileScreen() {
               maxLength={DISPLAY_NAME_MAX_LENGTH}
               onChangeText={setDisplayName}
               placeholder="How buyers will see you"
-              placeholderTextColor="#767676"
+              placeholderTextColor={colors.textMuted}
               returnKeyType="done"
               onSubmitEditing={() => void save()}
               style={styles.input}
@@ -236,7 +225,7 @@ export default function EditProfileScreen() {
               maxLength={254}
               onChangeText={setContactEmail}
               placeholder="you@stanford.edu"
-              placeholderTextColor="#767676"
+              placeholderTextColor={colors.textMuted}
               style={styles.input}
               value={contactEmail}
             />
@@ -277,7 +266,7 @@ export default function EditProfileScreen() {
                     style={[styles.chip, selected && styles.chipSelected]}
                   >
                     <Ionicons
-                      color={selected ? "#FFFFFF" : "#111111"}
+                      color={selected ? colors.background : colors.ink}
                       name={selected ? "checkmark" : "add"}
                       size={16}
                     />
@@ -302,7 +291,7 @@ export default function EditProfileScreen() {
                     maxLength={31}
                     onChangeText={setVenmoUsername}
                     placeholder="your-username"
-                    placeholderTextColor="#767676"
+                    placeholderTextColor={colors.textMuted}
                     style={styles.prefixedTextInput}
                     value={venmoUsername.replace(/^@+/, "")}
                   />
@@ -323,6 +312,12 @@ export default function EditProfileScreen() {
             <Text style={styles.hint}>Only you can see your email.</Text>
           </View>
         </ScrollView>
+        <SafeAreaView edges={["bottom"]} style={styles.footer}>
+          {error ? <ErrorMessage message={error} /> : null}
+          <Button disabled={isBusy || !profile} loading={isSaving} onPress={() => void save()}>
+            Save
+          </Button>
+        </SafeAreaView>
       </KeyboardAvoidingView>
       <KeyboardDoneBar nativeID="edit-profile-keyboard" />
     </SafeAreaView>
@@ -330,15 +325,22 @@ export default function EditProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FFFFFF" },
+  safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 20 },
   navBar: { alignItems: "center", flexDirection: "row", minHeight: 44, justifyContent: "space-between" },
-  navCancel: { fontSize: 15, color: "#111111" },
-  navTitle: { fontSize: 17, fontWeight: "600", color: "#111111" },
-  navSave: { fontSize: 15, fontWeight: "600", color: "#111111" },
-  disabled: { color: "#A8A8A8" },
-  saveButton: { alignItems: "flex-end", justifyContent: "center", minHeight: 44, minWidth: 52 },
+  navCancel: { fontSize: 15, color: colors.text },
+  navTitle: { flex: 1, textAlign: "center", fontSize: 17, fontWeight: "600", color: colors.text },
+  navAction: { justifyContent: "center", minHeight: 44, minWidth: 64 },
+  footer: {
+    backgroundColor: colors.background,
+    borderTopColor: colors.border,
+    borderTopWidth: 1,
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
   photoSection: { alignItems: "center", gap: 10 },
   photoOverlay: {
     ...StyleSheet.absoluteFill,
@@ -348,36 +350,36 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   photoActions: { flexDirection: "row", gap: 20 },
-  photoLink: { color: "#111111", fontSize: 14, textDecorationLine: "underline" },
-  removeLink: { color: "#B42318" },
+  photoLink: { color: colors.text, fontSize: 14, textDecorationLine: "underline" },
+  removeLink: { color: colors.danger },
   field: { gap: 6 },
   labelRow: { flexDirection: "row", justifyContent: "space-between" },
-  label: { fontSize: 13, fontWeight: "500", color: "#111111" },
-  counter: { fontSize: 12, color: "#767676" },
+  label: { fontSize: 13, fontWeight: "500", color: colors.text },
+  counter: { fontSize: 12, color: colors.textMuted },
   input: {
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
-    color: "#111111",
+    color: colors.text,
     fontSize: 15,
     minHeight: 44,
     paddingHorizontal: 12,
   },
   readOnly: {
-    backgroundColor: "#F7F7F7",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
-    color: "#5C5C5C",
+    color: colors.textSecondary,
     fontSize: 15,
     overflow: "hidden",
     paddingHorizontal: 12,
     paddingVertical: 12,
   },
-  hint: { fontSize: 12, color: "#767676", lineHeight: 17 },
-  useEmailLink: { color: "#111111", fontSize: 13, textDecorationLine: "underline" },
+  hint: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
+  useEmailLink: { color: colors.text, fontSize: 13, textDecorationLine: "underline" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   chip: {
     alignItems: "center",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 18,
     borderWidth: 1,
     flexDirection: "row",
@@ -385,19 +387,19 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 14,
   },
-  chipSelected: { backgroundColor: "#1F5FBF", borderColor: "#1F5FBF" },
-  chipText: { color: "#111111", fontSize: 14, fontWeight: "500" },
-  chipTextSelected: { color: "#FFFFFF" },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.text, fontSize: 14, fontWeight: "500" },
+  chipTextSelected: { color: colors.onPrimary },
   venmoField: { gap: 6, marginTop: 8 },
   prefixedInput: {
     alignItems: "center",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
     minHeight: 44,
     paddingHorizontal: 12,
   },
-  prefix: { color: "#767676", fontSize: 15, marginRight: 2 },
-  prefixedTextInput: { color: "#111111", flex: 1, fontSize: 15, minHeight: 44 },
+  prefix: { color: colors.textMuted, fontSize: 15, marginRight: 2 },
+  prefixedTextInput: { color: colors.text, flex: 1, fontSize: 15, minHeight: 44 },
 });

@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../theme';
 
 /** Placeholder until messaging ships; shared by every screen with a messages icon. */
 export function showMessagesComingSoon() {
@@ -22,7 +23,7 @@ export default function SelliHeader() {
         onPress={showMessagesComingSoon}
         style={styles.iconBtn}
       >
-        <Ionicons name="chatbubbles-outline" size={24} color="#111111" />
+        <Ionicons name="chatbubbles-outline" size={24} color={colors.text} />
       </TouchableOpacity>
     </View>
   );
@@ -37,7 +38,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     fontSize: 28,
-    color: '#111111',
+    color: colors.text,
     ...Platform.select({
       ios: { fontFamily: 'Snell Roundhand' },
       default: { fontFamily: 'serif', fontStyle: 'italic' as const },

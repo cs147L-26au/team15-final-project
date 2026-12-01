@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAccessibility } from "../providers/AccessibilityProvider";
+import { colors } from "../theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -47,7 +48,7 @@ export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, 
         <Text style={styles.emptyHint}>{emptyHint}</Text>
         {emptyAction ? (
           <TouchableOpacity accessibilityRole="button" onPress={emptyAction.onPress} style={styles.emptyAction}>
-            <Ionicons color="#111111" name="camera-outline" size={16} />
+            <Ionicons color={colors.text} name="camera-outline" size={16} />
             <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
           </TouchableOpacity>
         ) : null}
@@ -84,7 +85,7 @@ export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, 
         </View>
       ) : null}
       <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none" style={styles.counter}>
-        <Ionicons color="#FFFFFF" name="expand-outline" size={12} />
+        <Ionicons color={colors.onPrimary} name="expand-outline" size={12} />
         {urls.length > 1 ? <Text style={styles.counterText}>{active + 1} / {urls.length}</Text> : null}
       </View>
 
@@ -150,7 +151,7 @@ function PhotoViewer({
             onPress={onClose}
             style={styles.viewerClose}
           >
-            <Ionicons color="#FFFFFF" name="close" size={24} />
+            <Ionicons color={colors.onPrimary} name="close" size={24} />
           </TouchableOpacity>
         </View>
       </View>
@@ -167,19 +168,19 @@ const styles = StyleSheet.create({
   },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderRadius: 40,
     height: 80,
     justifyContent: "center",
     marginBottom: 12,
     width: 80,
   },
-  emptyTitle: { color: "#111111", fontSize: 16, fontWeight: "600" },
-  emptyHint: { color: "#5C5C5C", fontSize: 13, lineHeight: 18, marginTop: 4, textAlign: "center" },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "600" },
+  emptyHint: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 4, textAlign: "center" },
   emptyAction: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderColor: "#949494",
+    backgroundColor: colors.background,
+    borderColor: colors.borderStrong,
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: "row",
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  emptyActionText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  emptyActionText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   dotRow: {
     alignSelf: "center",
     bottom: 12,
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
     position: "absolute",
   },
   dot: { backgroundColor: "rgba(255,255,255,0.55)", borderRadius: 4, height: 7, width: 7 },
-  dotActive: { backgroundColor: "#FFFFFF" },
+  dotActive: { backgroundColor: colors.background },
   counter: {
     alignItems: "center",
     backgroundColor: "rgba(0,0,0,0.55)",
@@ -211,7 +212,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 12,
   },
-  counterText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  counterText: { color: colors.onPrimary, fontSize: 12, fontWeight: "600" },
   viewer: { backgroundColor: "#000000", flex: 1 },
   viewerBar: {
     alignItems: "center",
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 16,
   },
-  viewerCount: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  viewerCount: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
   viewerClose: {
     alignItems: "center",
     backgroundColor: "rgba(255,255,255,0.18)",

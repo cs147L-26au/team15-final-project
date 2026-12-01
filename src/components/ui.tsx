@@ -104,7 +104,7 @@ export function ErrorMessage({ message }: { message: string }) {
 export function FullScreenLoader({ label }: { label: string }) {
   return (
     <View style={styles.loader}>
-      <ActivityIndicator color="#111111" size="large" />
+      <ActivityIndicator color={colors.text} size="large" />
       <Text style={styles.loaderText}>{label}</Text>
     </View>
   );

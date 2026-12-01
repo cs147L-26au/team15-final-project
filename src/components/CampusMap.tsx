@@ -5,6 +5,7 @@ import { campusMapHtml, MAP_USER_AGENT, scriptJson, type MapViewCommand } from "
 import { MOTION_DURATION_MS } from "../lib/accessibility";
 import type { SpotPin } from "../lib/pickup-spots";
 import { useAccessibility } from "../providers/AccessibilityProvider";
+import { colors } from "../theme";
 
 export type CampusMapProps = {
   pins: SpotPin[];
@@ -48,7 +49,7 @@ export default function CampusMap({ command: requested, ...rest }: CampusMapProp
     <View style={styles.container}>
       {NativeMap ? <NativeMap key={attempt} {...props} apiKey={key} onReady={onReady} onError={onError} />
         : <WebCampusMap key={attempt} {...props} apiKey={key} onReady={onReady} onError={onError} />}
-      {!ready && !failed ? <View pointerEvents="none" style={styles.loading}><ActivityIndicator color="#111111" /><Text style={styles.message}>Loading campus map…</Text></View> : null}
+      {!ready && !failed ? <View pointerEvents="none" style={styles.loading}><ActivityIndicator color={colors.text} /><Text style={styles.message}>Loading campus map…</Text></View> : null}
       {failed ? <View style={styles.failure}><Text style={styles.message}>Map unavailable. Check your connection and try again. Pickup spots and walking directions are still available below.</Text><TouchableOpacity accessibilityRole="button" style={styles.retry} onPress={() => setAttempt((n) => n + 1)}><Text style={styles.retryText}>Retry map</Text></TouchableOpacity></View> : null}
     </View>
   );
@@ -99,5 +100,5 @@ const styles = StyleSheet.create({
   loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#EDF0E9" },
   failure: { position: "absolute", top: 64, left: 12, right: 12, backgroundColor: "#FFFFFFF2", padding: 12, borderRadius: 12 },
   retry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
-  retryText: { fontSize: 14, color: "#111111", fontWeight: "600" },
+  retryText: { fontSize: 14, color: colors.text, fontWeight: "600" },
 });

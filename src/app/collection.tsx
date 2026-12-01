@@ -31,6 +31,7 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
+import { colors } from "../theme";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -153,13 +154,13 @@ export default function CollectionScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl onRefresh={() => void load(true)} refreshing={isRefreshing} tintColor="#111111" />
+          <RefreshControl onRefresh={() => void load(true)} refreshing={isRefreshing} tintColor={colors.text} />
         }
       >
         {error ? <ErrorMessage message={error} /> : null}
 
         {!hasLoaded ? (
-          <ActivityIndicator color="#111111" size="large" style={styles.loader} />
+          <ActivityIndicator color={colors.text} size="large" style={styles.loader} />
         ) : !collection ? (
           error ? null : (
             <View style={styles.empty}>
@@ -177,7 +178,7 @@ export default function CollectionScreen() {
             {listings.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color="#1F5FBF" name="albums-outline" size={26} />
+                  <Ionicons color={colors.primary} name="albums-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>No items yet</Text>
                 <Text style={styles.emptyText}>
@@ -202,7 +203,7 @@ export default function CollectionScreen() {
                       onPress={() => void remove(listing)}
                       style={styles.rowAction}
                     >
-                      <Ionicons color="#767676" name="remove-circle-outline" size={22} />
+                      <Ionicons color={colors.textMuted} name="remove-circle-outline" size={22} />
                     </TouchableOpacity>
                   }
                   imageUrl={listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null}
@@ -230,26 +231,26 @@ export default function CollectionScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { backgroundColor: "#FFFFFF", flex: 1 },
+  safe: { backgroundColor: colors.background, flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
-  meta: { color: "#767676", fontSize: 13, marginBottom: 4 },
+  meta: { color: colors.textMuted, fontSize: 13, marginBottom: 4 },
   rowAction: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40 },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#EAF1FD",
+    backgroundColor: colors.accentSurface,
     borderRadius: 24,
     height: 56,
     justifyContent: "center",
     marginBottom: 4,
     width: 56,
   },
-  emptyTitle: { color: "#111111", fontSize: 16, fontWeight: "700", textAlign: "center" },
-  emptyText: { color: "#5C5C5C", fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center" },
+  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
   outlineButton: {
     alignItems: "center",
-    borderColor: "#111111",
+    borderColor: colors.ink,
     borderRadius: 18,
     borderWidth: 1,
     minHeight: 40,
@@ -257,5 +258,5 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 18,
   },
-  outlineText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  outlineText: { color: colors.text, fontSize: 14, fontWeight: "600" },
 });

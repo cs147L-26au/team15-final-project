@@ -21,6 +21,7 @@ import { supabase } from "../../lib/supabase";
 import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings } from "../../lib/preview-data";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
+import { colors } from "../../theme";
 
 type Counts = { listings: number; collections: number; saved: number };
 const EMPTY_COUNTS: Counts = { listings: 0, collections: 0, saved: 0 };
@@ -95,7 +96,7 @@ export default function MeScreen() {
             <RefreshControl
               onRefresh={() => void loadAccountData(true)}
               refreshing={isRefreshing}
-              tintColor="#111111"
+              tintColor={colors.text}
             />
           )
         }
@@ -129,7 +130,7 @@ export default function MeScreen() {
               style={styles.paymentPrompt}
             >
               <View style={styles.paymentPromptIcon}>
-                <Ionicons name="wallet-outline" size={20} color="#1F5FBF" />
+                <Ionicons name="wallet-outline" size={20} color={colors.primary} />
               </View>
               <View style={styles.paymentPromptCopy}>
                 <Text style={styles.paymentPromptTitle}>Let buyers know how to pay</Text>
@@ -137,7 +138,7 @@ export default function MeScreen() {
                   Add Cash, Venmo, or Zelle so buyers come ready at pickup.
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={18} color="#767676" />
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </TouchableOpacity>
           )
         ) : null}
@@ -147,8 +148,7 @@ export default function MeScreen() {
 
         <View accessibilityRole="summary" style={styles.statsRow}>
           <Stat label={["Listing", "Listings"]} loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
-          <View style={styles.statDivider} />
-          <Stat label={["Collection", "Collections"]} loading={isLoading} onPress={openSaved} value={counts.collections} />
+          {/* Collections live in the strip below and on the Saved screen, so they don't need a stat of their own. */}
           <View style={styles.statDivider} />
           <Stat label={["Saved", "Saved"]} loading={isLoading} onPress={openSaved} value={counts.saved} />
         </View>
@@ -236,23 +236,23 @@ function SettingsRow({
       </View>
       <View style={styles.settingsRowLeft}>
         {value ? <Text style={styles.settingsValue}>{value}</Text> : null}
-        <Ionicons name="chevron-forward" size={16} color="#767676" />
+        <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </View>
     </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#FFFFFF" },
+  safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
   identitySection: { alignItems: "center", gap: 4, paddingVertical: 4 },
-  displayName: { color: "#111111", fontSize: 22, fontWeight: "700", marginTop: 8 },
-  email: { color: "#5C5C5C", fontSize: 13 },
-  memberSince: { color: "#767676", fontSize: 12 },
+  displayName: { color: colors.text, fontSize: 22, fontWeight: "700", marginTop: 8 },
+  email: { color: colors.textSecondary, fontSize: 13 },
+  memberSince: { color: colors.textMuted, fontSize: 12 },
   editProfileBtn: {
     alignItems: "center",
-    borderColor: "#111111",
+    borderColor: colors.ink,
     borderRadius: 18,
     borderWidth: 1,
     minHeight: 36,
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingHorizontal: 18,
   },
-  editProfileText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  editProfileText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   paymentRow: {
     alignItems: "center",
     alignSelf: "center",
@@ -281,37 +281,37 @@ const styles = StyleSheet.create({
   },
   paymentPromptIcon: {
     alignItems: "center",
-    backgroundColor: "#EAF1FD",
+    backgroundColor: colors.accentSurface,
     borderRadius: 18,
     height: 36,
     justifyContent: "center",
     width: 36,
   },
   paymentPromptCopy: { flex: 1, gap: 2 },
-  paymentPromptTitle: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  paymentPromptText: { color: "#5C5C5C", fontSize: 12, lineHeight: 17 },
+  paymentPromptTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  paymentPromptText: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
   statsRow: {
     alignItems: "center",
-    backgroundColor: "#F7F7F7",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
     flexDirection: "row",
     paddingVertical: 14,
   },
   stat: { alignItems: "center", flex: 1, gap: 2 },
-  statValue: { color: "#111111", fontSize: 20, fontWeight: "700" },
-  statLabel: { color: "#5C5C5C", fontSize: 12 },
-  statDivider: { backgroundColor: "#E0E0E0", height: 28, width: 1 },
+  statValue: { color: colors.text, fontSize: 20, fontWeight: "700" },
+  statLabel: { color: colors.textSecondary, fontSize: 12 },
+  statDivider: { backgroundColor: colors.border, height: 28, width: 1 },
   settingsList: { marginTop: 4 },
-  settingsDivider: { height: 1, backgroundColor: "#E0E0E0" },
+  settingsDivider: { height: 1, backgroundColor: colors.border },
   settingsRow: {
     alignItems: "center",
-    borderBottomColor: "#E0E0E0",
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
     flexDirection: "row",
     minHeight: 52,
     justifyContent: "space-between",
   },
   settingsRowLeft: { alignItems: "center", flexDirection: "row", gap: 10 },
-  settingsLabel: { fontSize: 15, color: "#111111" },
-  settingsValue: { fontSize: 13, color: "#5C5C5C" },
+  settingsLabel: { fontSize: 15, color: colors.text },
+  settingsValue: { fontSize: 13, color: colors.textSecondary },
 });

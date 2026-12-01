@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +13,7 @@ import {
   toggleValue,
 } from "../lib/listing-filters";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
+import { colors } from "../theme";
 
 type Props = {
   visible: boolean;
@@ -48,6 +50,15 @@ export default function ListingFiltersSheet({ visible, filters, countFor, onAppl
               style={styles.resetBtn}
             >
               <Text style={styles.resetText}>Reset</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityHint="Closes filters without applying changes"
+              accessibilityLabel="Close"
+              accessibilityRole="button"
+              onPress={onClose}
+              style={styles.closeBtn}
+            >
+              <Ionicons color={colors.text} name="close" size={24} />
             </TouchableOpacity>
           </View>
 
@@ -152,9 +163,10 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
+  closeBtn: { alignItems: "center", justifyContent: "center", marginLeft: 4, minHeight: 44, minWidth: 44 },
   backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: "85%",
@@ -163,36 +175,36 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  title: { color: "#111111", fontSize: 18, fontWeight: "700" },
+  title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
   resetBtn: { justifyContent: "center", minHeight: 44, paddingLeft: 12 },
-  resetText: { color: "#111111", fontSize: 15, textDecorationLine: "underline" },
+  resetText: { color: colors.text, fontSize: 15, textDecorationLine: "underline" },
   scroll: { flexGrow: 0 },
   body: { gap: 20, paddingBottom: 16, paddingTop: 4 },
   section: { gap: 10 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between" },
-  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
-  sectionHint: { color: "#767676", fontSize: 12 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600" },
+  sectionHint: { color: colors.textMuted, fontSize: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     alignItems: "center",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 18,
     borderWidth: 1,
     justifyContent: "center",
     minHeight: 36,
     paddingHorizontal: 14,
   },
-  chipSelected: { backgroundColor: "#1F5FBF", borderColor: "#1F5FBF" },
-  chipText: { color: "#111111", fontSize: 14 },
-  chipTextSelected: { color: "#FFFFFF", fontWeight: "600" },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.text, fontSize: 14 },
+  chipTextSelected: { color: colors.onPrimary, fontWeight: "600" },
   applyBtn: {
     alignItems: "center",
-    backgroundColor: "#111111",
+    backgroundColor: colors.ink,
     borderRadius: 12,
     minHeight: 50,
     justifyContent: "center",
     marginBottom: 8,
     marginTop: 4,
   },
-  applyText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  applyText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
 });

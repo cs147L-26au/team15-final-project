@@ -16,6 +16,7 @@ import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/colle
 
 import { ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
+import { colors } from "../theme";
 
 type Props = {
   visible: boolean;
@@ -87,7 +88,7 @@ export default function CollectionNameDialog({
             }}
             onSubmitEditing={() => void submit()}
             placeholder="e.g. Dorm ideas"
-            placeholderTextColor="#767676"
+            placeholderTextColor={colors.textMuted}
             returnKeyType="done"
             style={styles.input}
             value={name}
@@ -110,7 +111,7 @@ export default function CollectionNameDialog({
               style={[styles.button, styles.confirmButton]}
             >
               {isSaving ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.onPrimary} size="small" />
               ) : (
                 <Text style={styles.confirmText}>{confirmLabel}</Text>
               )}
@@ -131,22 +132,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  card: { backgroundColor: "#FFFFFF", borderRadius: 16, gap: 10, maxWidth: 400, padding: 20, width: "100%" },
-  title: { color: "#111111", fontSize: 17, fontWeight: "700" },
+  card: { backgroundColor: colors.background, borderRadius: 16, gap: 10, maxWidth: 400, padding: 20, width: "100%" },
+  title: { color: colors.text, fontSize: 17, fontWeight: "700" },
   input: {
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderRadius: 12,
     borderWidth: 1,
-    color: "#111111",
+    color: colors.text,
     fontSize: 15,
     minHeight: 44,
     paddingHorizontal: 12,
   },
   metaRow: { flexDirection: "row", justifyContent: "flex-end", minHeight: 16 },
-  counter: { color: "#767676", fontSize: 12 },
+  counter: { color: colors.textMuted, fontSize: 12 },
   actions: { flexDirection: "row", gap: 10, justifyContent: "flex-end", marginTop: 4 },
   button: { alignItems: "center", borderRadius: 12, minHeight: 44, justifyContent: "center", minWidth: 88, paddingHorizontal: 16 },
-  confirmButton: { backgroundColor: "#111111" },
-  cancelText: { color: "#111111", fontSize: 15, fontWeight: "500" },
-  confirmText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  confirmButton: { backgroundColor: colors.ink },
+  cancelText: { color: colors.text, fontSize: 15, fontWeight: "500" },
+  confirmText: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
 });

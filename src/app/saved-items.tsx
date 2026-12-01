@@ -30,6 +30,7 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
+import { colors } from "../theme";
 
 export default function SavedItemsScreen() {
   const { isGuest, user } = useAuth();
@@ -129,13 +130,13 @@ export default function SavedItemsScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl onRefresh={() => void load(true)} refreshing={isRefreshing} tintColor="#111111" />
+          <RefreshControl onRefresh={() => void load(true)} refreshing={isRefreshing} tintColor={colors.text} />
         }
       >
         {error ? <ErrorMessage message={error} /> : null}
 
         {isFirstLoad ? (
-          <ActivityIndicator color="#111111" size="large" style={styles.loader} />
+          <ActivityIndicator color={colors.text} size="large" style={styles.loader} />
         ) : (
           <>
             <View style={styles.sectionHeader}>
@@ -157,7 +158,7 @@ export default function SavedItemsScreen() {
                       <Image source={{ uri: cover }} style={styles.tileCover} />
                     ) : (
                       <View style={[styles.tileCover, styles.tileCoverEmpty]}>
-                        <Ionicons color="#1F5FBF" name="albums-outline" size={28} />
+                        <Ionicons color={colors.primary} name="albums-outline" size={28} />
                       </View>
                     )}
                     <Text numberOfLines={1} style={styles.tileName}>{collection.name}</Text>
@@ -173,7 +174,7 @@ export default function SavedItemsScreen() {
                 style={styles.tile}
               >
                 <View style={[styles.tileCover, styles.newTile]}>
-                  <Ionicons color="#111111" name="add" size={30} />
+                  <Ionicons color={colors.text} name="add" size={30} />
                 </View>
                 <Text style={styles.tileName}>New collection</Text>
                 <Text style={styles.tileMeta}>
@@ -188,7 +189,7 @@ export default function SavedItemsScreen() {
             {saved.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color="#1F5FBF" name="bookmark-outline" size={26} />
+                  <Ionicons color={colors.primary} name="bookmark-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>Nothing saved yet</Text>
                 <Text style={styles.emptyText}>
@@ -213,7 +214,7 @@ export default function SavedItemsScreen() {
                       onPress={() => confirmUnsave(listing)}
                       style={styles.rowAction}
                     >
-                      <Ionicons color="#111111" name="bookmark" size={20} />
+                      <Ionicons color={colors.text} name="bookmark" size={20} />
                     </TouchableOpacity>
                   }
                   imageUrl={listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null}
@@ -240,43 +241,43 @@ export default function SavedItemsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { backgroundColor: "#FFFFFF", flex: 1 },
+  safe: { backgroundColor: colors.background, flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
   sectionSpaced: { marginTop: 28, marginBottom: 4 },
-  sectionTitle: { color: "#111111", fontSize: 17, fontWeight: "600" },
-  sectionMeta: { color: "#767676", fontSize: 12 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600" },
+  sectionMeta: { color: colors.textMuted, fontSize: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { gap: 2, width: "48%" },
   tileCover: { aspectRatio: 1, backgroundColor: "#EDEDED", borderRadius: 12, marginBottom: 6, width: "100%" },
-  tileCoverEmpty: { alignItems: "center", backgroundColor: "#EAF1FD", justifyContent: "center" },
+  tileCoverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
   newTile: {
     alignItems: "center",
     backgroundColor: "#FAFAFA",
-    borderColor: "#949494",
+    borderColor: colors.borderStrong,
     borderStyle: "dashed",
     borderWidth: 1.5,
     justifyContent: "center",
   },
-  tileName: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  tileMeta: { color: "#767676", fontSize: 12 },
+  tileName: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  tileMeta: { color: colors.textMuted, fontSize: 12 },
   rowAction: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 28 },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#EAF1FD",
+    backgroundColor: colors.accentSurface,
     borderRadius: 24,
     height: 56,
     justifyContent: "center",
     marginBottom: 4,
     width: 56,
   },
-  emptyTitle: { color: "#111111", fontSize: 16, fontWeight: "700" },
-  emptyText: { color: "#5C5C5C", fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
+  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
+  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
   browseButton: {
     alignItems: "center",
-    borderColor: "#111111",
+    borderColor: colors.ink,
     borderRadius: 18,
     borderWidth: 1,
     minHeight: 40,
@@ -284,5 +285,5 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingHorizontal: 18,
   },
-  browseText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  browseText: { color: colors.text, fontSize: 14, fontWeight: "600" },
 });

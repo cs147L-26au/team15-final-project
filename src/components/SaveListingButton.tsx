@@ -31,6 +31,7 @@ import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
 import { tapFeedback } from "../lib/haptics";
+import { colors } from "../theme";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -95,7 +96,7 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
         onPress={() => promptSignIn("save items")}
         style={[styles.circleBtn, compact && styles.circleBtnCompact]}
       >
-        <Ionicons color="#111111" name={previewSaved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
+        <Ionicons color={colors.text} name={previewSaved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
       </TouchableOpacity>
     );
   }
@@ -129,7 +130,7 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
         onPress={() => void onPress()}
         style={[styles.circleBtn, compact && styles.circleBtnCompact]}
       >
-        <Ionicons color="#111111" name={saved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
+        <Ionicons color={colors.text} name={saved ? "bookmark" : "bookmark-outline"} size={compact ? 16 : 20} />
       </TouchableOpacity>
       <SaveToCollectionSheet
         listingId={listingId}
@@ -276,7 +277,7 @@ function SaveToCollectionSheet({
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.savedBadge}>
-              <Ionicons color="#FFFFFF" name={saved ? "checkmark" : "bookmark-outline"} size={14} />
+              <Ionicons color={colors.onPrimary} name={saved ? "checkmark" : "bookmark-outline"} size={14} />
             </View>
             <Text accessibilityRole="header" style={styles.sheetTitle}>
               {saved ? "Saved" : "Not saved"}
@@ -296,13 +297,13 @@ function SaveToCollectionSheet({
               style={styles.row}
             >
               <View style={[styles.rowIcon, styles.newIcon]}>
-                <Ionicons color="#111111" name="add" size={22} />
+                <Ionicons color={colors.text} name="add" size={22} />
               </View>
               <Text style={styles.rowLabel}>New collection</Text>
             </TouchableOpacity>
 
             {isLoading && collections.length === 0 ? (
-              <ActivityIndicator color="#111111" style={styles.loader} />
+              <ActivityIndicator color={colors.text} style={styles.loader} />
             ) : null}
 
             {collections.map((collection) => {
@@ -318,14 +319,14 @@ function SaveToCollectionSheet({
                   style={styles.row}
                 >
                   <View style={styles.rowIcon}>
-                    <Ionicons color="#1F5FBF" name="albums-outline" size={20} />
+                    <Ionicons color={colors.primary} name="albums-outline" size={20} />
                   </View>
                   <Text numberOfLines={1} style={styles.rowLabel}>{collection.name}</Text>
                   {busyId === collection.id ? (
-                    <ActivityIndicator color="#111111" size="small" />
+                    <ActivityIndicator color={colors.text} size="small" />
                   ) : (
                     <Ionicons
-                      color={checked ? "#111111" : "#BDBDBD"}
+                      color={checked ? colors.ink : "#BDBDBD"}
                       name={checked ? "checkmark-circle" : "ellipse-outline"}
                       size={24}
                     />
@@ -363,7 +364,7 @@ function SaveToCollectionSheet({
 const styles = StyleSheet.create({
   circleBtn: {
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderRadius: 20,
     height: 40,
     justifyContent: "center",
@@ -377,7 +378,7 @@ const styles = StyleSheet.create({
   circleBtnCompact: { borderRadius: 16, height: 32, width: 32 },
   backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: "75%",
@@ -388,30 +389,30 @@ const styles = StyleSheet.create({
   sheetHeader: { alignItems: "center", flexDirection: "row", gap: 10 },
   savedBadge: {
     alignItems: "center",
-    backgroundColor: "#111111",
+    backgroundColor: colors.ink,
     borderRadius: 12,
     height: 24,
     justifyContent: "center",
     width: 24,
   },
-  sheetTitle: { color: "#111111", flex: 1, fontSize: 18, fontWeight: "700" },
+  sheetTitle: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
   doneBtn: { minHeight: 44, justifyContent: "center", paddingLeft: 12 },
-  doneText: { color: "#111111", fontSize: 15, fontWeight: "600" },
-  sheetSubtitle: { color: "#5C5C5C", fontSize: 13, marginBottom: 8 },
+  doneText: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  sheetSubtitle: { color: colors.textSecondary, fontSize: 13, marginBottom: 8 },
   list: { flexGrow: 0 },
   listContent: { paddingBottom: 8 },
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56 },
   rowIcon: {
     alignItems: "center",
-    backgroundColor: "#EAF1FD",
+    backgroundColor: colors.accentSurface,
     borderRadius: 12,
     height: 40,
     justifyContent: "center",
     width: 40,
   },
   newIcon: { backgroundColor: "#F2F2F2" },
-  rowLabel: { color: "#111111", flex: 1, fontSize: 15, fontWeight: "500" },
+  rowLabel: { color: colors.text, flex: 1, fontSize: 15, fontWeight: "500" },
   loader: { marginVertical: 12 },
   removeBtn: { alignItems: "center", borderTopColor: "#EEEEEE", borderTopWidth: 1, paddingVertical: 14 },
-  removeText: { color: "#B42318", fontSize: 15, fontWeight: "500" },
+  removeText: { color: colors.danger, fontSize: 15, fontWeight: "500" },
 });

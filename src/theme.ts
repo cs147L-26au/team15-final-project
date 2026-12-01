@@ -3,9 +3,11 @@
 
 export const colors = {
   text: "#111111",
+  /** The same near-black as text, for dark fills, outlines and icons. */
+  ink: "#111111",
   textSecondary: "#5C5C5C",
-  /** Placeholders, hints, chevrons. 4.5:1 on white only, so keep it off grey backgrounds. */
-  textMuted: "#767676",
+  /** Placeholders, hints, chevrons. 5.7:1 on white and 4.9:1 on the lightest greys (#EDEDED and up). */
+  textMuted: "#666666",
   background: "#FFFFFF",
   surfaceMuted: "#F7F7F7",
   border: "#E0E0E0",

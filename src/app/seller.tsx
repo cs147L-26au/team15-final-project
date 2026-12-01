@@ -1,11 +1,13 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import Avatar from "../components/Avatar";
+import { useGuestSignIn } from "../components/GuestPreviewBanner";
 import ListingCard, { type ListingCardData } from "../components/ListingCard";
+import ReportSheet from "../components/ReportSheet";
 import ScreenHeader from "../components/ScreenHeader";
 import { ErrorMessage } from "../components/ui";
 import type { Status } from "../lib/listing-display";
@@ -61,6 +63,8 @@ export default function SellerScreen() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const { promptSignIn } = useGuestSignIn();
 
   const isPreview = isPreviewId(id) || id === PREVIEW_YOU;
   const isYou = isPreview ? id === PREVIEW_YOU : Boolean(user && user.id === id);
@@ -222,9 +226,29 @@ export default function SellerScreen() {
                 ))}
               </View>
             )}
+
+            {!isYou ? (
+              <TouchableOpacity
+                accessibilityHint={`Tell the Selli team ${firstName} broke the community norms`}
+                accessibilityRole="button"
+                onPress={() => (isPreview ? promptSignIn("report sellers") : setIsReportOpen(true))}
+                style={styles.reportBtn}
+              >
+                <Ionicons color={colors.textSecondary} name="flag-outline" size={16} />
+                <Text style={styles.reportText}>Report {firstName}</Text>
+              </TouchableOpacity>
+            ) : null}
           </>
         )}
       </ScrollView>
+      {id && !isYou ? (
+        <ReportSheet
+          onClose={() => setIsReportOpen(false)}
+          subject={{ userId: id }}
+          subjectLabel={firstName}
+          visible={isReportOpen}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -247,6 +271,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  reportBtn: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, marginTop: 12, minHeight: 44 },
+  reportText: { color: colors.textSecondary, fontSize: 14, textDecorationLine: "underline" },
   empty: { alignItems: "center", gap: 8, marginTop: 40 },
   emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "600", textAlign: "center" },
 });

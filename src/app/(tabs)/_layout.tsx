@@ -6,6 +6,7 @@ import { FullScreenLoader } from '../../components/ui';
 import { cachedOnboardingStatus, hasCompletedOnboarding } from '../../lib/onboarding';
 import { takeSharedListing } from '../../lib/share-listing';
 import { useAuth } from '../../providers/AuthProvider';
+import { colors } from '../../theme';
 
 export default function TabsLayout() {
   const { isGuest, isLoading, session } = useAuth();
@@ -53,12 +54,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#1F5FBF',
-        tabBarInactiveTintColor: '#767676',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        // No fixed height: the tab bar sizes itself to the safe area and the text size.
         tabBarStyle: {
-          borderTopColor: '#E0E0E0',
-          height: 84,
-          paddingTop: 10,
+          borderTopColor: colors.border,
         },
         tabBarLabelStyle: {
           fontSize: 11,

@@ -6,6 +6,7 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { listingIconName, tagSummary, type Status } from "../lib/listing-display";
 import SaveListingButton from "./SaveListingButton";
 import StatusPill from "./StatusPill";
+import { colors } from "../theme";
 
 export type ListingCardData = {
   id: string;
@@ -26,16 +27,18 @@ type Props = {
   /** Show the bookmark button. Leave out on your own listings. */
   showSave?: boolean;
   initialSaved?: boolean;
+  /** Your own listing: marked "Yours" in the photo's corner. */
+  isMine?: boolean;
 };
 
 /** One listing in a two-column grid (Browse, a seller's page). */
-export default function ListingCard({ listing: l, showSave = false, initialSaved }: Props) {
+export default function ListingCard({ listing: l, showSave = false, initialSaved, isMine = false }: Props) {
   const tagLabel = tagSummary(l.tags);
 
   return (
     <View style={styles.item}>
       <TouchableOpacity
-        accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.statusLabel}${l.tags.length ? `, ${l.tags.join(", ")}` : ""}`}
+        accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.statusLabel}${isMine ? ", your listing" : ""}${l.tags.length ? `, ${l.tags.join(", ")}` : ""}`}
         accessibilityRole="button"
         activeOpacity={0.8}
         onPress={() => router.push({ pathname: "/item-detail", params: { id: l.id } })}
@@ -46,12 +49,17 @@ export default function ListingCard({ listing: l, showSave = false, initialSaved
           ) : (
             <View style={[styles.photo, styles.photoEmpty]}>
               <Ionicons
-                color="#767676"
+                color={colors.textMuted}
                 name={listingIconName(l.tags) as ComponentProps<typeof Ionicons>["name"]}
                 size={28}
               />
             </View>
           )}
+          {isMine ? (
+            <View style={styles.mine}>
+              <Text style={styles.mineText}>Yours</Text>
+            </View>
+          ) : null}
           {/* The tag sits on the photo so cards don't get taller. */}
           {tagLabel ? (
             <View style={styles.tag}>
@@ -91,8 +99,19 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: "rgba(255,255,255,0.92)",
   },
-  tagText: { fontSize: 12, fontWeight: "500", color: "#111111" },
-  name: { fontSize: 14, fontWeight: "500", marginTop: 6, color: "#111111" },
+  mine: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    minHeight: 22,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderRadius: 11,
+    backgroundColor: colors.ink,
+  },
+  mineText: { fontSize: 12, fontWeight: "600", color: colors.onPrimary },
+  tagText: { fontSize: 12, fontWeight: "500", color: colors.text },
+  name: { fontSize: 14, fontWeight: "500", marginTop: 6, color: colors.text },
   row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
-  price: { fontSize: 14, fontWeight: "600", color: "#111111" },
+  price: { fontSize: 14, fontWeight: "600", color: colors.text },
 });
