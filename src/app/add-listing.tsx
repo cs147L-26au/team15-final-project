@@ -3,6 +3,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  InputAccessoryView,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -137,6 +139,8 @@ function PickupOption({
 function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : (e as { message?: string })?.message;
 }
+
+const KEYBOARD_DONE_ID = 'listing-keyboard-done';
 
 /** New listing, or editing an existing one when opened with `?id=`. */
 export default function AddListingScreen() {
@@ -532,7 +536,12 @@ export default function AddListingScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      >
         <View style={styles.navBar}>
           <TouchableOpacity
             accessibilityRole="button"
@@ -596,6 +605,7 @@ export default function AddListingScreen() {
             placeholderTextColor="#767676"
             style={styles.input}
             maxLength={100}
+            returnKeyType="done"
           />
         </View>
 
@@ -611,6 +621,7 @@ export default function AddListingScreen() {
             placeholderTextColor="#767676"
             style={styles.input}
             keyboardType="decimal-pad"
+            inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
         </View>
 
@@ -662,6 +673,7 @@ export default function AddListingScreen() {
             multiline
             numberOfLines={4}
             maxLength={2000}
+            inputAccessoryViewID={KEYBOARD_DONE_ID}
           />
         </View>
 
@@ -762,6 +774,23 @@ export default function AddListingScreen() {
         </Button>
       </SafeAreaView>
       </KeyboardAvoidingView>
+
+      {/* The number pad and multiline description have no key that closes the
+          keyboard on iOS, so give them a Done bar. Android has its own back key. */}
+      {Platform.OS === 'ios' ? (
+        <InputAccessoryView nativeID={KEYBOARD_DONE_ID}>
+          <View style={styles.keyboardBar}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Done, hide keyboard"
+              onPress={() => Keyboard.dismiss()}
+              style={styles.keyboardDone}
+            >
+              <Text style={styles.keyboardDoneText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </InputAccessoryView>
+      ) : null}
       <Modal
         animationType={sheetAnimation}
         onRequestClose={() => setIsPickingLocation(false)}
@@ -787,6 +816,15 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
+  keyboardBar: {
+    alignItems: 'flex-end',
+    backgroundColor: '#F7F7F7',
+    borderTopColor: '#E0E0E0',
+    borderTopWidth: 1,
+    paddingHorizontal: 8,
+  },
+  keyboardDone: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
+  keyboardDoneText: { color: '#111111', fontSize: 16, fontWeight: '600' },
   footer: {
     backgroundColor: '#FFFFFF',
     borderTopColor: '#E5E5E5',

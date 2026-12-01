@@ -103,7 +103,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       >
         <ScrollView
           contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         >
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.brand}>

@@ -144,7 +144,7 @@ export default function EditProfileScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.flex}
       >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.navBar}>
             <TouchableOpacity accessibilityRole="button" onPress={() => goBack("/(tabs)/profile")}>
               <Text style={styles.navCancel}>Cancel</Text>

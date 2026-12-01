@@ -83,7 +83,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           </TouchableOpacity>
           <Text accessibilityRole="header" style={styles.title}>Pickup location</Text>
         </View>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Text style={styles.body}>Choose a public place to meet buyers. Search favors locations near Stanford.</Text>
           <View style={styles.searchRow}>
             <TextInput
