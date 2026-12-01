@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", gap: 10 },
   backButton: {
     alignItems: "center",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 12,
     borderWidth: 1,
     height: 50,

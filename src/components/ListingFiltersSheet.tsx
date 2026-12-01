@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     alignItems: "center",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 18,
     borderWidth: 1,
     justifyContent: "center",

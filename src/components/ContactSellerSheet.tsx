@@ -202,10 +202,10 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   secondaryBtn: {
     alignItems: "center",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 12,
     borderWidth: 1,
-    height: 42,
+    minHeight: 42,
     justifyContent: "center",
   },
   secondaryText: { color: "#111111", fontSize: 14, fontWeight: "500" },

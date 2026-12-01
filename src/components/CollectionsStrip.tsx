@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   newCover: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderStyle: "dashed",
     borderWidth: 1.5,
     justifyContent: "center",

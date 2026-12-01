@@ -47,6 +47,7 @@ import GuestPreviewBanner, { useGuestSignIn } from '../components/GuestPreviewBa
 import { supabase } from '../lib/supabase';
 import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
+import { useProfile } from '../providers/ProfileProvider';
 import { successFeedback } from '../lib/haptics';
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
@@ -145,6 +146,7 @@ const KEYBOARD_DONE_ID = 'listing-keyboard-done';
 /** New listing, or editing an existing one when opened with `?id=`. */
 export default function AddListingScreen() {
   const { isGuest, user } = useAuth();
+  const { profile, saveProfileDetails } = useProfile();
   const { promptSignIn } = useGuestSignIn();
   const { id: editParam } = useLocalSearchParams<{ id?: string }>();
   const editId = typeof editParam === 'string' && editParam ? editParam : null;
@@ -377,6 +379,51 @@ export default function AddListingScreen() {
     navigate();
   }
 
+  /**
+   * Buyers reach sellers by email, so a listing posted without a contact email
+   * leaves buyers with no way to get in touch. Before a first post, offer the
+   * account email or a trip to Edit profile. Returns true when posting can go on.
+   */
+  function ensureContactEmail(): Promise<boolean> {
+    // Profile not loaded (offline or still loading): don't block posting on it.
+    if (!profile || profile.contact_email?.trim()) return Promise.resolve(true);
+    const accountEmail = user?.email ?? null;
+
+    return new Promise((resolve) => {
+      const useAccountEmail = async () => {
+        try {
+          await saveProfileDetails({
+            displayName: profile.display_name,
+            contactEmail: accountEmail,
+            paymentMethods: profile.payment_methods,
+            venmoUsername: profile.venmo_username,
+          });
+          resolve(true);
+        } catch {
+          setError('Could not save your contact email. Add one in Edit profile, then post again.');
+          resolve(false);
+        }
+      };
+      const openProfile = () => {
+        router.push('/edit-profile');
+        resolve(false);
+      };
+
+      Alert.alert(
+        'How should buyers reach you?',
+        accountEmail
+          ? `Buyers contact sellers by email. Selli will show ${accountEmail} on your listings unless you choose a different address.`
+          : 'Buyers contact sellers by email. Add a contact email in your profile before posting.',
+        [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          ...(accountEmail ? [{ text: `Use ${accountEmail}`, onPress: () => void useAccountEmail() }] : []),
+          { text: accountEmail ? 'Use a different email' : 'Edit profile', onPress: openProfile },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      );
+    });
+  }
+
   async function submit() {
     setError(null);
     if (!user) {
@@ -396,6 +443,8 @@ export default function AddListingScreen() {
       condition: CONDITION_DB[condition],
       status: isEditing ? labelToStatus(availability) : 'available',
     };
+    if (!isEditing && !(await ensureContactEmail())) return;
+
     const { tagIds, complete } = resolveTagIds(selectedTags, dbTags);
     if (!complete) {
       // Tags haven't loaded (or failed to); saving now would drop the listing's tags.
@@ -595,9 +644,9 @@ export default function AddListingScreen() {
 
         {/* Item name */}
         <View style={styles.field}>
-          <Text style={styles.label}>Item name</Text>
+          <Text style={styles.label}>Item name  <Text style={styles.labelHint}>required</Text></Text>
           <TextInput
-            accessibilityLabel="Item name"
+            accessibilityLabel="Item name, required"
             testID="listing-name"
             value={name}
             onChangeText={setName}
@@ -634,6 +683,8 @@ export default function AddListingScreen() {
               return (
                 <TouchableOpacity
                   key={tag}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: active }}
                   onPress={() => toggleTag(tag)}
                   style={[styles.tagChip, active && styles.tagChipActive]}
                 >
@@ -647,10 +698,12 @@ export default function AddListingScreen() {
         {/* Condition */}
         <View style={styles.field}>
           <Text style={styles.label}>Condition</Text>
-          <View style={styles.chipsRow}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Condition" style={styles.chipsRow}>
             {CONDITIONS.map((c) => (
               <TouchableOpacity
                 key={c}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: condition === c }}
                 onPress={() => setCondition(c)}
                 style={[styles.chip, condition === c && styles.chipActive]}
               >
@@ -680,10 +733,12 @@ export default function AddListingScreen() {
         {/* Availability */}
         {isEditing ? <View style={styles.field}>
           <Text style={styles.label}>Availability</Text>
-          <View style={styles.availRow}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Availability" style={styles.availRow}>
             {AVAILABILITY.map((a, i) => (
               <TouchableOpacity
                 key={a}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: availability === a }}
                 onPress={() => setAvailability(a)}
                 style={[
                   styles.availBtn,
@@ -871,13 +926,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     gap: 8,
-    height: 48,
+    minHeight: 48,
     justifyContent: 'center',
     marginTop: 8,
     marginBottom: 24,
   },
   deleteText: { color: '#B42318', fontSize: 15, fontWeight: '600' },
-  navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 44 },
+  navBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   navAction: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
   navCancel: { fontSize: 15, color: '#111111' },
   navTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', color: '#111111' },
@@ -887,7 +942,7 @@ const styles = StyleSheet.create({
     height: 84,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#A8A8A8',
+    borderColor: '#949494',
     borderRadius: 12,
     backgroundColor: '#F7F7F7',
     alignItems: 'center',
@@ -912,9 +967,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '500', color: '#111111' },
   labelHint: { fontSize: 12, fontWeight: '400', color: '#5C5C5C' },
   input: {
-    height: 44,
+    minHeight: 44,
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: '#949494',
     borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
@@ -922,11 +977,12 @@ const styles = StyleSheet.create({
   },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tagChip: {
-    height: 34,
+    minHeight: 34,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: '#949494',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -936,11 +992,12 @@ const styles = StyleSheet.create({
   tagChipTextActive: { color: '#FFFFFF' },
   chipsRow: { flexDirection: 'row', gap: 8 },
   chip: {
-    height: 36,
+    minHeight: 36,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: '#949494',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -949,9 +1006,9 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, color: '#111111' },
   chipTextActive: { color: '#FFFFFF' },
   textarea: {
-    height: 88,
+    minHeight: 88,
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: '#949494',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingTop: 10,
@@ -962,12 +1019,12 @@ const styles = StyleSheet.create({
   availRow: {
     flexDirection: 'row',
     borderWidth: 1,
-    borderColor: '#CFCFCF',
+    borderColor: '#949494',
     borderRadius: 12,
     overflow: 'hidden',
   },
-  availBtn: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
-  availBtnBorder: { borderLeftWidth: 1, borderLeftColor: '#CFCFCF' },
+  availBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  availBtnBorder: { borderLeftWidth: 1, borderLeftColor: '#949494' },
   availBtnActive: { backgroundColor: '#111111' },
   availText: { fontSize: 14, color: '#111111' },
   availTextActive: { color: '#FFFFFF', fontWeight: '500' },

@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   body: { color: "#3D3D3D", fontSize: 15, lineHeight: 22 },
   hint: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
   searchRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  input: { color: "#111111", fontSize: 15, borderWidth: 1, borderColor: "#CFCFCF", borderRadius: 12, minHeight: 48, paddingHorizontal: 12 },
+  input: { color: "#111111", fontSize: 15, borderWidth: 1, borderColor: "#949494", borderRadius: 12, minHeight: 48, paddingHorizontal: 12 },
   searchButton: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: "#111111", alignItems: "center", justifyContent: "center" },
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
   status: { flexDirection: "row", gap: 10, alignItems: "center" },

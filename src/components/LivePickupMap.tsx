@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 12,
     paddingLeft: 12,
   },

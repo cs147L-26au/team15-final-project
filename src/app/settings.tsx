@@ -216,9 +216,9 @@ export default function SettingsScreen() {
               </View>
               <Switch
                 accessibilityLabel="Spoken confirmations"
-                ios_backgroundColor="#CFCFCF"
+                ios_backgroundColor="#949494"
                 onValueChange={(announcements) => setPreferences({ announcements })}
-                trackColor={{ false: "#CFCFCF", true: "#1E6B37" }}
+                trackColor={{ false: "#949494", true: "#1E6B37" }}
                 value={preferences.announcements}
               />
             </View>
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
   rowCopy: { flex: 1, gap: 2, paddingVertical: 12 },
   rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   segment: {
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
@@ -321,7 +321,7 @@ const styles = StyleSheet.create({
   rowHelp: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
   passwordForm: { borderTopColor: "#E0E0E0", borderTopWidth: 1, gap: 10, paddingVertical: 14 },
   input: {
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 12,
     borderWidth: 1,
     color: "#111111",

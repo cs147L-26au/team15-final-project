@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   newTile: {
     alignItems: "center",
     backgroundColor: "#FAFAFA",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderStyle: "dashed",
     borderWidth: 1.5,
     justifyContent: "center",
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     borderColor: "#111111",
     borderRadius: 18,
     borderWidth: 1,
-    height: 40,
+    minHeight: 40,
     justifyContent: "center",
     marginTop: 6,
     paddingHorizontal: 18,

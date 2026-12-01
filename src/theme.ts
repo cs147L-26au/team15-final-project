@@ -9,7 +9,8 @@ export const colors = {
   background: "#FFFFFF",
   surfaceMuted: "#F7F7F7",
   border: "#E0E0E0",
-  borderStrong: "#CFCFCF",
+  /** Borders that outline a control (inputs, chips, outline buttons): 3:1 on white for WCAG 1.4.11. */
+  borderStrong: "#949494",
   primary: "#111111",
   onPrimary: "#FFFFFF",
   danger: "#B42318",

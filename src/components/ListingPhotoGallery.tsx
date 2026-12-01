@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   emptyAction: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderColor: "#CFCFCF",
+    borderColor: "#949494",
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: "row",
