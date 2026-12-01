@@ -400,12 +400,19 @@ function LiveListingDetail({ id }: { id: string }) {
 
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
-            <View accessible style={styles.sellerCard}>
+            <TouchableOpacity
+              accessibilityHint={isOwner ? 'Shows how buyers see your seller page' : `Shows ${sellerFirstName}'s other listings`}
+              accessibilityLabel={`${sellerLabel}${payment ? `, accepts ${payment}` : ''}`}
+              accessibilityRole="button"
+              activeOpacity={0.7}
+              onPress={() => router.push({ pathname: '/seller', params: { id: listing.user_id } })}
+              style={styles.sellerCard}
+            >
               <Avatar name={sellerLabel} size={48} uri={sellerAvatarUrl} />
               <View style={styles.sellerInfo}>
                 <Text style={styles.sellerName}>{sellerLabel}</Text>
                 <Text numberOfLines={1} style={styles.sellerSub}>
-                  Stanford student
+                  {isOwner ? 'View your seller page' : `See all of ${sellerFirstName}'s listings`}
                 </Text>
                 <View style={styles.paymentLine}>
                   <Ionicons color="#5C5C5C" name="wallet-outline" size={14} />
@@ -414,7 +421,8 @@ function LiveListingDetail({ id }: { id: string }) {
                   </Text>
                 </View>
               </View>
-            </View>
+              <Ionicons color="#767676" name="chevron-forward" size={18} />
+            </TouchableOpacity>
           </View>
 
           {!isOwner ? (
@@ -551,7 +559,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   statusOption: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  statusOptionActive: { backgroundColor: '#111111' },
+  statusOptionActive: { backgroundColor: '#1F5FBF' },
   statusOptionText: { fontSize: 14, fontWeight: '500', color: '#3D3D3D' },
   statusOptionTextActive: { color: '#FFFFFF', fontWeight: '600' },
   editBtn: {
@@ -650,7 +658,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 50,
     borderRadius: 12,
-    backgroundColor: '#111111',
+    backgroundColor: '#1F5FBF',
     alignItems: 'center',
     justifyContent: 'center',
   },

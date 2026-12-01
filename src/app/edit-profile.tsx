@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 14,
   },
-  chipSelected: { backgroundColor: "#111111", borderColor: "#111111" },
+  chipSelected: { backgroundColor: "#1F5FBF", borderColor: "#1F5FBF" },
   chipText: { color: "#111111", fontSize: 14, fontWeight: "500" },
   chipTextSelected: { color: "#FFFFFF" },
   venmoField: { gap: 6, marginTop: 8 },

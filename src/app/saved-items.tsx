@@ -157,7 +157,7 @@ export default function SavedItemsScreen() {
                       <Image source={{ uri: cover }} style={styles.tileCover} />
                     ) : (
                       <View style={[styles.tileCover, styles.tileCoverEmpty]}>
-                        <Ionicons color="#3B4E8A" name="albums-outline" size={28} />
+                        <Ionicons color="#1F5FBF" name="albums-outline" size={28} />
                       </View>
                     )}
                     <Text numberOfLines={1} style={styles.tileName}>{collection.name}</Text>
@@ -188,7 +188,7 @@ export default function SavedItemsScreen() {
             {saved.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color="#3B4E8A" name="bookmark-outline" size={26} />
+                  <Ionicons color="#1F5FBF" name="bookmark-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>Nothing saved yet</Text>
                 <Text style={styles.emptyText}>
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { gap: 2, width: "48%" },
   tileCover: { aspectRatio: 1, backgroundColor: "#EDEDED", borderRadius: 12, marginBottom: 6, width: "100%" },
-  tileCoverEmpty: { alignItems: "center", backgroundColor: "#E6E9F4", justifyContent: "center" },
+  tileCoverEmpty: { alignItems: "center", backgroundColor: "#EAF1FD", justifyContent: "center" },
   newTile: {
     alignItems: "center",
     backgroundColor: "#FAFAFA",
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: 8, paddingVertical: 28 },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#E6E9F4",
+    backgroundColor: "#EAF1FD",
     borderRadius: 24,
     height: 56,
     justifyContent: "center",

@@ -41,6 +41,7 @@ import type { PickupSelection } from '../lib/maptiler';
 import { preparePhoto, readPreparedPhoto, removePreparedPhoto, type PreparedPhoto } from '../lib/photo-upload';
 import { createPickupSpot, fetchMyPickupSpots, type PickupLocationRow } from '../lib/pickup-spots';
 import { PREVIEW_TAGS } from '../lib/preview-data';
+import { MAX_TAG_LENGTH, cleanTagName, createTag, findTagName } from '../lib/tags';
 import GuestPreviewBanner, { useGuestSignIn } from '../components/GuestPreviewBanner';
 import { supabase } from '../lib/supabase';
 import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
@@ -292,12 +293,61 @@ export default function AddListingScreen() {
     };
   }, [user]);
 
-  const tagNames = user ? dbTags.map((t) => t.name) : [...PREVIEW_TAGS];
+  // Tags a guest typed in; they only live on this screen.
+  const [previewTags, setPreviewTags] = useState<string[]>([]);
+  const tagNames = user ? dbTags.map((t) => t.name) : [...PREVIEW_TAGS, ...previewTags];
 
   const toggleTag = (tag: string) =>
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
+
+  // "+ New" is always the last chip, so sellers can add as many tags as they need.
+  const [isAddingTag, setIsAddingTag] = useState(false);
+  const [newTagText, setNewTagText] = useState('');
+  const [isCreatingTag, setIsCreatingTag] = useState(false);
+
+  function closeNewTag() {
+    setIsAddingTag(false);
+    setNewTagText('');
+  }
+
+  async function addNewTag() {
+    const name = cleanTagName(newTagText);
+    if (!name) {
+      closeNewTag();
+      return;
+    }
+    const select = (tag: string) =>
+      setSelectedTags((prev) => (prev.includes(tag) ? prev : [...prev, tag]));
+
+    // Reuse a tag that already exists in any capitalization.
+    const existing = findTagName(tagNames, name);
+    if (existing) {
+      select(existing);
+      closeNewTag();
+      return;
+    }
+    if (!user) {
+      setPreviewTags((prev) => [...prev, name]);
+      select(name);
+      closeNewTag();
+      return;
+    }
+
+    setIsCreatingTag(true);
+    setError(null);
+    try {
+      const tag = await createTag(supabase, name);
+      setDbTags((prev) => (prev.some((t) => t.id === tag.id) ? prev : [...prev, tag]));
+      select(tag.name);
+      closeNewTag();
+    } catch {
+      setError('Could not add that tag. Check your connection and try again.');
+    } finally {
+      setIsCreatingTag(false);
+    }
+  }
 
   async function addPhotos(source: 'camera' | 'library') {
     if (isProcessingPhoto || isBusy) return;
@@ -676,7 +726,7 @@ export default function AddListingScreen() {
 
         {/* Tags */}
         <View style={styles.field}>
-          <Text style={styles.label}>Tags  <Text style={styles.labelHint}>pick all that apply</Text></Text>
+          <Text style={styles.label}>Tags  <Text style={styles.labelHint}>pick all that apply, or add your own</Text></Text>
           <View style={styles.tagsWrap}>
             {tagNames.map((tag) => {
               const active = selectedTags.includes(tag);
@@ -692,6 +742,51 @@ export default function AddListingScreen() {
                 </TouchableOpacity>
               );
             })}
+            {isAddingTag ? (
+              <View style={[styles.tagChip, styles.newTagField]}>
+                <TextInput
+                  accessibilityLabel="New tag name"
+                  autoCapitalize="sentences"
+                  autoFocus
+                  editable={!isCreatingTag}
+                  inputAccessoryViewID={KEYBOARD_DONE_ID}
+                  maxLength={MAX_TAG_LENGTH}
+                  onBlur={() => {
+                    if (!cleanTagName(newTagText)) closeNewTag();
+                  }}
+                  onChangeText={setNewTagText}
+                  onSubmitEditing={() => void addNewTag()}
+                  placeholder="New tag"
+                  placeholderTextColor="#767676"
+                  returnKeyType="done"
+                  style={styles.newTagInput}
+                  value={newTagText}
+                />
+                {isCreatingTag ? (
+                  <ActivityIndicator color="#111111" size="small" />
+                ) : (
+                  <TouchableOpacity
+                    accessibilityLabel="Add tag"
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => void addNewTag()}
+                  >
+                    <Ionicons color="#111111" name="checkmark" size={18} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : (
+              <TouchableOpacity
+                accessibilityHint="Type a tag that isn't in the list"
+                accessibilityLabel="New tag"
+                accessibilityRole="button"
+                onPress={() => setIsAddingTag(true)}
+                style={[styles.tagChip, styles.newTagChip]}
+              >
+                <Ionicons color="#111111" name="add" size={16} />
+                <Text style={styles.tagChipText}>New</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -877,7 +972,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  pickupSelected: { borderColor: '#111111', borderWidth: 2 },
+  pickupSelected: { borderColor: '#1F5FBF', borderWidth: 2 },
   pickupInfo: { flex: 1 },
   pickupTitleRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   pickupTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: '#111111' },
@@ -963,7 +1058,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tagChipActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  newTagChip: { borderStyle: 'dashed', flexDirection: 'row', gap: 4 },
+  newTagField: { flexDirection: 'row', gap: 6, minWidth: 140, paddingRight: 10 },
+  newTagInput: { color: '#111111', flexShrink: 1, fontSize: 13, minWidth: 100, paddingVertical: 0 },
+  tagChipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
   tagChipText: { fontSize: 13, color: '#111111' },
   tagChipTextActive: { color: '#FFFFFF' },
   chipsRow: { flexDirection: 'row', gap: 8 },
@@ -978,7 +1076,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  chipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
   chipText: { fontSize: 13, color: '#111111' },
   chipTextActive: { color: '#FFFFFF' },
   textarea: {
@@ -1001,7 +1099,7 @@ const styles = StyleSheet.create({
   },
   availBtn: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   availBtnBorder: { borderLeftWidth: 1, borderLeftColor: '#949494' },
-  availBtnActive: { backgroundColor: '#111111' },
+  availBtnActive: { backgroundColor: '#1F5FBF' },
   availText: { fontSize: 14, color: '#111111' },
   availTextActive: { color: '#FFFFFF', fontWeight: '500' },
 });

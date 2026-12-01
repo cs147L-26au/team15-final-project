@@ -177,7 +177,7 @@ export default function CollectionScreen() {
             {listings.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color="#3B4E8A" name="albums-outline" size={26} />
+                  <Ionicons color="#1F5FBF" name="albums-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>No items yet</Text>
                 <Text style={styles.emptyText}>
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: 8, paddingVertical: 40 },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: "#E6E9F4",
+    backgroundColor: "#EAF1FD",
     borderRadius: 24,
     height: 56,
     justifyContent: "center",

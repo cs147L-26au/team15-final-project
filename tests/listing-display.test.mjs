@@ -31,3 +31,10 @@ test("posted time reads naturally", () => {
   assert.equal(formatPostedAgo(null, now), null);
   assert.equal(formatPostedAgo("not a date", now), null);
 });
+
+test("tagSummary shows the first tag and a count of the rest", async () => {
+  const { tagSummary } = await import("../src/lib/listing-display.ts");
+  assert.equal(tagSummary([]), null);
+  assert.equal(tagSummary(["Books"]), "Books");
+  assert.equal(tagSummary(["Furniture", "Free", "Decor"]), "Furniture +2");
+});

@@ -129,7 +129,7 @@ export default function MeScreen() {
               style={styles.paymentPrompt}
             >
               <View style={styles.paymentPromptIcon}>
-                <Ionicons name="wallet-outline" size={20} color="#3B4E8A" />
+                <Ionicons name="wallet-outline" size={20} color="#1F5FBF" />
               </View>
               <View style={styles.paymentPromptCopy}>
                 <Text style={styles.paymentPromptTitle}>Let buyers know how to pay</Text>
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   },
   paymentPromptIcon: {
     alignItems: "center",
-    backgroundColor: "#E6E9F4",
+    backgroundColor: "#EAF1FD",
     borderRadius: 18,
     height: 36,
     justifyContent: "center",

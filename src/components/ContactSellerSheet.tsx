@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   subtitle: { color: "#5C5C5C", fontSize: 13 },
   primaryBtn: {
     alignItems: "center",
-    backgroundColor: "#111111",
+    backgroundColor: "#1F5FBF",
     borderRadius: 12,
     flexDirection: "row",
     gap: 8,

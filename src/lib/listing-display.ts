@@ -59,3 +59,9 @@ export function formatPostedAgo(iso: string | null | undefined, now: Date = new 
     ...(sameYear ? {} : { year: "numeric" }),
   })}`;
 }
+
+/** One short label for a card: the first tag, plus how many more ("Furniture +2"). */
+export function tagSummary(tags: readonly string[]) {
+  if (tags.length === 0) return null;
+  return tags.length === 1 ? tags[0] : `${tags[0]} +${tags.length - 1}`;
+}

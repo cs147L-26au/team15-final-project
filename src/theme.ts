@@ -11,7 +11,8 @@ export const colors = {
   border: "#E0E0E0",
   /** Borders that outline a control (inputs, chips, outline buttons): 3:1 on white for WCAG 1.4.11. */
   borderStrong: "#949494",
-  primary: "#111111",
+  /** Selli blue: primary buttons, selected chips and tabs. 6.1:1 with white text. */
+  primary: "#1F5FBF",
   onPrimary: "#FFFFFF",
   danger: "#B42318",
   dangerSurface: "#FEF3F2",
@@ -19,8 +20,8 @@ export const colors = {
   /** One green for success text, badges, and icons (passes on white and on successSurface). */
   success: "#1E6B37",
   successSurface: "#E8F5EC",
-  accent: "#3B4E8A",
-  accentSurface: "#E6E9F4",
+  accent: "#1F5FBF",
+  accentSurface: "#EAF1FD",
 } as const;
 
 export const radius = {

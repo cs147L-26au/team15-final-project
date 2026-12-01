@@ -32,6 +32,7 @@ function Screens() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="saved-items" />
           <Stack.Screen name="collection" />
+          <Stack.Screen name="seller" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
   );

@@ -121,7 +121,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
       ) : isEmpty ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons color="#3B4E8A" name="albums-outline" size={22} />
+            <Ionicons color="#1F5FBF" name="albums-outline" size={22} />
           </View>
           <View style={styles.emptyCopy}>
             <Text style={styles.emptyTitle}>Start a collection</Text>
@@ -206,7 +206,7 @@ function Tile({
         <Image source={{ uri: cover }} style={styles.cover} />
       ) : (
         <View style={[styles.cover, styles.coverEmpty]}>
-          <Ionicons color="#3B4E8A" name={icon} size={26} />
+          <Ionicons color="#1F5FBF" name={icon} size={26} />
         </View>
       )}
       <Text numberOfLines={1} style={styles.tileName}>{name}</Text>
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   row: { gap: 12, paddingRight: 4 },
   tile: { width: TILE },
   cover: { backgroundColor: "#EDEDED", borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
-  coverEmpty: { alignItems: "center", backgroundColor: "#E6E9F4", justifyContent: "center" },
+  coverEmpty: { alignItems: "center", backgroundColor: "#EAF1FD", justifyContent: "center" },
   newCover: {
     alignItems: "center",
     backgroundColor: "#FFFFFF",

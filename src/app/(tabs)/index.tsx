@@ -1,19 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, RefreshControl, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
-import StatusPill from '../../components/StatusPill';
 import SelliHeader from '../../components/SelliHeader';
 import GuestPreviewBanner from '../../components/GuestPreviewBanner';
 import { useAccessibility } from '../../providers/AccessibilityProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
-import SaveListingButton from '../../components/SaveListingButton';
+import ListingCard from '../../components/ListingCard';
 import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
-import { listingIconName, type Status } from '../../lib/listing-display';
+import { type Status } from '../../lib/listing-display';
 import { PREVIEW_SAVED_IDS, previewBrowseListings, previewPostedAt } from '../../lib/preview-data';
 import {
   applyListingFilters,
@@ -54,10 +53,6 @@ type ListingRow = {
   listing_tags: { tags: { name: string } | null }[] | null;
 };
 
-function formatPrice(cents: number) {
-  if (cents === 0) return 'Free';
-  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
-}
 
 export default function BrowseScreen() {
   const { isGuest, user } = useAuth();
@@ -309,34 +304,7 @@ export default function BrowseScreen() {
 
             <View style={styles.grid}>
               {visibleListings.map((l) => (
-                <View key={l.id} style={styles.gridItem}>
-                  <TouchableOpacity
-                    accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.statusLabel}`}
-                    accessibilityRole="button"
-                    activeOpacity={0.8}
-                    onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
-                  >
-                    {l.imageUrl ? (
-                      <Image source={{ uri: l.imageUrl }} style={styles.listingPhoto} />
-                    ) : (
-                      <View style={[styles.listingPhoto, styles.listingPhotoEmpty]}>
-                        <Ionicons
-                          name={listingIconName(l.tags) as React.ComponentProps<typeof Ionicons>['name']}
-                          size={28}
-                          color="#767676"
-                        />
-                      </View>
-                    )}
-                    <Text style={styles.listingName} numberOfLines={1}>{l.name}</Text>
-                    <View style={styles.listingRow}>
-                      <Text style={styles.listingPrice}>{formatPrice(l.priceCents)}</Text>
-                      <StatusPill status={l.statusLabel} />
-                    </View>
-                  </TouchableOpacity>
-                  <View style={styles.cardSave}>
-                    <SaveListingButton compact initialSaved={savedIds.has(l.id)} listingId={l.id} />
-                  </View>
-                </View>
+                <ListingCard initialSaved={savedIds.has(l.id)} key={l.id} listing={l} showSave />
               ))}
             </View>
         </>
@@ -384,7 +352,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBtnActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  filterBtnActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
   filterBadge: {
     position: 'absolute',
     top: -6,
@@ -393,7 +361,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: '#3B4E8A',
+    backgroundColor: '#111111',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -424,18 +392,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  chipActive: { backgroundColor: '#111111', borderColor: '#111111' },
+  chipActive: { backgroundColor: '#1F5FBF', borderColor: '#1F5FBF' },
   chipText: { fontSize: 13, color: '#111111' },
   chipTextActive: { color: '#FFFFFF' },
   sectionTitle: { fontSize: 17, fontWeight: '600', color: '#111111' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  gridItem: { width: '47%' },
-  listingPhoto: { height: 112, backgroundColor: '#EDEDED', borderRadius: 12 },
-  listingPhotoEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F3F0' },
-  cardSave: { position: 'absolute', top: 6, right: 6 },
-  listingName: { fontSize: 14, fontWeight: '500', marginTop: 6, color: '#111111' },
-  listingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  listingPrice: { fontSize: 14, fontWeight: '600', color: '#111111' },
   emptyState: {
     alignItems: 'center',
     backgroundColor: '#F7F7F7',

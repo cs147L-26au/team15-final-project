@@ -3,9 +3,9 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  FlatList,
   Image,
   Linking,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -52,6 +52,7 @@ export default function LivePickupMap() {
   const [directionsError, setDirectionsError] = useState<string | null>(null);
   const [command, setCommand] = useState<MapViewCommand>({ sequence: 0, kind: "campus" });
   const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const didFit = useRef(false);
   const { height } = useWindowDimensions();
 
@@ -119,195 +120,242 @@ export default function LivePickupMap() {
   }
 
   const others = filtered.filter((s) => s.id !== selected?.id);
+  const summary = `${filtered.length} ${filtered.length === 1 ? "spot" : "spots"} · ${itemsLabel(totalItems)} for sale`;
+
+  const itemRows = selected
+    ? selected.listings.map((listing) => {
+        const thumb = listing.imagePath ? thumbs.get(listing.imagePath) : undefined;
+        return (
+          <TouchableOpacity
+            key={listing.id}
+            accessibilityLabel={`${listing.name}, ${formatListingPrice(listing.priceCents)}${listing.status === "reserved" ? ", reserved" : ""}${listing.sellerId === user?.id ? ", your listing" : ""}`}
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/item-detail", params: { id: listing.id } })}
+            style={styles.itemRow}
+          >
+            {thumb ? (
+              <Image source={{ uri: thumb }} style={styles.thumb} />
+            ) : (
+              <View style={[styles.thumb, styles.thumbEmpty]}>
+                <Ionicons color="#767676" name="image-outline" size={18} />
+              </View>
+            )}
+            <View style={styles.flex}>
+              <Text numberOfLines={1} style={styles.itemName}>{listing.name}</Text>
+              <View style={styles.itemMeta}>
+                <Text style={styles.itemPrice}>{formatListingPrice(listing.priceCents)}</Text>
+                {listing.status === "reserved" ? <StatusPill status="Reserved" /> : null}
+                {listing.sellerId === user?.id ? <Text style={styles.caption}>Yours</Text> : null}
+              </View>
+            </View>
+            <Ionicons color="#767676" name="chevron-forward" size={18} />
+          </TouchableOpacity>
+        );
+      })
+    : null;
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.header}>
         <SelliHeader />
         <GuestPreviewBanner />
-        <View style={styles.titleRow}>
-          <View style={styles.flex}>
-            <Text accessibilityRole="header" style={styles.title}>Map</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.caption}>
-              {filtered.length} {filtered.length === 1 ? "spot" : "spots"} · {itemsLabel(totalItems)} for sale
-              {updatedAt ? ` · Updated ${updatedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : ""}
-            </Text>
-          </View>
-          <TouchableOpacity
-            accessibilityLabel="Refresh pickup spots"
-            accessibilityRole="button"
-            disabled={isLoading || isPreview}
-            onPress={refresh}
-            style={styles.iconButton}
-          >
-            {isLoading ? <ActivityIndicator color="#111111" /> : <Ionicons color="#111111" name="refresh-outline" size={22} />}
-          </TouchableOpacity>
-        </View>
-        <View style={styles.search}>
-          <Ionicons color="#5C5C5C" name="search-outline" size={18} />
-          <TextInput
-            inputAccessoryViewID="map-keyboard"
-            accessibilityLabel="Search items or pickup spots"
-            onChangeText={search}
-            placeholder="Search items or pickup spots"
-            placeholderTextColor="#767676"
-            returnKeyType="search"
-            style={styles.input}
-            value={query}
-          />
-          {query ? (
+      </View>
+
+      {/* The map fills everything below the Selli header; search, controls and spot details float on it. */}
+      <View style={styles.mapArea}>
+        <CampusMap command={command} onSelect={(id) => { focusSpot(id); setIsSheetOpen(false); }} pins={pins} selectedId={selected?.id ?? null} />
+
+        <View pointerEvents="box-none" style={styles.topOverlay}>
+          <View style={styles.searchRow}>
+            <View style={styles.search}>
+              <Ionicons color="#5C5C5C" name="search-outline" size={18} />
+              <TextInput
+                inputAccessoryViewID="map-keyboard"
+                accessibilityLabel="Search items or pickup spots"
+                onChangeText={search}
+                placeholder="Search items or pickup spots"
+                placeholderTextColor="#767676"
+                returnKeyType="search"
+                style={styles.input}
+                value={query}
+              />
+              {query ? (
+                <TouchableOpacity
+                  accessibilityLabel="Clear search"
+                  accessibilityRole="button"
+                  onPress={() => search("")}
+                  style={styles.clear}
+                >
+                  <Ionicons color="#5C5C5C" name="close-circle" size={20} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
             <TouchableOpacity
-              accessibilityLabel="Clear search"
+              accessibilityLabel="Refresh pickup spots"
               accessibilityRole="button"
-              onPress={() => search("")}
-              style={styles.clear}
+              disabled={isLoading || isPreview}
+              onPress={refresh}
+              style={styles.floatingButton}
             >
-              <Ionicons color="#5C5C5C" name="close-circle" size={20} />
+              {isLoading ? <ActivityIndicator color="#111111" /> : <Ionicons color="#111111" name="refresh-outline" size={20} />}
             </TouchableOpacity>
-          ) : null}
+          </View>
+          <View style={styles.mapControls}>
+            <TouchableOpacity
+              accessibilityLabel="Center map on Stanford campus"
+              accessibilityRole="button"
+              onPress={() => setCommand((p) => ({ sequence: p.sequence + 1, kind: "campus" }))}
+              style={styles.control}
+            >
+              <Text style={styles.controlText}>Stanford</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityLabel="Show all pickup spots"
+              accessibilityRole="button"
+              onPress={() => setCommand((p) => ({ sequence: p.sequence + 1, kind: "fit" }))}
+              style={styles.control}
+            >
+              <Text style={styles.controlText}>All spots</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
 
-      <View style={[styles.map, { height: Math.max(220, Math.min(380, height * 0.37)) }]}>
-        <CampusMap command={command} onSelect={focusSpot} pins={pins} selectedId={selected?.id ?? null} />
-        <View style={styles.mapControls}>
+        {/* Spot details: a short card over the map, opened up into a list on request. */}
+        <View style={styles.sheet}>
           <TouchableOpacity
-            accessibilityLabel="Center map on Stanford campus"
+            accessibilityHint={isSheetOpen ? "Shows more of the map" : "Shows the items here and other pickup spots"}
+            accessibilityLabel={isSheetOpen ? "Hide list" : "Show list"}
             accessibilityRole="button"
-            onPress={() => setCommand((p) => ({ sequence: p.sequence + 1, kind: "campus" }))}
-            style={styles.control}
+            accessibilityState={{ expanded: isSheetOpen }}
+            onPress={() => setIsSheetOpen((open) => !open)}
+            style={styles.sheetToggle}
           >
-            <Text style={styles.controlText}>Stanford</Text>
+            <View style={styles.handle} />
+            <View style={styles.sheetToggleRow}>
+              <Text accessibilityLiveRegion="polite" numberOfLines={1} style={[styles.caption, styles.flex]}>
+                {summary}
+              </Text>
+              <Text style={styles.toggleText}>{isSheetOpen ? "Hide list" : "Show list"}</Text>
+              <Ionicons color="#111111" name={isSheetOpen ? "chevron-down" : "chevron-up"} size={16} />
+            </View>
           </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityLabel="Show all pickup spots"
-            accessibilityRole="button"
-            onPress={() => setCommand((p) => ({ sequence: p.sequence + 1, kind: "fit" }))}
-            style={styles.control}
-          >
-            <Text style={styles.controlText}>All spots</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
-      <FlatList
-        contentContainerStyle={styles.list}
-        data={others}
-        keyExtractor={(spot) => spot.id}
-        keyboardShouldPersistTaps="handled"
-        onRefresh={isPreview ? undefined : refresh}
-        refreshing={isLoading}
-        ListHeaderComponent={
-          <View style={styles.listHeader}>
+          <ScrollView
+            bounces={false}
+            contentContainerStyle={styles.sheetContent}
+            keyboardShouldPersistTaps="handled"
+            scrollEnabled={isSheetOpen}
+            style={{ maxHeight: isSheetOpen ? height * 0.55 : undefined }}
+          >
             {error ? <ErrorMessage message={updatedAt ? `${error} Showing the last update.` : error} /> : null}
             {directionsError ? <ErrorMessage message={directionsError} /> : null}
 
             {selected ? (
-              <View style={styles.selectedCard}>
-                <View style={styles.cardContent}>
-                  <Text style={styles.badge}>{itemsLabel(selected.listings.length)} available here</Text>
-                  <Text accessibilityRole="header" style={styles.spotName}>{selected.label}</Text>
-                  <Text style={styles.caption}>{selected.address}</Text>
-                  {selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}
-                  {sameSpot.length > 1 ? (
-                    <TouchableOpacity
-                      accessibilityLabel="Next pickup spot at this location"
-                      accessibilityRole="button"
-                      onPress={() => focusSpot(sameSpot[(sameSpot.indexOf(selected.id) + 1) % sameSpot.length])}
-                      style={styles.textButton}
-                    >
-                      <Text style={styles.controlText}>
-                        {sameSpot.indexOf(selected.id) + 1} of {sameSpot.length} spots here · Next →
-                      </Text>
-                    </TouchableOpacity>
-                  ) : null}
-                  <Button icon="walk-outline" onPress={() => directions(selected)} style={styles.directions}>
-                    Walking directions
-                  </Button>
-                </View>
-
-                <View style={styles.items}>
-                  {selected.listings.map((listing) => {
-                    const thumb = listing.imagePath ? thumbs.get(listing.imagePath) : undefined;
-                    return (
-                      <TouchableOpacity
-                        key={listing.id}
-                        accessibilityLabel={`${listing.name}, ${formatListingPrice(listing.priceCents)}${listing.status === "reserved" ? ", reserved" : ""}${listing.sellerId === user?.id ? ", your listing" : ""}`}
-                        accessibilityRole="button"
-                        onPress={() => router.push({ pathname: "/item-detail", params: { id: listing.id } })}
-                        style={styles.itemRow}
-                      >
-                        {thumb ? (
-                          <Image source={{ uri: thumb }} style={styles.thumb} />
-                        ) : (
-                          <View style={[styles.thumb, styles.thumbEmpty]}>
-                            <Ionicons color="#767676" name="image-outline" size={18} />
-                          </View>
-                        )}
-                        <View style={styles.flex}>
-                          <Text numberOfLines={1} style={styles.itemName}>{listing.name}</Text>
-                          <View style={styles.itemMeta}>
-                            <Text style={styles.itemPrice}>{formatListingPrice(listing.priceCents)}</Text>
-                            {listing.status === "reserved" ? <StatusPill status="Reserved" /> : null}
-                            {listing.sellerId === user?.id ? <Text style={styles.caption}>Yours</Text> : null}
-                          </View>
-                        </View>
-                        <Ionicons color="#767676" name="chevron-forward" size={18} />
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+              <View style={styles.cardContent}>
+                <Text style={styles.badge}>{itemsLabel(selected.listings.length)} available here</Text>
+                <Text accessibilityRole="header" style={styles.spotName}>{selected.label}</Text>
+                <Text numberOfLines={isSheetOpen ? undefined : 1} style={styles.caption}>{selected.address}</Text>
+                {isSheetOpen && selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}
+                {sameSpot.length > 1 ? (
+                  <TouchableOpacity
+                    accessibilityLabel="Next pickup spot at this location"
+                    accessibilityRole="button"
+                    onPress={() => focusSpot(sameSpot[(sameSpot.indexOf(selected.id) + 1) % sameSpot.length])}
+                    style={styles.textButton}
+                  >
+                    <Text style={styles.controlText}>
+                      {sameSpot.indexOf(selected.id) + 1} of {sameSpot.length} spots here · Next →
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+                <Button icon="walk-outline" onPress={() => directions(selected)} style={styles.directions}>
+                  Walking directions
+                </Button>
+              </View>
+            ) : !isLoading ? (
+              <View style={styles.empty}>
+                <Text style={styles.spotName}>{query ? "No matching spots" : "No pickup spots yet"}</Text>
+                <Text style={styles.emptyText}>
+                  {query
+                    ? "Try another item or place name."
+                    : "When sellers add a pickup spot to a listing, it shows up here."}
+                </Text>
               </View>
             ) : null}
 
-            {others.length > 0 ? <Text accessibilityRole="header" style={styles.sectionTitle}>More pickup spots</Text> : null}
-          </View>
-        }
-        ListEmptyComponent={
-          !selected && !isLoading ? (
-            <View style={styles.empty}>
-              <Ionicons color="#767676" name="location-outline" size={28} />
-              <Text style={styles.spotName}>{query ? "No matching spots" : "No pickup spots yet"}</Text>
-              <Text style={styles.emptyText}>
-                {query
-                  ? "Try another item or place name."
-                  : "When sellers add a pickup spot to a listing, it shows up here."}
-              </Text>
-            </View>
-          ) : undefined
-        }
-        renderItem={({ item: spot }) => (
-          <TouchableOpacity
-            accessibilityLabel={`${spot.label}, ${itemsLabel(spot.listings.length)}`}
-            accessibilityRole="button"
-            onPress={() => focusSpot(spot.id)}
-            style={styles.row}
-          >
-            <Ionicons color={colors.success} name="location-outline" size={24} />
-            <View style={styles.flex}>
-              <Text style={styles.rowName}>{spot.label}</Text>
-              <Text numberOfLines={1} style={styles.caption}>
-                {itemsLabel(spot.listings.length)} · {spot.address}
-              </Text>
-            </View>
-            <Ionicons color="#767676" name="chevron-forward" size={18} />
-          </TouchableOpacity>
-        )}
-      />
+            {isSheetOpen ? (
+              <>
+                {itemRows && itemRows.length > 0 ? <View style={styles.items}>{itemRows}</View> : null}
+                {others.length > 0 ? (
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>More pickup spots</Text>
+                ) : null}
+                {others.map((spot) => (
+                  <TouchableOpacity
+                    key={spot.id}
+                    accessibilityLabel={`${spot.label}, ${itemsLabel(spot.listings.length)}`}
+                    accessibilityRole="button"
+                    onPress={() => focusSpot(spot.id)}
+                    style={styles.row}
+                  >
+                    <Ionicons color={colors.success} name="location-outline" size={24} />
+                    <View style={styles.flex}>
+                      <Text style={styles.rowName}>{spot.label}</Text>
+                      <Text numberOfLines={1} style={styles.caption}>
+                        {itemsLabel(spot.listings.length)} · {spot.address}
+                      </Text>
+                    </View>
+                    <Ionicons color="#767676" name="chevron-forward" size={18} />
+                  </TouchableOpacity>
+                ))}
+              </>
+            ) : null}
+          </ScrollView>
+        </View>
+      </View>
       <KeyboardDoneBar nativeID="map-keyboard" />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  mapArea: { flex: 1, backgroundColor: "#EDF0E9" },
+  topOverlay: { position: "absolute", top: 12, left: 12, right: 12, gap: 8 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  floatingButton: {
+    width: 46,
+    height: 46,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#949494",
+  },
+  sheet: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    shadowColor: "#000000",
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 8,
+  },
+  sheetToggle: { minHeight: 44, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "#D0D0D0", marginBottom: 8 },
+  sheetToggleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  toggleText: { color: "#111111", fontSize: 14, fontWeight: "600" },
+  sheetContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
   safe: { flex: 1, backgroundColor: "#FFFFFF" },
   flex: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 12 },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { fontSize: fontSize.largeTitle, fontWeight: "700", color: colors.text },
+  header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8, gap: 12 },
   caption: { color: "#5C5C5C", fontSize: 13, lineHeight: 19 },
-  iconButton: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   search: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -315,11 +363,11 @@ const styles = StyleSheet.create({
     borderColor: "#949494",
     borderRadius: 12,
     paddingLeft: 12,
+    backgroundColor: "#FFFFFF",
   },
   input: { flex: 1, minHeight: 44, color: "#111111", fontSize: 15 },
   clear: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
-  map: { backgroundColor: "#EDF0E9" },
-  mapControls: { position: "absolute", top: 10, left: 10, flexDirection: "row", gap: 8 },
+  mapControls: { flexDirection: "row", gap: 8 },
   control: {
     backgroundColor: "#FFFFFFF2",
     borderRadius: 12,
@@ -331,16 +379,13 @@ const styles = StyleSheet.create({
     borderColor: "#DADADA",
   },
   controlText: { color: "#111111", fontSize: 14, fontWeight: "600" },
-  list: { padding: 20, paddingBottom: 24, gap: 10 },
-  listHeader: { gap: 12 },
   textButton: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
-  selectedCard: { borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border, backgroundColor: "#FFFFFF" },
-  cardContent: { padding: 14, gap: 6 },
+  cardContent: { gap: 6 },
   badge: { color: colors.success, fontSize: fontSize.footnote, fontWeight: "700" },
   spotName: { fontSize: 18, fontWeight: "600", color: "#111111" },
   body: { fontSize: 14, lineHeight: 20, color: "#3D3D3D", fontStyle: "italic" },
   directions: { marginTop: 6 },
-  items: { borderTopWidth: 1, borderTopColor: "#E6E6E6" },
+  items: { borderTopWidth: 1, borderTopColor: "#E6E6E6", marginHorizontal: -20 },
   itemRow: {
     alignItems: "center",
     borderBottomColor: "#EFEFEF",
@@ -348,7 +393,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 12,
     minHeight: 64,
-    paddingHorizontal: 14,
+    paddingHorizontal: 20,
     paddingVertical: 8,
   },
   thumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#EDEDED" },

@@ -318,7 +318,7 @@ function SaveToCollectionSheet({
                   style={styles.row}
                 >
                   <View style={styles.rowIcon}>
-                    <Ionicons color="#3B4E8A" name="albums-outline" size={20} />
+                    <Ionicons color="#1F5FBF" name="albums-outline" size={20} />
                   </View>
                   <Text numberOfLines={1} style={styles.rowLabel}>{collection.name}</Text>
                   {busyId === collection.id ? (
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 56 },
   rowIcon: {
     alignItems: "center",
-    backgroundColor: "#E6E9F4",
+    backgroundColor: "#EAF1FD",
     borderRadius: 12,
     height: 40,
     justifyContent: "center",

@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   segmentOption: { alignItems: "center", flex: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 6 },
-  segmentSelected: { backgroundColor: "#111111" },
+  segmentSelected: { backgroundColor: "#1F5FBF" },
   segmentText: { color: "#111111", fontSize: 14, fontWeight: "500", textAlign: "center" },
   segmentTextSelected: { color: "#FFFFFF" },
   rowValue: { color: "#5C5C5C", flexShrink: 1, fontSize: 14 },
