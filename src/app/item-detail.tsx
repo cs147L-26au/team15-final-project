@@ -20,6 +20,9 @@ import type { Status } from '../lib/listing-display';
 import Avatar from '../components/Avatar';
 import ListingPhotoGallery from '../components/ListingPhotoGallery';
 import ReportSheet from '../components/ReportSheet';
+import MakeOfferSheet from '../components/MakeOfferSheet';
+import { fetchListingActivity, openOfferOn } from '../lib/offers';
+import { useOffers } from '../providers/OffersProvider';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import { useGuestSignIn } from '../components/GuestPreviewBanner';
 import SaveListingButton from '../components/SaveListingButton';
@@ -63,6 +66,12 @@ type ListingDetailRow = {
   listing_images: { storage_path: string; position: number }[] | null;
   listing_tags: { tags: { name: string } | null }[] | null;
 };
+
+/** "No offers yet · 4 saves", "1 offer · 1 save". */
+function activityLabel({ offers, saves }: { offers: number; saves: number }) {
+  const offerText = offers === 0 ? 'No offers yet' : `${offers} ${offers === 1 ? 'offer' : 'offers'}`;
+  return `${offerText} · ${saves} ${saves === 1 ? 'save' : 'saves'}`;
+}
 
 function formatPrice(cents: number) {
   if (cents === 0) return 'Free';
@@ -136,6 +145,9 @@ function LiveListingDetail({ id }: { id: string }) {
   const [pickup, setPickup] = useState<PickupSpot | null>(null);
   const [isContactOpen, setIsContactOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [isOfferOpen, setIsOfferOpen] = useState(false);
+  const [activity, setActivity] = useState<{ offers: number; saves: number } | null>(null);
+  const { offers: myOffers } = useOffers();
   const [statusSaving, setStatusSaving] = useState<ListingStatusValue | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +206,9 @@ function LiveListingDetail({ id }: { id: string }) {
       }
       const row = data as unknown as ListingDetailRow;
       setListing(row);
+      void fetchListingActivity(supabase, row.id).then((counts) => {
+        if (!cancelled) setActivity(counts);
+      });
 
       const paths = [...(row.listing_images ?? [])]
         .sort((a, b) => a.position - b.position)
@@ -334,6 +349,9 @@ function LiveListingDetail({ id }: { id: string }) {
     ? () => promptSignIn('edit your listings')
     : () => router.push({ pathname: '/add-listing', params: { id: listing.id } });
 
+  const myOffer = isPreview ? null : openOfferOn(myOffers, listing.id, user?.id);
+  const offerable = listing.status === 'available';
+
   const pickupHasCoords = pickup?.latitude != null && pickup?.longitude != null;
 
   async function openDirections() {
@@ -380,10 +398,27 @@ function LiveListingDetail({ id }: { id: string }) {
 
         <View style={styles.body}>
           <View style={styles.header}>
-            <Text accessibilityRole="header" style={styles.itemName}>{listing.name}</Text>
-            <View style={styles.priceRow}>
+            {/* Price sits opposite the title, lined up with its first line; long titles wrap. */}
+            <View style={styles.titleRow}>
+              <Text accessibilityRole="header" style={styles.itemName}>{listing.name}</Text>
               <Text style={styles.price}>{formatPrice(listing.price_cents)}</Text>
+            </View>
+            <View style={styles.priceRow}>
               <StatusPill size="large" status={STATUS_LABEL[listing.status] ?? 'Available'} />
+              {activity ? (
+                isOwner && activity.offers > 0 ? (
+                  <TouchableOpacity
+                    accessibilityHint="Opens the offers on your listings"
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() => router.push({ pathname: '/offers', params: { tab: 'selling' } })}
+                  >
+                    <Text style={[styles.meta, styles.metaLink]}>{activityLabel(activity)}</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <Text style={styles.meta}>{activityLabel(activity)}</Text>
+                )
+              ) : null}
             </View>
             {posted ? <Text style={styles.meta}>{posted}</Text> : null}
           </View>
@@ -398,16 +433,13 @@ function LiveListingDetail({ id }: { id: string }) {
               <Text style={[styles.noticeText, listing.status === 'reserved' && styles.noticeTextReserved]}>
                 {listing.status === 'sold'
                   ? 'This item has sold. Save similar items from Browse so you catch the next one.'
-                  : `${sellerFirstName} is holding this for someone. You can still ask to be next in line.`}
+                  : `${sellerFirstName} is holding this for another buyer. Save it in case it comes back.`}
               </Text>
             </View>
           ) : null}
 
           {listing.description ? (
-            <View style={styles.section}>
-              <Text accessibilityRole="header" style={styles.sectionTitle}>About this item</Text>
-              <Text style={styles.description}>{listing.description}</Text>
-            </View>
+            <Text style={styles.description}>{listing.description}</Text>
           ) : null}
 
           <View style={styles.section}>
@@ -540,21 +572,50 @@ function LiveListingDetail({ id }: { id: string }) {
         ) : (
           <View style={styles.ctaRow}>
             <TouchableOpacity
-              accessibilityHint="Shows how to reach the seller, pay, and pick up"
+              accessibilityHint="Shows how to reach the seller"
               accessibilityRole="button"
               accessibilityState={{ disabled: listing.status === 'sold' }}
               disabled={listing.status === 'sold'}
-              style={[styles.ctaBtnPrimary, listing.status === 'sold' && styles.ctaBtnDisabled]}
+              style={[styles.ctaBtnSecondary, listing.status === 'sold' && styles.ctaBtnDisabled]}
               onPress={() => (isPreview ? promptSignIn('contact sellers') : setIsContactOpen(true))}
             >
-              <Text style={[styles.ctaBtnPrimaryText, listing.status === 'sold' && styles.ctaBtnDisabledText]}>
-                {listing.status === 'sold' ? 'Sold' : 'Contact seller'}
+              <Text style={[styles.ctaBtnSecondaryText, listing.status === 'sold' && styles.ctaBtnDisabledText]}>
+                Contact seller
               </Text>
             </TouchableOpacity>
+            {myOffer ? (
+              <TouchableOpacity
+                accessibilityHint="Opens your offer on this item"
+                accessibilityRole="button"
+                style={styles.ctaBtnPrimary}
+                onPress={() => router.push({ pathname: '/offer', params: { id: myOffer.id } })}
+              >
+                <Text style={styles.ctaBtnPrimaryText}>View your offer</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                accessibilityHint={offerable ? 'Send the seller the price you want to pay' : undefined}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !offerable }}
+                disabled={!offerable}
+                style={[styles.ctaBtnPrimary, !offerable && styles.ctaBtnDisabled]}
+                onPress={() => (isPreview ? promptSignIn('make offers') : setIsOfferOpen(true))}
+              >
+                <Text style={[styles.ctaBtnPrimaryText, !offerable && styles.ctaBtnDisabledText]}>
+                  {listing.status === 'sold' ? 'Sold' : listing.status === 'reserved' ? 'On hold' : 'Make an offer'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
       </View>
 
+      <MakeOfferSheet
+        listing={{ id: listing.id, name: listing.name, price_cents: listing.price_cents }}
+        onClose={() => setIsOfferOpen(false)}
+        sellerFirstName={sellerFirstName}
+        visible={isOfferOpen}
+      />
       <ReportSheet
         onClose={() => setIsReportOpen(false)}
         subject={{ listingId: listing.id, userId: listing.user_id }}
@@ -643,6 +704,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { paddingBottom: 120 },
   header: { gap: 6 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  metaLink: { color: colors.primary, textDecorationLine: 'underline' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   meta: { fontSize: 13, color: colors.textMuted },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, padding: 12 },
@@ -699,8 +762,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   body: { padding: 20, gap: 12 },
-  itemName: { flexShrink: 1, fontSize: 24, fontWeight: '700', color: colors.text, lineHeight: 30 },
-  price: { fontSize: 22, fontWeight: '700', color: colors.text },
+  itemName: { flex: 1, fontSize: 24, fontWeight: '700', color: colors.text, lineHeight: 30 },
+  // Line height matches the title's so the price lines up with its first line.
+  price: { fontSize: 22, fontWeight: '700', color: colors.text, lineHeight: 30 },
   description: { fontSize: 14, lineHeight: 21, color: '#3D3D3D' },
   cta: {
     position: 'absolute',
@@ -715,6 +779,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   ctaRow: { flexDirection: 'row', gap: 10 },
+  ctaBtnSecondary: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  ctaBtnSecondaryText: { fontSize: 16, fontWeight: '600', color: colors.text },
   ctaBtnPrimary: {
     flex: 1,
     minHeight: 50,

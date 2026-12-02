@@ -87,7 +87,7 @@ export default function MeScreen() {
   const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
   const editProfile = () => (isPreview ? promptSignIn("set up your profile") : router.push("/edit-profile"));
   const since = memberSince(profile?.created_at ?? user?.created_at);
-  const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username);
+  const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username, profile?.preferred_payment);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
