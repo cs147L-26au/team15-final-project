@@ -36,7 +36,7 @@ export type PreviewListing = {
   sellerId: string;
 };
 
-/** The guest, as a seller, so My Items has listings to show. */
+/** The guest, as a seller, so Me has listings to show. */
 export const PREVIEW_YOU = "preview-you";
 
 /** Categories shown in the preview listing form, matching the live tag list. */
@@ -177,7 +177,7 @@ export const PREVIEW_LISTINGS: PreviewListing[] = [
   },
 ];
 
-/** Saved items and collections shown on Me and My items. */
+/** Saved items and collections shown on Me. */
 export const PREVIEW_SAVED_IDS = ["preview-mini-fridge", "preview-chair", "preview-air-purifier"];
 export const PREVIEW_COLLECTIONS = [
   { id: "preview-dorm", name: "Dorm ideas", listingIds: ["preview-mini-fridge", "preview-air-purifier"] },
@@ -205,7 +205,7 @@ export function previewBrowseListings(): PreviewListing[] {
   return PREVIEW_LISTINGS.filter((l) => l.sellerId !== PREVIEW_YOU).sort((a, b) => a.hoursAgo - b.hoursAgo);
 }
 
-/** The guest's own listings: what My items shows. */
+/** The guest's own listings: what Me shows under Your listings. */
 export function previewMyListings(): PreviewListing[] {
   return PREVIEW_LISTINGS.filter((l) => l.sellerId === PREVIEW_YOU).sort((a, b) => a.hoursAgo - b.hoursAgo);
 }

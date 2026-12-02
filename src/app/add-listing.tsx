@@ -570,7 +570,7 @@ export default function AddListingScreen() {
 
       const postedId = listing.id;
       successFeedback();
-      leave(() => router.dismissTo('/(tabs)/my-items'));
+      leave(() => router.dismissTo('/(tabs)/profile'));
       Alert.alert('Listing posted', `"${fields.name}" is now live on Browse.`, [
         { text: 'View listing', onPress: () => router.push({ pathname: '/item-detail', params: { id: postedId } }) },
         { text: 'Done', style: 'cancel' },
@@ -630,7 +630,7 @@ export default function AddListingScreen() {
     try {
       await deleteListing(supabase, listingId, photoPaths);
       announce('Listing deleted');
-      leave(() => router.dismissTo('/(tabs)/my-items'));
+      leave(() => router.dismissTo('/(tabs)/profile'));
     } catch (e) {
       const message = errorMessage(e);
       setError(message ? `Could not delete listing: ${message}` : 'Could not delete listing. Try again.');
@@ -653,7 +653,7 @@ export default function AddListingScreen() {
         <View style={styles.navBar}>
           <TouchableOpacity
             accessibilityRole="button"
-            onPress={() => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/my-items')}
+            onPress={() => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/profile')}
             style={styles.navAction}
           >
             <Text style={styles.navCancel}>Cancel</Text>

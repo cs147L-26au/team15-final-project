@@ -75,15 +75,8 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="my-items"
-        options={{
-          title: 'My items',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="bag-outline" size={size} color={color as string | undefined} />
-          ),
-        }}
-      />
+      {/* Your listings are on Me now; this route only redirects old links there. */}
+      <Tabs.Screen name="my-items" options={{ href: null }} />
       <Tabs.Screen
         name="map"
         options={{

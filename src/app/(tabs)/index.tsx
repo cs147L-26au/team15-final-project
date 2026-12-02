@@ -203,6 +203,8 @@ export default function BrowseScreen() {
         // Taps on buttons and cards work while the search keyboard is open.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
+        // Children: Selli header, guest banner, title, New listing, then the search bar (index 4).
+        stickyHeaderIndices={[4]}
         refreshControl={
           user ? <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} /> : undefined
         }
@@ -211,108 +213,109 @@ export default function BrowseScreen() {
         <GuestPreviewBanner />
         <Text accessibilityRole="header" style={styles.title}>Browse</Text>
 
-        <>
-            <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')}>
-              New listing
-            </Button>
+        <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')}>
+          New listing
+        </Button>
 
-            <View style={styles.searchRow}>
-              <View style={[styles.searchBar, styles.searchBarFlex]}>
-                <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
-                <TextInput
-                  inputAccessoryViewID="browse-keyboard"
-                  accessibilityLabel="Search items"
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search items"
-                  placeholderTextColor={colors.textSecondary}
-                  returnKeyType="search"
-                  style={styles.searchInput}
-                />
-                {query ? (
-                  <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
-                    <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-              <TouchableOpacity
-                accessibilityHint="Sort and filter listings"
-                accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
-                accessibilityRole="button"
-                onPress={() => setIsFilterSheetOpen(true)}
-                style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
-              >
-                <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.background : colors.ink} />
-                {activeFilterCount > 0 ? (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
-                  </View>
-                ) : null}
-              </TouchableOpacity>
-            </View>
-
-            {usedCategories.length > 0 ? (
-              <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-                {[null, ...usedCategories].map((category) => {
-                  const selected = filters.tag === category;
-                  return (
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      key={category ?? 'all'}
-                      onPress={() => setFilters({ ...filters, tag: category })}
-                      style={[styles.chip, selected && styles.chipActive]}
-                    >
-                      <Text style={[styles.chipText, selected && styles.chipTextActive]}>{category ?? 'All'}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
-
-            <View style={styles.resultsHeader}>
-              <Text accessibilityRole="header" style={styles.sectionTitle}>
-                {isFiltering
-                  ? `${visibleListings.length} ${visibleListings.length === 1 ? 'result' : 'results'}`
-                  : 'Recent listings'}
-              </Text>
-              {isFiltering ? (
-                <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={clearFilters}>
-                  <Text style={styles.clearText}>Clear all</Text>
+        {/* Search, filters and categories stay pinned at the top while the listings scroll. */}
+        <View style={styles.stickyBar}>
+          <View style={styles.searchRow}>
+            <View style={[styles.searchBar, styles.searchBarFlex]}>
+              <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
+              <TextInput
+                inputAccessoryViewID="browse-keyboard"
+                accessibilityLabel="Search items"
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search items"
+                placeholderTextColor={colors.textSecondary}
+                returnKeyType="search"
+                style={styles.searchInput}
+              />
+              {query ? (
+                <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
+                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                 </TouchableOpacity>
               ) : null}
             </View>
+            <TouchableOpacity
+              accessibilityHint="Sort and filter listings"
+              accessibilityLabel={activeFilterCount > 0 ? `Filters, ${activeFilterCount} active` : 'Filters'}
+              accessibilityRole="button"
+              onPress={() => setIsFilterSheetOpen(true)}
+              style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
+            >
+              <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.background : colors.ink} />
+              {activeFilterCount > 0 ? (
+                <View style={styles.filterBadge}>
+                  <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          </View>
 
-            {isLoading && listings.length === 0 ? (
-              <ActivityIndicator color={colors.text} style={{ marginTop: 16 }} />
-            ) : null}
-            {loadError ? <ErrorMessage message={loadError} /> : null}
-
-            {!isLoading && !loadError && visibleListings.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Ionicons name="storefront-outline" size={32} color={colors.textMuted} />
-                <Text style={styles.emptyTitle}>
-                  {listings.length === 0 ? 'No listings yet' : 'No matching items'}
-                </Text>
-                <Text style={styles.emptyDescription}>
-                  {listings.length === 0
-                    ? "Listings from other students will show up here. Tap New listing to post your own."
-                    : 'Try a different search or fewer filters.'}
-                </Text>
-                {listings.length > 0 ? (
-                  <TouchableOpacity accessibilityRole="button" onPress={clearFilters} style={styles.clearBtn}>
-                    <Text style={styles.clearBtnText}>Clear filters</Text>
+          {usedCategories.length > 0 ? (
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              {[null, ...usedCategories].map((category) => {
+                const selected = filters.tag === category;
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    key={category ?? 'all'}
+                    onPress={() => setFilters({ ...filters, tag: category })}
+                    style={[styles.chip, selected && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>{category ?? 'All'}</Text>
                   </TouchableOpacity>
-                ) : null}
-              </View>
-            ) : null}
+                );
+              })}
+            </ScrollView>
+          ) : null}
+        </View>
 
-            <View style={styles.grid}>
-              {visibleListings.map((l) => (
-                <ListingCard initialSaved={savedIds.has(l.id)} isMine={l.isMine} key={l.id} listing={l} showSave={!l.isMine} />
-              ))}
-            </View>
-        </>
+        <View style={styles.resultsHeader}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>
+            {isFiltering
+              ? `${visibleListings.length} ${visibleListings.length === 1 ? 'result' : 'results'}`
+              : 'Recent listings'}
+          </Text>
+          {isFiltering ? (
+            <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={clearFilters}>
+              <Text style={styles.clearText}>Clear all</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {isLoading && listings.length === 0 ? (
+          <ActivityIndicator color={colors.text} style={{ marginTop: 16 }} />
+        ) : null}
+        {loadError ? <ErrorMessage message={loadError} /> : null}
+
+        {!isLoading && !loadError && visibleListings.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Ionicons name="storefront-outline" size={32} color={colors.textMuted} />
+            <Text style={styles.emptyTitle}>
+              {listings.length === 0 ? 'No listings yet' : 'No matching items'}
+            </Text>
+            <Text style={styles.emptyDescription}>
+              {listings.length === 0
+                ? "Listings from other students will show up here. Tap New listing to post your own."
+                : 'Try a different search or fewer filters.'}
+            </Text>
+            {listings.length > 0 ? (
+              <TouchableOpacity accessibilityRole="button" onPress={clearFilters} style={styles.clearBtn}>
+                <Text style={styles.clearBtnText}>Clear filters</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
+        <View style={styles.grid}>
+          {visibleListings.map((l) => (
+            <ListingCard initialSaved={savedIds.has(l.id)} isMine={l.isMine} key={l.id} listing={l} showSave={!l.isMine} />
+          ))}
+        </View>
       </ScrollView>
 
       <ListingFiltersSheet
@@ -331,6 +334,14 @@ export default function BrowseScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Full-bleed white so listings scroll underneath it, not through it.
+  stickyBar: {
+    backgroundColor: colors.background,
+    gap: 10,
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 12 },

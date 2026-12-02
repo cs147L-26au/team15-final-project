@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { type ComponentRef, useCallback, useRef, useState } from "react";
 import {
   RefreshControl,
   ScrollView,
@@ -14,11 +14,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Avatar from "../../components/Avatar";
 import CollectionsStrip from "../../components/CollectionsStrip";
 import GuestPreviewBanner, { useGuestSignIn } from "../../components/GuestPreviewBanner";
+import MyListingsSection from "../../components/MyListingsSection";
 import SelliHeader from "../../components/SelliHeader";
 import { ErrorMessage } from "../../components/ui";
 import { formatPaymentSummary } from "../../lib/payment-methods";
-import { supabase } from "../../lib/supabase";
 import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings } from "../../lib/preview-data";
+import { useAccessibility } from "../../providers/AccessibilityProvider";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
 import { colors } from "../../theme";
@@ -48,6 +49,13 @@ export default function MeScreen() {
   const [isLoading, setIsLoading] = useState(!isPreview);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { reduceMotion } = useAccessibility();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const listingsY = useRef(0);
+  const setListingCount = useCallback(
+    (listings: number) => setCounts((current) => ({ ...current, listings })),
+    [],
+  );
 
   const loadAccountData = useCallback(
     async (refresh = false) => {
@@ -57,16 +65,11 @@ export default function MeScreen() {
 
       if (refresh) setRefreshKey((key) => key + 1);
 
-      // Collections and saved counts come from the collections strip, which loads them anyway.
-      const [listingsResult] = await Promise.all([
-        supabase.from("listings").select("*", { count: "exact", head: true }).eq("user_id", user.id),
-        refresh ? refreshProfile() : Promise.resolve(),
-      ]);
-
-      if (listingsResult.error) {
-        setError(listingsResult.error.message);
-      } else {
-        setCounts((current) => ({ ...current, listings: listingsResult.count ?? 0 }));
+      // Listing, collection and saved counts come from the sections below, which load them anyway.
+      try {
+        if (refresh) await refreshProfile();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not refresh your profile.");
       }
       setIsLoading(false);
       setIsRefreshing(false);
@@ -89,6 +92,7 @@ export default function MeScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         refreshControl={
@@ -147,10 +151,20 @@ export default function MeScreen() {
         {error ? <ErrorMessage message={error} /> : null}
 
         <View accessibilityRole="summary" style={styles.statsRow}>
-          <Stat label={["Listing", "Listings"]} loading={isLoading} onPress={() => router.navigate("/(tabs)/my-items")} value={counts.listings} />
+          <Stat
+            label={["Listing", "Listings"]}
+            loading={isLoading}
+            onPress={() => scrollRef.current?.scrollTo({ y: listingsY.current, animated: !reduceMotion })}
+            value={counts.listings}
+          />
           {/* Collections live in the strip below and on the Saved screen, so they don't need a stat of their own. */}
           <View style={styles.statDivider} />
           <Stat label={["Saved", "Saved"]} loading={isLoading} onPress={openSaved} value={counts.saved} />
+        </View>
+
+        {/* Your listings live here, not in a tab of their own. */}
+        <View onLayout={(e) => (listingsY.current = e.nativeEvent.layout.y)}>
+          <MyListingsSection onCount={setListingCount} refreshKey={refreshKey} />
         </View>
 
         <CollectionsStrip
