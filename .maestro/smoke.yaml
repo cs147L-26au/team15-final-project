@@ -1,7 +1,7 @@
 appId: host.exp.Exponent
 ---
-- openLink: exp://127.0.0.1:8081/--/my-items
+- openLink: exp://127.0.0.1:8081/--/profile
 - extendedWaitUntil:
     visible: "Your listings.*"
     timeout: 30000
-- takeScreenshot: smoke-my-items
+- takeScreenshot: smoke-me

@@ -6,7 +6,7 @@ appId: host.exp.Exponent
 env:
   ITEM: "Maestro test - ignore"
 ---
-- openLink: exp://127.0.0.1:8081/--/my-items
+- openLink: exp://127.0.0.1:8081/--/profile
 - runFlow:
     when:
       visible: "Toggle element inspector"
@@ -31,9 +31,9 @@ env:
       - tapOn: "Back"
 - runFlow:
     when:
-      visible: "My items, tab.*"
+      visible: "Me, tab.*"
     commands:
-      - tapOn: "My items, tab.*"
+      - tapOn: "Me, tab.*"
 - extendedWaitUntil:
     visible: "Your listings.*"
     timeout: 30000

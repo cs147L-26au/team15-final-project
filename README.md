@@ -34,7 +34,7 @@ The following behavior uses the hosted Supabase project and is functional:
   and walking directions. Signed-in buyers can open published shop details.
 
 **Guest preview.** "Continue as guest" opens the real app filled with sample
-data from `src/lib/preview-data.ts`: Browse, listing pages, My items, the Map
+data from `src/lib/preview-data.ts`: Browse, listing pages, Me (with your listings), the Map
 tab, Me, and Accessibility settings look exactly as they do when signed in. A
 banner on each screen says it's a preview, and actions that need an account
 (posting, saving, contacting a seller) explain why and offer to sign in.
@@ -216,7 +216,7 @@ longer available. These links only open on phones with Selli installed.
 ## Sprint 1 demo
 
 1. On the sign-in screen, tap **Continue as guest**.
-2. Tour Browse, Map, My Items, an item, a sample shop, and the listing form.
+2. Tour Browse, Map, Me (your listings), an item, a sample shop, and the listing form.
 3. Open **Me** and point out that guest preview data is clearly labeled and not
    presented as saved Supabase data.
 4. Tap **Sign in**, then authenticate with a confirmed Supabase account.
@@ -278,7 +278,7 @@ Shared colors, corner radii, type sizes, and button sizes live in
 (50pt tall, 12pt corners), `ErrorMessage` for errors, and `ScreenHeader` for
 the top bar of screens opened from another screen. Forms (New listing, Edit
 profile) use Cancel and Save/Post in the top bar instead of a back arrow.
-Text is sentence case ("My items", "Saved and collections").
+Text is sentence case ("Your listings", "Saved and collections").
 
 ## Project structure
 
