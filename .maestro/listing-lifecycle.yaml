@@ -69,6 +69,7 @@ env:
     timeout: 15000
 - assertVisible: ".*\\$12.50.*"
 - assertVisible: ".*, Edit"
+- assertVisible: "Save"
 - assertNotVisible: "Contact seller"
 # No photos: the seller gets the empty state with a way to add some.
 - assertVisible: "No photos yet"
@@ -78,11 +79,21 @@ env:
 - assertVisible: "You’re the seller"
 - takeScreenshot: 1-owner-view
 
-# --- Status switch ---
+# --- Status changes live only inside Edit ---
+- assertNotVisible: "Listing status"
+- tapOn: ".*, Edit"
+- extendedWaitUntil:
+    visible: "Edit listing"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Reserved"
+    direction: DOWN
 - tapOn: "Reserved"
-- assertVisible:
-    text: "Reserved"
-    index: 1
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "You’re the seller"
+    timeout: 20000
+- assertVisible: "Reserved"
 
 # --- Edit without changes: Save disabled, Cancel leaves quietly ---
 - tapOn: ".*, Edit"
@@ -114,9 +125,7 @@ env:
 - takeScreenshot: 2-after-edit
 
 # The status survived the edit and a reload.
-- assertVisible:
-    text: "Reserved"
-    index: 1
+- assertVisible: "Reserved"
 
 # --- Edit then cancel: discard prompt keeps the old values ---
 - tapOn: ".*, Edit"

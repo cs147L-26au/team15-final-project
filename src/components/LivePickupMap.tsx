@@ -20,7 +20,7 @@ import { previewPickupSpots } from "../lib/preview-data";
 import { resultsAnnouncement } from "../lib/accessibility";
 import type { MapViewCommand } from "../lib/campus-map";
 import { formatListingPrice, signImagePaths } from "../lib/collections";
-import { filterSpots, groupSpotPins, type PickupSpot, walkingDirectionsUrl } from "../lib/pickup-spots";
+import { filterSpots, groupSpotPins, spotsForPin, type PickupSpot, walkingDirectionsUrl } from "../lib/pickup-spots";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
@@ -30,7 +30,6 @@ import EmptyState from "./EmptyState";
 import { PickupArt } from "./illustrations/EmptyArt";
 import ListingThumb from "./ListingThumb";
 import GuestPreviewBanner from "./GuestPreviewBanner";
-import SelliHeader from "./SelliHeader";
 import StatusPill from "./StatusPill";
 import { Button, ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
@@ -96,6 +95,8 @@ export default function LivePickupMap() {
   const filtered = useMemo(() => filterSpots(spots, query), [spots, query]);
   const pins = useMemo(() => groupSpotPins(filtered), [filtered]);
   const selected = filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? null;
+  const pinSpots = useMemo(() => spotsForPin(filtered, selected?.id ?? null), [filtered, selected?.id]);
+  const pinListings = pinSpots.flatMap((spot) => spot.listings);
   const sameSpot = selected ? pins.find((pin) => pin.spotIds.includes(selected.id))?.spotIds ?? [] : [];
   const totalItems = filtered.reduce((sum, spot) => sum + spot.listings.length, 0);
   const requestedExists = spots.some((s) => s.id === requestedId);
@@ -136,7 +137,7 @@ export default function LivePickupMap() {
   // Photos for the selected spot's items.
   // Every item at the selected spot, and the first few at each other spot for its row.
   const photoPaths = filtered.flatMap((spot) =>
-    (spot.id === selected?.id ? spot.listings : spot.listings.slice(0, 3)).map((l) => l.imagePath),
+    (pinSpots.some((selectedSpot) => selectedSpot.id === spot.id) ? spot.listings : spot.listings.slice(0, 3)).map((l) => l.imagePath),
   );
   const selectedPaths = photoPaths.join("|");
   useEffect(() => {
@@ -159,14 +160,14 @@ export default function LivePickupMap() {
     );
   }
 
-  const others = filtered.filter((s) => s.id !== selected?.id);
+  const others = filtered.filter((spot) => !pinSpots.some((selectedSpot) => selectedSpot.id === spot.id));
   const summary = `${filtered.length} ${filtered.length === 1 ? "spot" : "spots"} · ${itemsLabel(totalItems)} for sale`;
 
   const photoOf = (listing: PickupSpot["listings"][number]) =>
     listing.imageUrl ?? (listing.imagePath ? thumbs.get(listing.imagePath) : undefined) ?? null;
 
   const itemRows = selected
-    ? selected.listings.map((listing) => {
+    ? pinListings.map((listing) => {
         const thumb = photoOf(listing);
         return (
           <TouchableOpacity
@@ -191,15 +192,14 @@ export default function LivePickupMap() {
     : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.header}>
-        <SelliHeader />
+    <SafeAreaView style={styles.safe} edges={["top", "left", "right"]}>
+      {isPreview ? <View style={styles.header}>
         <GuestPreviewBanner />
-      </View>
+      </View> : null}
 
-      {/* The map fills everything below the Selli header; search, controls and spot details float on it. */}
+      {/* The map fills everything below the safe area; search, controls and spot details float on it. */}
       <View style={styles.mapArea}>
-        <CampusMap command={command} onSelect={(id) => { focusSpot(id); setSheetOpen(true); }} pins={pins} selectedId={selected?.id ?? null} />
+        <CampusMap command={command} onSelect={(id) => { focusSpot(id); setSheetOpen(true); }} pins={pins} selectedId={isSheetOpen ? selected?.id ?? null : null} />
 
         <View pointerEvents="box-none" style={styles.topOverlay}>
           <View style={styles.searchRow}>
@@ -290,7 +290,7 @@ export default function LivePickupMap() {
 
             {selected ? (
               <View style={styles.cardContent}>
-                <Text style={styles.badge}>{itemsLabel(selected.listings.length)} here</Text>
+                <Text style={styles.badge}>{itemsLabel(pinListings.length)} here</Text>
                 <Text accessibilityRole="header" style={styles.spotName}>{selected.label}</Text>
                 <Text style={styles.caption}>{selected.address}</Text>
                 {selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}

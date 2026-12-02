@@ -8,6 +8,7 @@ import {
   groupSpotPins,
   hasCoordinates,
   loadPickupSpots,
+  spotsForPin,
   walkingDirectionsUrl,
 } from "../src/lib/pickup-spots.ts";
 
@@ -72,6 +73,20 @@ test("spots at the same coordinates share one pin that counts all their items", 
   assert.equal(pins.length, 1);
   assert.deepEqual([...pins[0].spotIds].sort(), ["spot-library", "spot-twin"]);
   assert.equal(pins[0].itemCount, 3);
+  const sheetSpots = spotsForPin(spots, "spot-library");
+  assert.equal(sheetSpots.reduce((count, spot) => count + spot.listings.length, 0), pins[0].itemCount);
+  assert.deepEqual(sheetSpots.map((spot) => spot.id).sort(), ["spot-library", "spot-twin"]);
+  assert.deepEqual(spotsForPin(spots, "spot-twin"), sheetSpots);
+});
+
+test("a pin's panel follows the current search and never falls back to an unrelated spot", () => {
+  const twin = { ...library, id: "spot-twin", label: "Library cafe" };
+  const spots = groupListingsBySpot([row(), row({ id: "l2", pickup: twin }), row({ id: "l3", pickup: roble })]);
+  const filtered = filterSpots(spots, "cafe");
+  assert.deepEqual(spotsForPin(filtered, "spot-twin").map((spot) => spot.id), ["spot-twin"]);
+  assert.deepEqual(spotsForPin(filtered, "spot-library"), []);
+  assert.deepEqual(spotsForPin(spots, null), []);
+  assert.deepEqual(spotsForPin(spots, "deleted-spot"), []);
 });
 
 test("walking directions use coordinates without a key or device location", () => {

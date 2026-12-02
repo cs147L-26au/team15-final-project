@@ -46,7 +46,7 @@ html,body,#map{margin:0;width:100%;height:100%;background:${scheme === "dark" ? 
  try{map=new maplibregl.Map({container:'map',style:${scriptJson(mapStyleUrl(key, scheme))},center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},attributionControl:false});}
  catch(e){send({type:'error'});return;}
  map.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right');
- map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://www.maptiler.com/copyright/">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}),'bottom-right');
+ map.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-right');
  var markers=[],state=null,lastCommand=-1,loaded=false;
  function update(next){
   state=next;
@@ -57,13 +57,14 @@ html,body,#map{margin:0;width:100%;height:100%;background:${scheme === "dark" ? 
    button.className='pin'+(pin.spotIds.indexOf(next.selectedId)!==-1?' selected':'');
    button.textContent=String(pin.itemCount);
    button.setAttribute('aria-label',pin.itemCount+(pin.itemCount===1?' item':' items')+' at '+pin.label);
+   button.setAttribute('aria-haspopup','dialog');
    button.addEventListener('click',function(event){event.stopPropagation();send({type:'select',id:pin.spotIds[0]});});
    markers.push(new maplibregl.Marker({element:button}).setLngLat([pin.longitude,pin.latitude]).addTo(map));
   });
   var command=next.command;
   if(command.sequence===lastCommand)return;
   lastCommand=command.sequence;
-  var d=typeof command.duration==='number'?command.duration:d;
+  var d=typeof command.duration==='number'?command.duration:400;
   if(command.kind==='campus'){map.easeTo({center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},duration:d});return;}
   if(command.kind==='spot'){
    var pin=next.pins.find(function(p){return p.spotIds.indexOf(command.spotId)!==-1;});

@@ -26,7 +26,6 @@ import { useOffers } from '../providers/OffersProvider';
 import ContactSellerSheet, { type PickupSpot, type SellerContact } from '../components/ContactSellerSheet';
 import { useGuestSignIn } from '../components/GuestPreviewBanner';
 import SaveListingButton from '../components/SaveListingButton';
-import { type ListingStatusValue, setListingStatus, statusToLabel } from '../lib/manage-listing';
 import { formatPostedAgo, listingIconName } from '../lib/listing-display';
 import { formatPaymentSummary } from '../lib/payment-methods';
 import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewListing, previewPostedAt, previewSeller, UI_FIXTURES } from '../lib/preview-data';
@@ -34,7 +33,6 @@ import { getAvatarUrl } from '../lib/profile';
 import { listingShareMessage, rememberSharedListing } from '../lib/share-listing';
 import { Button } from '../components/ui';
 import StatusPill from '../components/StatusPill';
-import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
 import { type Colors, space, typography } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
@@ -136,7 +134,6 @@ function LiveListingDetail({ id }: { id: string }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
-  const { announce } = useAccessibility();
   const { promptSignIn } = useGuestSignIn();
   const [listing, setListing] = useState<ListingDetailRow | null>(null);
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
@@ -154,7 +151,6 @@ function LiveListingDetail({ id }: { id: string }) {
   const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [activity, setActivity] = useState<{ offers: number; saves: number } | null>(null);
   const { offers: myOffers } = useOffers();
-  const [statusSaving, setStatusSaving] = useState<ListingStatusValue | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -279,40 +275,6 @@ function LiveListingDetail({ id }: { id: string }) {
       cancelled = true;
     };
   }, [id]));
-
-  function requestStatus(next: ListingStatusValue) {
-    if (!listing || listing.status === next || statusSaving) return;
-    if (next !== 'sold') {
-      void changeStatus(next);
-      return;
-    }
-    // Sold hides the Contact button for buyers, so check first.
-    Alert.alert(
-      'Mark as sold?',
-      'Buyers will see this item has sold and won\'t be able to contact you about it. You can change it back later.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Mark as sold', onPress: () => void changeStatus('sold') },
-      ],
-    );
-  }
-
-  async function changeStatus(next: ListingStatusValue) {
-    if (!listing || listing.status === next || statusSaving) return;
-    const previous = listing.status;
-    setListing({ ...listing, status: next });
-    setStatusSaving(next);
-    try {
-      // Sample listings change on screen only.
-      if (!isPreviewId(listing.id)) await setListingStatus(supabase, listing.id, next);
-      announce(`Marked as ${statusToLabel(next).toLowerCase()}`);
-    } catch (e) {
-      setListing((current) => (current ? { ...current, status: previous } : current));
-      Alert.alert('Could not update status', e instanceof Error ? e.message : 'Please try again.');
-    } finally {
-      setStatusSaving(null);
-    }
-  }
 
   if (!listing) {
     return (
@@ -558,24 +520,6 @@ function LiveListingDetail({ id }: { id: string }) {
       <View style={styles.cta}>
         {isOwner ? (
           <View style={styles.ownerControls}>
-            <View accessibilityRole="radiogroup" accessibilityLabel="Listing status" style={styles.statusRow}>
-              {(['available', 'reserved', 'sold'] as const).map((value) => {
-                const active = listing.status === value;
-                return (
-                  <TouchableOpacity
-                    key={value}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: active, busy: statusSaving === value }}
-                    onPress={() => requestStatus(value)}
-                    style={[styles.statusOption, active && styles.statusOptionActive]}
-                  >
-                    <Text style={[styles.statusOptionText, active && styles.statusOptionTextActive]}>
-                      {STATUS_LABEL[value]}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
             <TouchableOpacity
               accessibilityRole="button"
               onPress={openEdit}
@@ -583,6 +527,16 @@ function LiveListingDetail({ id }: { id: string }) {
             >
               <Ionicons name="create-outline" size={18} color={colors.text} />
               <Text style={styles.editBtnText}>Edit</Text>
+            </TouchableOpacity>
+            {/* Saving becomes available in the editor once a field changes. */}
+            <TouchableOpacity
+              accessibilityHint="Choose Edit and make a change before saving this listing"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: true }}
+              disabled
+              style={[styles.ctaBtnPrimary, styles.ownerSaveDisabled]}
+            >
+              <Text style={styles.ctaBtnPrimaryText}>Save</Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -687,19 +641,9 @@ const makeStyles = (colors: Colors) =>
   missingButton: { alignSelf: 'stretch', marginTop: 8 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   ownerControls: { flexDirection: 'row', gap: 10 },
-  statusRow: {
-    flex: 1,
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  statusOption: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  statusOptionActive: { backgroundColor: colors.primary },
-  statusOptionText: { fontSize: 14, fontWeight: '500', color: colors.textBody },
-  statusOptionTextActive: { color: colors.onPrimary, fontWeight: '600' },
+  ownerSaveDisabled: { opacity: 0.6 },
   editBtn: {
+    flex: 1,
     minHeight: 50,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -707,6 +651,7 @@ const makeStyles = (colors: Colors) =>
     borderColor: colors.borderStrong,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
   },
   editBtnText: { fontSize: 15, fontWeight: '600', color: colors.text },

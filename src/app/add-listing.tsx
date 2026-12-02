@@ -51,7 +51,7 @@ import { useProfile } from '../providers/ProfileProvider';
 import { hasContactMethod } from '../lib/contact-seller';
 import { successFeedback } from '../lib/haptics';
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
-import { type Colors } from '../theme';
+import { type Colors, space } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
@@ -181,7 +181,7 @@ export default function AddListingScreen() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [allowLeave, setAllowLeave] = useState(false);
   // What the listing looked like when editing started (null until loaded).
-  const [original, setOriginal] = useState<{ tagIds: string[]; photoPaths: string[] } | null>(null);
+  const [original, setOriginal] = useState<{ tagIds: string[]; photoPaths: string[]; status: string } | null>(null);
   const [baseline, setBaseline] = useState(() => formSnapshot(EMPTY_FORM));
 
   const snapshot = formSnapshot({
@@ -259,7 +259,7 @@ export default function AddListingScreen() {
       setPickupId(row.pickup_location_id);
       setPhotos(loaded.photos);
       setBaseline(formSnapshot(loaded));
-      setOriginal({ tagIds: (row.listing_tags ?? []).map((t) => t.tag_id), photoPaths: paths });
+      setOriginal({ tagIds: (row.listing_tags ?? []).map((t) => t.tag_id), photoPaths: paths, status: row.status });
     }
     void loadListing();
     return () => {
@@ -517,6 +517,21 @@ export default function AddListingScreen() {
       return;
     }
 
+    // Keep the team's sold confirmation now that status is edited here rather
+    // than in a second status bar on the detail page.
+    if (isEditing && fields.status === 'sold' && original?.status !== 'sold') {
+      const confirmed = await new Promise<boolean>((resolve) => Alert.alert(
+        'Mark as sold?',
+        'Buyers will see this item has sold and won\'t be able to contact you about it. You can change it back later.',
+        [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Mark as sold', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ));
+      if (!confirmed) return;
+    }
+
     setIsSaving(true);
     try {
       if (newPickup) {
@@ -646,6 +661,7 @@ export default function AddListingScreen() {
   }
 
   const isFormReady = !isEditing || original !== null;
+  const cancelForm = () => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/profile');
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -657,13 +673,13 @@ export default function AddListingScreen() {
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         <View style={styles.navBar}>
-          <TouchableOpacity
+          {!isEditing ? <TouchableOpacity
             accessibilityRole="button"
-            onPress={() => goBack(editId ? { pathname: '/item-detail', params: { id: editId } } : '/(tabs)/profile')}
+            onPress={cancelForm}
             style={styles.navAction}
           >
             <Text style={styles.navCancel}>Cancel</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> : <View style={styles.navAction} />}
           <Text accessibilityRole="header" style={styles.navTitle}>{isEditing ? 'Edit listing' : 'New listing'}</Text>
           <View style={styles.navAction} />
         </View>
@@ -918,13 +934,24 @@ export default function AddListingScreen() {
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={styles.footer}>
         {error ? <ErrorMessage message={error} /> : null}
-        <Button
-          disabled={isBusy || isProcessingPhoto || !isFormReady || (isEditing && !hasChanges)}
-          loading={isSaving}
-          onPress={() => void submit()}
-        >
-          {isEditing ? 'Save' : 'Post'}
-        </Button>
+        <View style={styles.footerActions}>
+          {isEditing ? <Button
+            disabled={isBusy || isProcessingPhoto}
+            onPress={cancelForm}
+            style={styles.footerAction}
+            variant="secondary"
+          >
+            Cancel
+          </Button> : null}
+          <Button
+            disabled={isBusy || isProcessingPhoto || !isFormReady || (isEditing && !hasChanges)}
+            loading={isSaving}
+            onPress={() => void submit()}
+            style={styles.footerAction}
+          >
+            {isEditing ? 'Save' : 'Post'}
+          </Button>
+        </View>
       </SafeAreaView>
         <KeyboardDoneBar nativeID={KEYBOARD_DONE_ID} placement="inline" />
       </KeyboardAvoidingView>
@@ -966,6 +993,8 @@ const makeStyles = (colors: Colors) =>
     paddingTop: 12,
     paddingBottom: 12,
   },
+  footerActions: { flexDirection: 'row', gap: space.sm },
+  footerAction: { flex: 1 },
   fieldHint: { fontSize: 12, color: colors.textSecondary, lineHeight: 17, marginTop: -2 },
   pickupRow: {
     alignItems: 'center',

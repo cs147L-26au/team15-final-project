@@ -42,7 +42,7 @@ export type SpotPin = {
   longitude: number;
   latitude: number;
   label: string;
-  /** Spots sharing these coordinates; the first is selected on tap. */
+  /** Spots sharing these coordinates; tapping opens all their listings. */
   spotIds: string[];
   itemCount: number;
 };
@@ -119,7 +119,7 @@ export function filterSpots(spots: readonly PickupSpot[], query: string): Pickup
 export function groupSpotPins(spots: readonly PickupSpot[]): SpotPin[] {
   const pins = new Map<string, SpotPin>();
   for (const spot of spots) {
-    const id = `${spot.longitude.toFixed(6)},${spot.latitude.toFixed(6)}`;
+    const id = pinKey(spot);
     const existing = pins.get(id);
     if (existing) {
       existing.spotIds.push(spot.id);
@@ -136,6 +136,18 @@ export function groupSpotPins(spots: readonly PickupSpot[]): SpotPin[] {
     }
   }
   return [...pins.values()];
+}
+
+function pinKey(spot: PickupSpot): string {
+  return `${spot.longitude.toFixed(6)},${spot.latitude.toFixed(6)}`;
+}
+
+/** Resolve the whole tapped pin, including co-located sellers' pickup spots. */
+export function spotsForPin(spots: readonly PickupSpot[], selectedId: string | null): PickupSpot[] {
+  const selected = spots.find((spot) => spot.id === selectedId);
+  if (!selected) return [];
+  const key = pinKey(selected);
+  return spots.filter((spot) => pinKey(spot) === key);
 }
 
 export function walkingDirectionsUrl(spot: { latitude: number; longitude: number }): string {

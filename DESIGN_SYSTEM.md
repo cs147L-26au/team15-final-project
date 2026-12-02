@@ -304,12 +304,12 @@ Rules:
 Implemented:
 
 - **Bottom tabs** (`app/(tabs)/_layout.tsx`): Browse, Map, Me. Outline icons, filled and Cardinal when focused.
-- **Tab screens** start with `SelliHeader`. Offers, Alerts and Settings open from its icons.
+- **Browse and Me** start with `SelliHeader`. Offers, Alerts and Settings open from its icons. Map starts directly with search so the map has more space.
 - **Pushed screens** (listing, seller, offers, offer, alerts, saved, collection, settings, edit profile) use `ScreenHeader` with a back chevron.
 - **Switching views inside a screen** uses `Segmented` (Me: Listings, Collections, Purchases; Offers: Buying, Selling).
 - **Selling** starts from the compact "+ Sell" beside "Discover" and from "New listing" on Me.
 - **Browse** keeps search, filters and category circles sticky while the grid scrolls.
-- **Map**: the map fills the screen under the header; a round search field and pill controls float on it; the list is a bottom bar that drags or taps open.
+- **Map**: the map fills the safe area; a round search field and pill controls float on it; the list is a bottom bar that drags or taps open. Tapping a numbered pin opens the items from every pickup spot at those coordinates.
 - **Sheets** (filters, contact seller, make offer, report) slide up with 24pt top corners over a `backdrop`.
 - **Modal flows** (onboarding, new listing, pickup location, the deal moment) close with an X or Cancel, not a back arrow.
 - **After a deal is made**, the offer page leads with how to reach the other person (Text, Call, Email, whichever they have shared), then the deal progress, pickup spot, payment and checklists.

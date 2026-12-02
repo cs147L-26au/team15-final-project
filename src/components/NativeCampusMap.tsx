@@ -58,8 +58,9 @@ export default function NativeCampusMap({ pins, selectedId, command, onSelect, o
         key={pin.id}
         id={pin.id}
         lngLat={[pin.longitude, pin.latitude]}
+        selected={pin.spotIds.includes(selectedId ?? "")}
         onPress={() => onSelect(pin.spotIds[0])}
-      ><View accessibilityLabel={`${pin.itemCount} ${pin.itemCount === 1 ? "item" : "items"} at ${pin.label}`} style={[styles.pin, pin.spotIds.includes(selectedId ?? "") && styles.selected]}><Text style={styles.pinText}>{pin.itemCount}</Text></View></Marker>)}
+      ><View accessible accessibilityRole="button" accessibilityHint="Opens listings at this pickup spot" accessibilityLabel={`${pin.itemCount} ${pin.itemCount === 1 ? "item" : "items"} at ${pin.label}`} onAccessibilityTap={() => onSelect(pin.spotIds[0])} style={[styles.pin, pin.spotIds.includes(selectedId ?? "") && styles.selected]}><Text style={styles.pinText}>{pin.itemCount}</Text></View></Marker>)}
     </MapView>
     <TouchableOpacity accessibilityRole="link" accessibilityLabel="MapTiler map attribution" style={styles.brand} onPress={() => { void Linking.openURL("https://www.maptiler.com/copyright/").catch(() => {}); }}>
       <SvgUri uri="https://api.maptiler.com/resources/logo.svg" width={88} height={22} />
