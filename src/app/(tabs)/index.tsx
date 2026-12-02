@@ -255,7 +255,7 @@ export default function BrowseScreen() {
           </View>
 
           {usedCategories.length > 0 ? (
-            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={styles.chipsScroller} contentContainerStyle={styles.filterRow}>
               {[null, ...usedCategories].map((category) => {
                 const selected = filters.tag === category;
                 return (
@@ -334,10 +334,11 @@ export default function BrowseScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Same 12pt gap the page uses between sections; set here because the pinned bar is its own container.
+  chipsScroller: { marginTop: 12 },
   // Full-bleed white so listings scroll underneath it, not through it.
   stickyBar: {
     backgroundColor: colors.background,
-    gap: 10,
     marginHorizontal: -20,
     paddingHorizontal: 20,
     paddingVertical: 8,
