@@ -194,9 +194,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     minHeight: 40,
   },
-  segmentSelected: { backgroundColor: colors.primary },
-  segmentText: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  segmentTextSelected: { color: colors.onPrimary },
+  // Same as the tabs on Me: a step darker than the bar's gray, not the accent color.
+  segmentSelected: { backgroundColor: "#E3E3E3" },
+  segmentText: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
+  segmentTextSelected: { color: colors.text },
   countBadge: {
     alignItems: "center",
     backgroundColor: colors.primary,
@@ -205,9 +206,9 @@ const styles = StyleSheet.create({
     minWidth: 20,
     paddingHorizontal: 6,
   },
-  countBadgeSelected: { backgroundColor: colors.background },
+  countBadgeSelected: {},
   countText: { color: colors.onPrimary, fontSize: 12, fontWeight: "700" },
-  countTextSelected: { color: colors.primary },
+  countTextSelected: {},
   section: { gap: 8 },
   sectionTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
   row: {
