@@ -88,7 +88,7 @@ const SLIDES: Slide[] = [
       { icon: "people-outline", title: "Meet in public", text: "Use lobbies, libraries, and busy campus spots." },
       { icon: "eye-outline", title: "Be honest", text: "Describe condition accurately and use real photos." },
       { icon: "time-outline", title: "Show up or speak up", text: "Reply promptly and cancel early if plans change." },
-      { icon: "ban-outline", title: "Nothing prohibited", text: "No weapons, alcohol, drugs, or anything unsafe." },
+      { icon: "ban-outline", title: "No illegal items", text: "No weapons, alcohol, drugs, or anything unsafe." },
       { icon: "card-outline", title: "Pay at handoff", text: "Inspect the item first, then pay in person." },
     ],
   },
