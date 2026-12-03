@@ -10,6 +10,7 @@ import { useAccessibility } from '../../providers/AccessibilityProvider';
 import { useAuth } from '../../providers/AuthProvider';
 import ListingFiltersSheet from '../../components/ListingFiltersSheet';
 import ListingCard from '../../components/ListingCard';
+import SearchAlertRow from '../../components/SearchAlertRow';
 import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
 import { type Status } from '../../lib/listing-display';
@@ -286,6 +287,8 @@ export default function BrowseScreen() {
             </TouchableOpacity>
           ) : null}
         </View>
+
+        <SearchAlertRow query={query} />
 
         {isLoading && listings.length === 0 ? (
           <ActivityIndicator color={colors.text} style={{ marginTop: 16 }} />

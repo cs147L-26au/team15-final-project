@@ -64,6 +64,19 @@ const SLIDES: Slide[] = [
     ],
   },
   {
+    key: "alerts",
+    icon: "notifications",
+    tint: "#FCEFE3",
+    accent: "#8A4B12",
+    eyebrow: "ITEM ALERTS",
+    title: "Get first dibs\non what you need",
+    body: "Looking for something nobody's selling yet? Set an alert and we'll notify you the moment it's listed.",
+    points: [
+      { icon: "search-outline", title: "Search and tap Alert me", text: "Or tap the bell at the top of Browse and add words like “desk” or “mini fridge”." },
+      { icon: "flash-outline", title: "Hear about it first", text: "Good deals go fast, especially at move-out." },
+    ],
+  },
+  {
     key: "norms",
     icon: "heart",
     tint: colors.accentSurface,

@@ -156,6 +156,27 @@ export type Database = {
           },
         ]
       }
+      listing_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          keyword: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          keyword: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          keyword?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       listing_tags: {
         Row: {
           created_at: string
@@ -457,6 +478,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      register_push_token: {
+        Args: { device_platform: string; push_token: string }
+        Returns: undefined
+      }
+      unregister_push_token: {
+        Args: { push_token: string }
+        Returns: undefined
+      }
       create_tag: {
         Args: { tag_name: string }
         Returns: {

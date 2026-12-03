@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { AccessibilityProvider, useAccessibility } from "../providers/AccessibilityProvider";
+import PushNotificationsBridge from "../components/PushNotificationsBridge";
 import { AuthProvider } from "../providers/AuthProvider";
 import { ProfileProvider } from "../providers/ProfileProvider";
 
@@ -11,6 +12,7 @@ export default function RootLayout() {
       <AuthProvider>
         <ProfileProvider>
           <StatusBar style="dark" />
+          <PushNotificationsBridge />
           <Screens />
         </ProfileProvider>
       </AuthProvider>
@@ -30,6 +32,7 @@ function Screens() {
           <Stack.Screen name="add-listing" />
           <Stack.Screen name="edit-profile" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="alerts" />
           <Stack.Screen name="saved-items" />
           <Stack.Screen name="collection" />
           <Stack.Screen name="seller" />

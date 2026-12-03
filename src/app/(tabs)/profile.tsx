@@ -177,6 +177,11 @@ export default function MeScreen() {
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
           <SettingsRow
+            icon="notifications-outline"
+            label="Item alerts"
+            onPress={() => router.push("/alerts")}
+          />
+          <SettingsRow
             icon="heart-outline"
             label="Welcome tour & community norms"
             onPress={() => router.push({ pathname: "/onboarding", params: { review: "1" } })}

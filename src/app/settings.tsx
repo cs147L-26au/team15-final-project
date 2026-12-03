@@ -21,6 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorMessage } from "../components/ui";
 import { formatFontScale, type MotionPreference } from "../lib/accessibility";
+import { unregisterPushToken } from "../lib/push-notifications";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
@@ -91,6 +92,8 @@ export default function SettingsScreen() {
   async function signOut() {
     setSignOutError(null);
     setIsSigningOut(true);
+    // Stop this account's alerts reaching the phone; needs the session, so do it first.
+    await unregisterPushToken(supabase).catch(() => {});
     const { error } = await supabase.auth.signOut();
     setIsSigningOut(false);
     if (error) {
