@@ -1,7 +1,7 @@
 import AppKit
 import ImageIO
 
-// Renders Selli's app icon, Android adaptive icon, and splash wordmarks.
+// Renders Selli's splash wordmark. The app icons come from scripts/render-icon.swift.
 // Usage: swiftc -O scripts/render-brand.swift -o /tmp/render-brand && /tmp/render-brand assets
 // (the swift interpreter can crash on this; compile it instead).
 
@@ -41,50 +41,6 @@ func drawCentered(_ text: String, size: CGFloat, color: NSColor, in rect: CGRect
     x: rect.midX - bounds.midX + nudge.x,
     y: rect.midY - bounds.midY + nudge.y)
   CTLineDraw(line, ctx)
-}
-
-/// The price-tag mark: a rounded tag with a punched hole, angled like a hang tag.
-func drawTag(center: CGPoint, width: CGFloat, color: NSColor, holeColor: NSColor) {
-  let ctx = NSGraphicsContext.current!.cgContext
-  ctx.saveGState()
-  ctx.translateBy(x: center.x, y: center.y)
-  ctx.rotate(by: -.pi / 4)
-  let h = width * 0.62
-  let body = NSBezierPath()
-  let notch = h * 0.5
-  // Pointed end on the left, square end on the right, softly rounded.
-  body.move(to: CGPoint(x: -width / 2, y: 0))
-  body.line(to: CGPoint(x: -width / 2 + notch, y: h / 2))
-  body.line(to: CGPoint(x: width / 2, y: h / 2))
-  body.line(to: CGPoint(x: width / 2, y: -h / 2))
-  body.line(to: CGPoint(x: -width / 2 + notch, y: -h / 2))
-  body.close()
-  body.lineJoinStyle = .round
-  body.lineWidth = width * 0.08
-  color.setFill()
-  color.setStroke()
-  body.fill()
-  body.stroke()
-  holeColor.setFill()
-  let r = h * 0.13
-  NSBezierPath(ovalIn: CGRect(x: -width / 2 + notch * 0.62 - r, y: -r, width: r * 2, height: r * 2)).fill()
-  ctx.restoreGState()
-}
-
-// iOS / default icon: white script S on ink, with a small tag in the corner.
-render("icon.png", width: 1024, height: 1024, opaque: true) { rect in
-  ink.setFill()
-  rect.fill()
-  drawCentered("S", size: 760, color: paper, in: rect, nudge: CGPoint(x: -40, y: 20))
-  drawTag(center: CGPoint(x: 790, y: 250), width: 180, color: paper, holeColor: ink)
-}
-
-// Android adaptive foreground: same mark, kept inside the central safe zone (66%).
-render("adaptive-icon.png", width: 1024, height: 1024, opaque: false) { rect in
-  NSColor.clear.setFill()
-  rect.fill()
-  drawCentered("S", size: 460, color: paper, in: rect, nudge: CGPoint(x: -24, y: 12))
-  drawTag(center: CGPoint(x: 652, y: 370), width: 104, color: paper, holeColor: ink)
 }
 
 // Splash wordmark: ink on white.
