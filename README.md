@@ -11,6 +11,8 @@
 
 <p align="center">
   CS 147L · Autumn 2026 · Team 15 · iOS and Android · Expo + React Native + Supabase
+  <br />
+  Amesha Banjara · Bennie Nkwantabisa · Gil Silva · Henry Chang
 </p>
 
 ---
@@ -379,10 +381,10 @@ like an "S" on Selli red (#820202), rendered from `assets/icon-artwork.png` by
 
 | Member | Main areas |
 |---|---|
-| Amesha | Listing details and your listings, item alerts and push notifications |
-| Bennie | Wireframes and tab navigation, browse filters and tags, seller pages, reports, usability and accessibility fixes |
-| Gil | Build leader; Supabase schema and security, accounts and profiles, onboarding, guest preview, sharing, accessibility, brand |
-| Henry | Campus map, pickup-spot search, photo uploads, listing form layout |
+| Amesha Banjara | Listing details and your listings, item alerts and push notifications |
+| Bennie Nkwantabisa | Wireframes and tab navigation, browse filters and tags, seller pages, reports, usability and accessibility fixes |
+| Gil Silva | Build leader; Supabase schema and security, accounts and profiles, onboarding, guest preview, sharing, accessibility, brand |
+| Henry Chang | Campus map, pickup-spot search, photo uploads, listing form layout |
 
 ## References
 
