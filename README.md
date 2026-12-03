@@ -377,15 +377,6 @@ like an "S" on Selli red (#820202), rendered from `assets/icon-artwork.png` by
 - **Share links** open only on phones with Selli installed.
 - **iPad:** not supported (`supportsTablet: false`).
 
-## Team
-
-| Member | Main areas |
-|---|---|
-| Amesha Banjara | Listing details and your listings, item alerts and push notifications |
-| Bennie Nkwantabisa | Wireframes and tab navigation, browse filters and tags, seller pages, reports, usability and accessibility fixes |
-| Gil Silva | Build leader; Supabase schema and security, accounts and profiles, onboarding, guest preview, sharing, accessibility, brand |
-| Henry Chang | Campus map, pickup-spot search, photo uploads, listing form layout |
-
 ## References
 
 - [Expo development builds](https://docs.expo.dev/develop/development-builds/introduction/) ·
