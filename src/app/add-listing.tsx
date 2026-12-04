@@ -48,6 +48,7 @@ import { supabase } from '../lib/supabase';
 import { useAccessibility, useSheetAnimation } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
 import { useProfile } from '../providers/ProfileProvider';
+import { hasContactMethod } from '../lib/contact-seller';
 import { successFeedback } from '../lib/haptics';
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 import { colors } from '../theme';
@@ -438,13 +439,13 @@ export default function AddListingScreen() {
   }
 
   /**
-   * Buyers reach sellers by email, so a listing posted without a contact email
-   * leaves buyers with no way to get in touch. Before a first post, offer the
-   * account email or a trip to Edit profile. Returns true when posting can go on.
+   * Buyers reach sellers by email or phone, so a listing posted without either
+   * leaves buyers with no way to get in touch. Before posting, offer the account
+   * email or a trip to Edit profile. Returns true when posting can go on.
    */
-  function ensureContactEmail(): Promise<boolean> {
+  function ensureContactMethod(): Promise<boolean> {
     // Profile not loaded (offline or still loading): don't block posting on it.
-    if (!profile || profile.contact_email?.trim()) return Promise.resolve(true);
+    if (!profile || hasContactMethod(profile)) return Promise.resolve(true);
     const accountEmail = user?.email ?? null;
 
     return new Promise((resolve) => {
@@ -470,12 +471,12 @@ export default function AddListingScreen() {
       Alert.alert(
         'How should buyers reach you?',
         accountEmail
-          ? `Buyers contact sellers by email. Selli will show ${accountEmail} on your listings unless you choose a different address.`
-          : 'Buyers contact sellers by email. Add a contact email in your profile before posting.',
+          ? `Buyers contact sellers by email or phone. Selli can show ${accountEmail} on your listings, or you can add a different email or a phone number.`
+          : 'Buyers contact sellers by email or phone. Add one in your profile before posting.',
         [
           { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
           ...(accountEmail ? [{ text: `Use ${accountEmail}`, onPress: () => void useAccountEmail() }] : []),
-          { text: accountEmail ? 'Use a different email' : 'Edit profile', onPress: openProfile },
+          { text: accountEmail ? 'Add email or phone' : 'Edit profile', onPress: openProfile },
         ],
         { cancelable: true, onDismiss: () => resolve(false) },
       );
@@ -502,7 +503,7 @@ export default function AddListingScreen() {
       condition: CONDITION_DB[condition],
       status: isEditing ? labelToStatus(availability) : 'available',
     };
-    if (!isEditing && !(await ensureContactEmail())) return;
+    if (!isEditing && !(await ensureContactMethod())) return;
 
     const { tagIds, complete } = resolveTagIds(selectedTags, dbTags);
     if (!complete) {

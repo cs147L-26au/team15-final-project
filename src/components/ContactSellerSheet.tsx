@@ -3,6 +3,7 @@ import {
   Alert,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,7 +13,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { mapsSearchUrl, sellerEmailUrl, venmoProfileUrl } from "../lib/contact-seller";
+import {
+  formatContactPhone,
+  mapsSearchUrl,
+  sellerCallUrl,
+  sellerEmailUrl,
+  sellerSmsUrl,
+  venmoProfileUrl,
+} from "../lib/contact-seller";
 import { formatPaymentSummary } from "../lib/payment-methods";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
 import Avatar from "./Avatar";
@@ -22,6 +30,7 @@ export type SellerContact = {
   name: string;
   avatarUrl: string | null;
   contactEmail: string | null;
+  contactPhone: string | null;
   paymentMethods: string[];
   venmoUsername: string | null;
 };
@@ -89,14 +98,55 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
                 <Ionicons color={colors.onPrimary} name="mail-outline" size={18} />
                 <Text style={styles.primaryText}>Email {firstName}</Text>
               </TouchableOpacity>
-            ) : (
+            ) : null}
+
+            {seller.contactPhone ? (
+              <View style={styles.phoneRow}>
+                <TouchableOpacity
+                  accessibilityHint="Opens your texting app with a message ready to send"
+                  accessibilityLabel={`Text ${firstName}`}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    void open(
+                      sellerSmsUrl(seller.contactPhone!, listingName, seller.name, Platform.OS === "ios" ? "ios" : "android"),
+                      "This phone can't send text messages.",
+                    )
+                  }
+                  style={[seller.contactEmail ? styles.phoneBtn : styles.primaryBtn, styles.flex]}
+                >
+                  <Ionicons
+                    color={seller.contactEmail ? colors.text : colors.onPrimary}
+                    name="chatbubble-outline"
+                    size={18}
+                  />
+                  <Text style={seller.contactEmail ? styles.phoneText : styles.primaryText}>Text</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityHint="Starts a phone call"
+                  accessibilityLabel={`Call ${firstName}`}
+                  accessibilityRole="button"
+                  onPress={() => void open(sellerCallUrl(seller.contactPhone!), "This phone can't make calls.")}
+                  style={[styles.phoneBtn, styles.flex]}
+                >
+                  <Ionicons color={colors.text} name="call-outline" size={18} />
+                  <Text style={styles.phoneText}>Call</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            {seller.contactPhone ? (
+              <Text selectable style={styles.muted}>
+                {firstName}'s number: {formatContactPhone(seller.contactPhone)}
+              </Text>
+            ) : null}
+
+            {!seller.contactEmail && !seller.contactPhone ? (
               <View style={styles.notice}>
                 <Ionicons color={colors.textSecondary} name="mail-unread-outline" size={18} />
                 <Text style={styles.noticeText}>
-                  {firstName} hasn't added a contact email yet, so there's no way to reach them in Selli right now. Save this item to keep an eye on it, and check back soon.
+                  {firstName} hasn't added an email or phone number yet, so there's no way to reach them right now. Save this item to keep an eye on it, and check back soon.
                 </Text>
               </View>
-            )}
+            ) : null}
 
             <Text accessibilityRole="header" style={styles.sectionTitle}>Payment</Text>
             {payment ? (
@@ -186,6 +236,18 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primaryText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
+  phoneRow: { flexDirection: "row", gap: 10 },
+  phoneBtn: {
+    alignItems: "center",
+    borderColor: colors.borderStrong,
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    minHeight: 50,
+  },
+  phoneText: { color: colors.text, fontSize: 16, fontWeight: "600" },
   notice: {
     alignItems: "center",
     backgroundColor: "#F5F5F5",

@@ -75,6 +75,7 @@ export async function updateProfile(
   changes: {
     avatar_path?: string | null;
     contact_email?: string | null;
+    contact_phone?: string | null;
     display_name?: string;
     payment_methods?: string[];
     venmo_username?: string | null;
@@ -88,6 +89,19 @@ export async function updateProfile(
     .single();
   if (error) throw toError(error);
   return data;
+}
+
+/**
+ * Whether the person has a listing a buyer could still ask about (not sold).
+ * Returns false if the check fails, so callers never block on a network error.
+ */
+export async function hasItemsForSale(userId: string): Promise<boolean> {
+  const { count, error } = await supabase
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .neq("status", "sold");
+  return !error && (count ?? 0) > 0;
 }
 
 export async function uploadAvatar(

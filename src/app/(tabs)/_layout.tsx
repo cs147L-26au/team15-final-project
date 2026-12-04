@@ -2,6 +2,7 @@ import { Redirect, router, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 
+import ContactInfoReminder from '../../components/ContactInfoReminder';
 import { FullScreenLoader } from '../../components/ui';
 import { cachedOnboardingStatus, hasCompletedOnboarding } from '../../lib/onboarding';
 import { takeSharedListing } from '../../lib/share-listing';
@@ -51,50 +52,53 @@ export default function TabsLayout() {
   }
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        // No fixed height: the tab bar sizes itself to the safe area and the text size.
-        tabBarStyle: {
-          borderTopColor: colors.border,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '400',
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Browse',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="grid-outline" size={size} color={color as string | undefined} />
-          ),
+    <>
+      {userId ? <ContactInfoReminder /> : null}
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
+          // No fixed height: the tab bar sizes itself to the safe area and the text size.
+          tabBarStyle: {
+            borderTopColor: colors.border,
+          },
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: '400',
+          },
         }}
-      />
-      {/* Your listings are on Me now; this route only redirects old links there. */}
-      <Tabs.Screen name="my-items" options={{ href: null }} />
-      <Tabs.Screen
-        name="map"
-        options={{
-          title: 'Map',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="map-outline" size={size} color={color as string | undefined} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Me',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-circle-outline" size={size} color={color as string | undefined} />
-          ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Browse',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="grid-outline" size={size} color={color as string | undefined} />
+            ),
+          }}
+        />
+        {/* Your listings are on Me now; this route only redirects old links there. */}
+        <Tabs.Screen name="my-items" options={{ href: null }} />
+        <Tabs.Screen
+          name="map"
+          options={{
+            title: 'Map',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="map-outline" size={size} color={color as string | undefined} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Me',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="person-circle-outline" size={size} color={color as string | undefined} />
+            ),
+          }}
+        />
+      </Tabs>
+    </>
   );
 }

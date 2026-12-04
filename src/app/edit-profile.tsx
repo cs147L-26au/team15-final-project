@@ -18,7 +18,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../components/Avatar";
 import { Button, ErrorMessage } from "../components/ui";
-import { normalizeContactEmail, validateContactEmail } from "../lib/contact-seller";
+import {
+  formatContactPhone,
+  normalizeContactEmail,
+  normalizeContactPhone,
+  validateContactEmail,
+  validateContactPhone,
+} from "../lib/contact-seller";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
@@ -27,7 +33,7 @@ import {
   toPaymentMethods,
   validateVenmoUsername,
 } from "../lib/payment-methods";
-import { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from "../lib/profile";
+import { DISPLAY_NAME_MAX_LENGTH, hasItemsForSale, validateDisplayName } from "../lib/profile";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
@@ -49,6 +55,9 @@ export default function EditProfileScreen() {
   );
   const [venmoUsername, setVenmoUsername] = useState(profile?.venmo_username ?? "");
   const [contactEmail, setContactEmail] = useState(profile?.contact_email ?? "");
+  const [contactPhone, setContactPhone] = useState(() =>
+    profile?.contact_phone ? formatContactPhone(profile.contact_phone) : "",
+  );
   const loadedPaymentFor = useRef(profile ? profile.id : null);
 
   // The profile may still be loading when this screen opens.
@@ -63,6 +72,7 @@ export default function EditProfileScreen() {
     setPaymentMethods(toPaymentMethods(profile.payment_methods));
     setVenmoUsername(profile.venmo_username ?? "");
     setContactEmail(profile.contact_email ?? "");
+    setContactPhone(profile.contact_phone ? formatContactPhone(profile.contact_phone) : "");
   }, [profile]);
 
   if (!user) {
@@ -115,18 +125,28 @@ export default function EditProfileScreen() {
     const validationError =
       validateDisplayName(displayName) ??
       validateContactEmail(contactEmail) ??
+      validateContactPhone(contactPhone) ??
       (acceptsVenmo ? validateVenmoUsername(venmoUsername) : null);
     if (validationError) {
       setError(validationError);
       return;
     }
 
+    const email = normalizeContactEmail(contactEmail) || null;
+    const phone = normalizeContactPhone(contactPhone) || null;
     const payment = paymentChanges(paymentMethods, venmoUsername);
     setIsSaving(true);
     try {
+      // Buyers of items still for sale need some way to reach the seller.
+      if (!email && !phone && (await hasItemsForSale(user!.id))) {
+        setError("You have items for sale, so buyers need a way to reach you. Add an email or a phone number.");
+        return;
+      }
       await saveProfileDetails({
         displayName,
-        contactEmail: normalizeContactEmail(contactEmail) || null,
+        contactEmail: email,
+        // Only send the phone when it changed, so saving works before it's ever set.
+        contactPhone: phone === (profile?.contact_phone ?? null) ? undefined : phone,
         paymentMethods: payment.payment_methods,
         venmoUsername: payment.venmo_username,
       });
@@ -210,9 +230,10 @@ export default function EditProfileScreen() {
 
           <View style={styles.field}>
             <View style={styles.labelRow}>
-              <Text style={styles.label}>How buyers can reach you</Text>
-              <Text style={styles.counter}>Optional</Text>
+              <Text accessibilityRole="header" style={styles.label}>How buyers can reach you</Text>
+              <Text style={styles.counter}>Email or phone</Text>
             </View>
+            <Text style={styles.sublabel}>Email</Text>
             <TextInput
               inputAccessoryViewID="edit-profile-keyboard"
               accessibilityHint="Buyers see this on your listings so they can contact you"
@@ -239,8 +260,24 @@ export default function EditProfileScreen() {
                 <Text style={styles.useEmailLink}>Use {user.email}</Text>
               </TouchableOpacity>
             ) : null}
+            <Text style={styles.sublabel}>Phone</Text>
+            <TextInput
+              inputAccessoryViewID="edit-profile-keyboard"
+              accessibilityHint="Buyers can text or call this number about your listings"
+              accessibilityLabel="Phone number for buyers"
+              autoComplete="tel"
+              editable={!isBusy}
+              keyboardType="phone-pad"
+              maxLength={24}
+              onChangeText={setContactPhone}
+              placeholder="(650) 555-0123"
+              placeholderTextColor={colors.textMuted}
+              style={styles.input}
+              textContentType="telephoneNumber"
+              value={contactPhone}
+            />
             <Text style={styles.hint}>
-              Signed-in buyers see this on your listings so they can arrange pickup. Leave it blank to stay private.
+              Signed-in buyers see these on your listings so they can arrange pickup. You need at least one to post.
             </Text>
           </View>
 
@@ -375,6 +412,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   hint: { fontSize: 12, color: colors.textMuted, lineHeight: 17 },
+  sublabel: { fontSize: 13, color: colors.textSecondary, marginTop: 4 },
   useEmailLink: { color: colors.text, fontSize: 13, textDecorationLine: "underline" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   chip: {

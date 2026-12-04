@@ -32,6 +32,8 @@ type ProfileContextValue = {
 type ProfileDetails = {
   displayName: string;
   contactEmail: string | null;
+  /** Leave out to keep the saved phone number as it is. */
+  contactPhone?: string | null;
   paymentMethods: string[];
   venmoUsername: string | null;
 };
@@ -77,12 +79,13 @@ export function ProfileProvider({ children }: PropsWithChildren) {
   }, [userId, refreshProfile]);
 
   const saveProfileDetails = useCallback(
-    async ({ displayName, contactEmail, paymentMethods, venmoUsername }: ProfileDetails) => {
+    async ({ displayName, contactEmail, contactPhone, paymentMethods, venmoUsername }: ProfileDetails) => {
       if (!userId) throw new Error("Sign in again to update your profile.");
       await applyProfile(
         await updateProfile(userId, {
           display_name: displayName.trim(),
           contact_email: contactEmail,
+          ...(contactPhone === undefined ? {} : { contact_phone: contactPhone }),
           payment_methods: paymentMethods,
           venmo_username: venmoUsername,
         }),

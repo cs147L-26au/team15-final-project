@@ -61,6 +61,8 @@ Zelle) and the two people meet in person.
   saved spots are offered the next time you list something.
 - Mark items **Available**, **Reserved**, or **Sold** (with a confirmation before
   selling), edit them, or delete them.
+- Every seller is reachable: posting requires an email or phone number on your
+  profile, and sellers who listed before that rule are asked to add one.
 
 **Campus map**
 - Every public pickup spot that has items for sale, with a count on each pin.
@@ -70,11 +72,11 @@ Zelle) and the two people meet in person.
   and every 20 seconds.
 
 **Save, alert, and contact**
-- Save items with the heart and group them into named collections.
+- Save items with the bookmark and group them into named collections.
 - **Item alerts:** save a keyword ("desk lamp", "mini fridge") and get a push
   notification when a matching item is posted.
-- **Contact seller:** a pre-filled email to the seller, their payment options,
-  and pickup instructions.
+- **Contact seller:** email, text, or call the seller with a message about the
+  item already written, plus their payment options and pickup instructions.
 - **Share** a listing through the phone's share sheet. The link opens the item
   in Selli, even after signing in first.
 - Seller pages, and reporting a listing or a seller that breaks the community
@@ -84,7 +86,8 @@ Zelle) and the two people meet in person.
 - Email sign-up with confirmation that returns to the app, persistent sessions,
   and password changes.
 - A three-step welcome tour that ends with agreeing to the community norms.
-- A profile with a photo, display name, contact email, and payment methods.
+- A profile with a photo, display name, contact email and phone, and payment
+  methods.
 - **Guest preview:** "Continue as guest" opens the real screens with clearly
   labeled sample data, and explains why an account is needed for posting,
   saving, or contacting.
@@ -112,7 +115,7 @@ teaching team and classmates and changed the product based on what we heard:
 
 | What we heard | What we changed |
 |---|---|
-| "I can't contact the seller." | A Contact seller sheet: pre-filled email, payment methods, and the pickup spot. |
+| "I can't contact the seller." | A Contact seller sheet (email, text, or call, with the message pre-filled), payment methods, and the pickup spot. Every seller must add an email or phone. |
 | Multiple shops per person felt like Etsy, not a move-out sale. | Removed shops. Each listing has its own pickup spot, and the map shows spots with their items. |
 | Showing shop locations could reveal where people live. | Only public pickup spots that sellers choose; no device location is ever requested. |
 | On the map, the important information needed scrolling. | A full-screen map with a pin sheet and a searchable list of spots. |
@@ -135,7 +138,7 @@ teaching team and classmates and changed the product based on what we heard:
   loaded spots when a refresh fails. Photo uploads are resized to 1600 px JPEG and
   rejected over 6 MB, and camera denial offers the library and a Settings
   shortcut.
-- **Testing:** 99 unit tests, 4 pgTAP database test files, and 3 Maestro
+- **Testing:** 104 unit tests, 4 pgTAP database test files, and 3 Maestro
   end-to-end flows (see [Testing](#testing)).
 
 ## Quick start
@@ -234,7 +237,7 @@ wireframes/            Original wireframes from the proposal
 The schema is defined by the migrations in `supabase/migrations/`, applied in
 order: listings, images, tags, pickup spots, saved items, Storage and its
 policies, security hardening, payment methods, collections, contact email,
-seller-created tags, reports, and item alerts. Team 15's hosted project already
+seller-created tags, reports, item alerts, and contact phone. Team 15's hosted project already
 has all of them; **don't replay them against it**. For a new project, apply
 them with `npx supabase db push`. The item alerts migration needs the
 `pg_net` extension, which it enables.
@@ -248,7 +251,7 @@ for the Storage-policy repair notes.
 
 ```sh
 npm run typecheck        # TypeScript
-npm test                 # 99 unit tests (Node 22.23.3)
+npm test                 # 104 unit tests (Node 22.23.3)
 npx supabase test db     # pgTAP: RLS, Storage, item alerts (needs Docker + `npx supabase start`)
 npm run test:e2e         # Maestro flows: smoke, browse and navigation, listing lifecycle
 ```
@@ -370,8 +373,8 @@ like an "S" on Selli red (#820202), rendered from `assets/icon-artwork.png` by
 
 ## Known limitations
 
-- **Messaging:** in-app messages are a stretch goal; the chat icon says they're
-  coming soon. Buyers contact sellers by email.
+- **Messaging:** in-app chat was a stretch goal and isn't built. Buyers email,
+  text, or call the seller from **Contact seller**.
 - **Android push:** the build has no Firebase credentials, so on Android item
   alerts appear while Selli is open, not as background pushes.
 - **Share links** open only on phones with Selli installed.
