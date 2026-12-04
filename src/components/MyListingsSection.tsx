@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } fr
 
 import StatusPill from './StatusPill';
 import { Button, ErrorMessage } from './ui';
+import { hasContactMethod } from '../lib/contact-seller';
 import { listingIconName, type Status } from '../lib/listing-display';
 import { previewMyListings } from '../lib/preview-data';
 import { supabase } from '../lib/supabase';
@@ -143,19 +144,19 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
       </Button>
 
       {/* Buyers contact sellers by email; without one, every listing here is a dead end for them. */}
-      {user && profile && !profile.contact_email?.trim() && myListings.some((l) => l.status !== 'Sold') ? (
+      {user && profile && !hasContactMethod(profile) && myListings.some((l) => l.status !== 'Sold') ? (
         <View accessibilityRole="alert" style={styles.nudge}>
           <View style={styles.nudgeRow}>
             <Ionicons color="#7A4F00" name="mail-unread-outline" size={20} />
             <View style={styles.nudgeText}>
               <Text style={styles.nudgeTitle}>Buyers can't reach you yet</Text>
               <Text style={styles.nudgeBody}>
-                Add a contact email so buyers can ask about your listings. It shows only to signed-in students.
+                Add a contact email or phone number so buyers can ask about your listings. Only signed-in students see it.
               </Text>
             </View>
           </View>
           <Button onPress={() => router.push('/edit-profile')} variant="secondary">
-            Add contact email
+            Add email or phone
           </Button>
         </View>
       ) : null}

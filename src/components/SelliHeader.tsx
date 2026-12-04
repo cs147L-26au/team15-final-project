@@ -1,17 +1,8 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useOffers } from '../providers/OffersProvider';
 import { colors } from '../theme';
-
-/** Placeholder until messaging ships; shared by every screen with a messages icon. */
-export function showMessagesComingSoon() {
-  Alert.alert(
-    'Messages are coming soon',
-    "Soon you'll be able to chat with buyers and sellers right here. For now, tap Contact seller on a listing to email them and plan your pickup.",
-    [{ text: 'Got it' }],
-  );
-}
 
 export default function SelliHeader() {
   const { actionCount } = useOffers();
@@ -43,16 +34,6 @@ export default function SelliHeader() {
           style={styles.iconBtn}
         >
           <Ionicons name="notifications-outline" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityHint="Messaging is coming soon"
-          accessibilityLabel="Messages"
-          accessibilityRole="button"
-          hitSlop={8}
-          onPress={showMessagesComingSoon}
-          style={styles.iconBtn}
-        >
-          <Ionicons name="chatbubbles-outline" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
     </View>

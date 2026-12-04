@@ -139,6 +139,7 @@ function LiveListingDetail({ id }: { id: string }) {
   const [sellerAvatarUrl, setSellerAvatarUrl] = useState<string | null>(null);
   const [sellerContact, setSellerContact] = useState<Omit<SellerContact, 'name' | 'avatarUrl'>>({
     contactEmail: null,
+    contactPhone: null,
     paymentMethods: [],
     venmoUsername: null,
   });
@@ -181,6 +182,7 @@ function LiveListingDetail({ id }: { id: string }) {
         setSellerName(seller?.name ?? null);
         setSellerContact({
           contactEmail: null,
+          contactPhone: null,
           paymentMethods: seller?.paymentMethods ?? [],
           venmoUsername: seller?.venmoUsername ?? null,
         });
@@ -242,6 +244,7 @@ function LiveListingDetail({ id }: { id: string }) {
       const seller = profileRes.data;
       setSellerContact({
         contactEmail: seller?.contact_email ?? null,
+        contactPhone: seller?.contact_phone ?? null,
         paymentMethods: seller?.payment_methods ?? [],
         venmoUsername: seller?.venmo_username ?? null,
       });
