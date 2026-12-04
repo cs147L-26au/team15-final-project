@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -13,7 +14,7 @@ import {
   toggleValue,
 } from "../lib/listing-filters";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
-import { type Colors } from "../theme";
+import { type Colors, radius, typography } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
@@ -173,36 +174,38 @@ const makeStyles = (colors: Colors) =>
   backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     maxHeight: "85%",
     paddingHorizontal: 20,
     paddingTop: 8,
   },
   handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
+  title: { ...typography.heading, color: colors.text, flex: 1 },
   resetBtn: { justifyContent: "center", minHeight: 44, paddingLeft: 12 },
   resetText: { color: colors.text, fontSize: 15, textDecorationLine: "underline" },
   scroll: { flexGrow: 0 },
   body: { gap: 20, paddingBottom: 16, paddingTop: 4 },
   section: { gap: 10 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between" },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600" },
+  sectionTitle: { ...typography.bodyStrong, color: colors.text },
   sectionHint: { color: colors.textMuted, fontSize: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  // Unselected chips are soft fills; the selected one is Cardinal, with weight as well as color.
   chip: {
     alignItems: "center",
-    borderColor: colors.borderStrong,
-    borderRadius: 18,
-    borderWidth: 1,
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.surfaceMuted,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
     justifyContent: "center",
     minHeight: 36,
     paddingHorizontal: 14,
   },
-  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { color: colors.text, fontSize: 14 },
-  chipTextSelected: { color: colors.onPrimary, fontWeight: "600" },
+  chipSelected: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
+  chipText: { color: colors.text, fontSize: 14, fontWeight: "500" },
+  chipTextSelected: { color: colors.link, fontWeight: "700" },
   applyBtn: {
     alignItems: "center",
     backgroundColor: colors.ink,
@@ -212,5 +215,5 @@ const makeStyles = (colors: Colors) =>
     marginBottom: 8,
     marginTop: 4,
   },
-  applyText: { color: colors.onInk, fontSize: 16, fontWeight: "600" },
+  applyText: { color: colors.onInk, fontSize: 16, fontWeight: "700" },
 });

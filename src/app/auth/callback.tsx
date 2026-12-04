@@ -1,5 +1,6 @@
 import { Redirect, router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorMessage, FullScreenLoader } from "../../components/ui";

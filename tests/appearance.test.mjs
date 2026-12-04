@@ -36,7 +36,7 @@ for (const [name, palette] of [["light", lightColors], ["dark", darkColors]]) {
       ["text", "background"], ["text", "surfaceMuted"], ["textBody", "background"], ["textSecondary", "background"],
       ["textSecondary", "surfaceMuted"], ["textMuted", "background"], ["textMuted", "surfaceMuted"],
       ["onPrimary", "primary"], ["onInk", "ink"], ["link", "background"], ["danger", "background"],
-      ["onPrimary", "dangerFill"], ["onPrimary", "successFill"], ["success", "background"], ["success", "successSurface"],
+      ["onFill", "dangerFill"], ["onFill", "successFill"], ["success", "background"], ["success", "successSurface"],
       ["warning", "warningSurface"], ["link", "accentSurface"], ["text", "selectedFill"],
     ];
     for (const [fg, bg] of pairs) {

@@ -1,10 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import EmptyState from "../components/EmptyState";
 import { useGuestSignIn } from "../components/GuestPreviewBanner";
+import PriceTagsArt from "../components/illustrations/PriceTagsArt";
 import ScreenHeader from "../components/ScreenHeader";
 import { Button, ErrorMessage } from "../components/ui";
 import {
@@ -61,8 +64,12 @@ export default function OffersScreen() {
       <ScreenHeader backTo="/(tabs)" inset title="Offers" />
       {!user ? (
         <View style={styles.signedOut}>
-          <Text style={styles.empty}>Sign in to make offers and see offers on your listings.</Text>
-          <Button onPress={() => void signIn()}>Sign in</Button>
+          <EmptyState
+            action={{ label: "Sign in", onPress: () => void signIn() }}
+            art={<PriceTagsArt />}
+            body="Make offers on things you want and answer offers on your listings."
+            title="Sign in to see offers"
+          />
         </View>
       ) : (
         <ScrollView
@@ -98,20 +105,20 @@ export default function OffersScreen() {
           {error ? <ErrorMessage message={error} /> : null}
 
           {mine.length === 0 && !isLoading ? (
-            <View style={styles.emptyState}>
-              <Ionicons color={colors.textSecondary} name="pricetags-outline" size={32} />
-              <Text style={styles.emptyTitle}>{tab === "buying" ? "No offers yet" : "No offers on your listings yet"}</Text>
-              <Text style={styles.empty}>
-                {tab === "buying"
-                  ? "Tap Make an offer on any listing to send the seller your price."
-                  : "When someone makes an offer on something you're selling, it shows up here."}
-              </Text>
-              {tab === "buying" ? (
-                <Button onPress={() => router.navigate("/(tabs)")} variant="secondary">
-                  Browse listings
-                </Button>
-              ) : null}
-            </View>
+            <EmptyState
+              action={
+                tab === "buying"
+                  ? { label: "Find something", onPress: () => router.navigate("/(tabs)") }
+                  : { label: "Sell something", onPress: () => router.push("/add-listing"), variant: "secondary" }
+              }
+              art={<PriceTagsArt />}
+              body={
+                tab === "buying"
+                  ? "Spot something you like? Make an offer and the seller gets it right away."
+                  : "When someone makes an offer on something you're selling, it lands here."
+              }
+              title="No offers yet."
+            />
           ) : null}
 
           <Section names={names} me={me} offers={needsYou} title="Needs you" />
@@ -185,7 +192,7 @@ const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 16, paddingBottom: 40 },
-  signedOut: { gap: 16, padding: 20 },
+  signedOut: { flex: 1, justifyContent: "center", padding: 20, paddingBottom: 80 },
   segment: {
     backgroundColor: colors.surfaceMuted,
     borderRadius: radius.md,

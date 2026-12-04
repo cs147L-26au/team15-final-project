@@ -7,11 +7,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { MAX_REPORT_DETAILS, REPORT_REASONS, submitReport, type ReportReason, type ReportSubject } from "../lib/reports";

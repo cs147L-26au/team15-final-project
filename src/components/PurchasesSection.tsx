@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 
 import { formatCents, needsAction, type OfferSummary, statusLabel } from "../lib/offers";
 import { useAuth } from "../providers/AuthProvider";

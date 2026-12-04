@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { ActivityIndicator, Linking, StyleSheet, Text, TouchableOpacity, TurboModuleRegistry, View } from "react-native";
+import { ActivityIndicator, Linking, StyleSheet, TouchableOpacity, TurboModuleRegistry, View } from "react-native";
+import { Text } from "./Typography";
 import { WebView } from "react-native-webview";
 import { campusMapHtml, MAP_USER_AGENT, scriptJson, type MapViewCommand } from "../lib/campus-map";
 import { MOTION_DURATION_MS } from "../lib/accessibility";

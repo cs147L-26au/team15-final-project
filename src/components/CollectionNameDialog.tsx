@@ -6,11 +6,10 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "./Typography";
 
 import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/collections";
 

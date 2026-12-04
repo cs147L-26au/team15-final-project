@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 
 import { tapFeedback } from "../lib/haptics";
 import { addAlert, fetchAlerts, keywordProblem, normalizeKeyword } from "../lib/listing-alerts";

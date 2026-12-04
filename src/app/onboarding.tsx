@@ -5,22 +5,22 @@ import { type ComponentRef, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
-  Platform,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { markOnboardingComplete } from "../lib/onboarding";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
+import Wordmark from "../components/Wordmark";
 import { type Colors } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
@@ -159,7 +159,7 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.topBar}>
-        <Text style={styles.brand}>Selli</Text>
+        <Wordmark size={24} />
         {isReview ? (
           <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => goBack("/(tabs)/profile")} style={styles.topAction}>
             <Ionicons name="close" size={24} color={colors.text} />
@@ -303,14 +303,6 @@ const makeStyles = (colors: Colors) =>
     justifyContent: "space-between",
     minHeight: 52,
     paddingHorizontal: 20,
-  },
-  brand: {
-    color: colors.text,
-    fontSize: 28,
-    ...Platform.select({
-      ios: { fontFamily: "Snell Roundhand" },
-      default: { fontFamily: "serif", fontStyle: "italic" as const },
-    }),
   },
   topAction: { alignItems: "flex-end", justifyContent: "center", minHeight: 44, minWidth: 52 },
   skip: { color: colors.textSecondary, fontSize: 15, fontWeight: "500" },

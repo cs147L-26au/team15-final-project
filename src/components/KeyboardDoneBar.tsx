@@ -1,4 +1,5 @@
-import { InputAccessoryView, Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { InputAccessoryView, Keyboard, Platform, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 
 import { type Colors } from "../theme";
 import { useThemedStyles } from "../providers/ThemeProvider";

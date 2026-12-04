@@ -65,3 +65,21 @@ export function tagSummary(tags: readonly string[]) {
   if (tags.length === 0) return null;
   return tags.length === 1 ? tags[0] : `${tags[0]} +${tags.length - 1}`;
 }
+
+/** Compact age for cards: "Just now", "5h", "3d", "2w", or "Nov 12". */
+export function shortAgo(iso: string | null | undefined, now: Date = new Date()) {
+  if (!iso) return null;
+  const posted = new Date(iso);
+  if (Number.isNaN(posted.getTime())) return null;
+  const elapsed = now.getTime() - posted.getTime();
+  if (elapsed < HOUR) return "Just now";
+  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h`;
+  if (elapsed < 7 * DAY) return `${Math.floor(elapsed / DAY)}d`;
+  if (elapsed < 28 * DAY) return `${Math.floor(elapsed / (7 * DAY))}w`;
+  return posted.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** The quiet line under a card's name: category, then where to pick it up or how new it is. */
+export function cardDetail(tags: readonly string[], pickupName: string | null | undefined, ago: string | null) {
+  return [tags[0], pickupName || ago].filter(Boolean).join(" · ");
+}

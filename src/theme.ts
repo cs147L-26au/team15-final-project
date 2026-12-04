@@ -5,97 +5,199 @@
 export type Colors = { [K in keyof typeof lightColors]: string };
 
 export const lightColors = {
-  text: "#111111",
+  /** Ink: headlines, prices, body text. */
+  text: "#171717",
   /** Body copy a step softer than text: descriptions, notes. */
-  textBody: "#3D3D3D",
-  textSecondary: "#5C5C5C",
-  /** Placeholders, hints, chevrons. 5.7:1 on white and 4.9:1 on the lightest greys (#EDEDED and up). */
-  textMuted: "#666666",
+  textBody: "#3A3735",
+  textSecondary: "#666666",
+  /** Placeholders, hints, chevrons. 5.8:1 on white and 5.3:1 on the warm greys. */
+  textMuted: "#625D58",
   background: "#FFFFFF",
-  surfaceMuted: "#F7F7F7",
-  /** Photo placeholders, sold labels, stronger grey fills. */
-  surfaceStrong: "#EDEDED",
-  /** Warm grey behind listing icons when there's no photo. */
-  placeholder: "#F4F3F0",
-  /** The chosen option in a grey segmented control (Me, Offers). */
-  selectedFill: "#E3E3E3",
-  border: "#E0E0E0",
-  /** Borders that outline a control (inputs, chips, outline buttons): 3:1 on white for WCAG 1.4.11. */
-  borderStrong: "#949494",
-  /** Selli blue: primary buttons, selected chips and tabs. 6.1:1 with white text. */
-  primary: "#1F5FBF",
+  /** Warm neutral: search fields, grouped rows, quiet panels. */
+  surfaceMuted: "#F4F2EF",
+  /** A step deeper: sold labels, pressed states. */
+  surfaceStrong: "#EBE7E2",
+  /** Behind listing illustrations when there's no photo. */
+  placeholder: "#F4F2EF",
+  /** The chosen option in a neutral segmented control. */
+  selectedFill: "#E7E3DE",
+  border: "#E5E2DF",
+  /** Borders that outline a control (inputs, outline buttons): 3:1 on white for WCAG 1.4.11. */
+  borderStrong: "#878079",
+  /** Primary actions are near-black, not a brand color. */
+  primary: "#171717",
   onPrimary: "#FFFFFF",
-  /** Blue used as text or an icon on the page background (links, "your turn"). */
-  link: "#1F5FBF",
+  /** Cardinal as text or an icon: links, selected tabs and categories, small highlights. */
+  link: "#8C1515",
   /** Near-black fills (badges, map pins, dark buttons) and the text that sits on them. */
-  ink: "#111111",
+  ink: "#171717",
   onInk: "#FFFFFF",
   danger: "#B42318",
   /** Red behind white text (destructive buttons). */
   dangerFill: "#B42318",
+  /** Text on dangerFill and successFill: white in both modes. */
+  onFill: "#FFFFFF",
   dangerSurface: "#FEF3F2",
   dangerBorder: "#FECDCA",
-  /** One green for success text, badges, and icons (passes on white and on successSurface). */
-  success: "#1E6B37",
-  successFill: "#1E6B37",
-  successSurface: "#E8F5EC",
+  /** Palo Alto green: completed and positive states, free items. */
+  success: "#175E54",
+  successFill: "#175E54",
+  successSurface: "#E3EBE1",
+  /** Pending and on-hold states. */
   warning: "#7A4F00",
   warningSurface: "#FFF3DC",
-  accent: "#1F5FBF",
-  accentSurface: "#EAF1FD",
+  /** Cardinal, used sparingly: about 5% of an ordinary screen. */
+  accent: "#8C1515",
+  accentSurface: "#F6E5E5",
+  /** Warm ivory: illustration fills and soft brand panels. */
+  ivory: "#F8F2E7",
   /** Shown behind the map while tiles load. */
-  mapBackground: "#EDF0E9",
+  mapBackground: "#EEEDE7",
   /** Translucent fill for controls that float over photos and the map. */
   overlay: "rgba(255,255,255,0.92)",
   /** Dimmed backdrop behind sheets and dialogs. */
   backdrop: "rgba(0,0,0,0.35)",
 };
 
-/** Dark versions. Text pairs are checked at 4.5:1 or more on background and surfaceMuted. */
+/**
+ * Dark versions: layered warm near-blacks rather than an inverted palette, a lighter
+ * Cardinal for links and selection, and light primary buttons. Text pairs are checked
+ * at 4.5:1 or more on background and surfaceMuted (tests/appearance.test.mjs).
+ */
 export const darkColors: Colors = {
-  text: "#F2F2F7",
-  textBody: "#D1D1D6",
-  textSecondary: "#AEAEB2",
-  textMuted: "#98989F",
-  background: "#121214",
-  surfaceMuted: "#1C1C1E",
-  surfaceStrong: "#2C2C2E",
-  placeholder: "#232325",
-  selectedFill: "#3A3A3C",
-  border: "#2C2C2E",
-  borderStrong: "#76767C",
-  primary: "#2F6FDB",
-  onPrimary: "#FFFFFF",
-  link: "#6EA0F5",
-  ink: "#F2F2F7",
-  onInk: "#111111",
-  danger: "#FF7A70",
-  dangerFill: "#C93B36",
+  text: "#F5F1EC",
+  textBody: "#DCD5CE",
+  textSecondary: "#B3ACA5",
+  textMuted: "#A39C95",
+  background: "#141210",
+  surfaceMuted: "#1F1C19",
+  surfaceStrong: "#2B2724",
+  placeholder: "#24201D",
+  selectedFill: "#36312D",
+  border: "#2F2A26",
+  borderStrong: "#7D766F",
+  primary: "#F5F1EC",
+  onPrimary: "#171717",
+  link: "#F29A94",
+  ink: "#F5F1EC",
+  onInk: "#171717",
+  danger: "#FF8A80",
+  dangerFill: "#C2362E",
+  onFill: "#FFFFFF",
   dangerSurface: "#3A1715",
   dangerBorder: "#6B2A26",
-  success: "#5BC27D",
-  successFill: "#1F7A43",
-  successSurface: "#14301F",
+  success: "#7CC9B5",
+  successFill: "#1E7568",
+  successSurface: "#15302B",
   warning: "#F0B44C",
   warningSurface: "#33250C",
-  accent: "#2F6FDB",
-  accentSurface: "#16233D",
-  mapBackground: "#1E2420",
-  overlay: "rgba(28,28,30,0.92)",
+  accent: "#F29A94",
+  accentSurface: "#3A1C1C",
+  ivory: "#2A2521",
+  mapBackground: "#1F1D1A",
+  overlay: "rgba(31,28,25,0.92)",
   backdrop: "rgba(0,0,0,0.6)",
 };
 
 /**
- * Light colors, for code outside React (tests, helpers). Screens and components
- * should use `useTheme().colors` so they follow light and dark mode.
+ * Selli Expressive: deep, saturated grounds for onboarding and brand moments.
+ * The same in light and dark mode. Text and controls on them are white or ivory.
  */
+export const expressive = {
+  cardinal: "#8C1515",
+  green: "#175E54",
+  charcoal: "#292624",
+  burgundy: "#682D37",
+  ivory: "#F8F2E7",
+  /** Text on an Expressive ground. */
+  onGround: "#FFFFFF",
+  /** Secondary text on an Expressive ground: ivory at 80%. */
+  onGroundSoft: "rgba(248,242,231,0.82)",
+  /** Highlights in Expressive illustrations (sparkles, tag strings). */
+  glow: "#F2C6A0",
+} as const;
+
+/** Soft backgrounds behind category illustrations. Light and dark versions. */
+export const categoryTints = {
+  light: {
+    dorm: "#EFE5D6",
+    style: "#F3DFE1",
+    tech: "#E5E8EC",
+    free: "#E3EBE1",
+    transport: "#F3EBCF",
+    neutral: "#F4F2EF",
+  },
+  dark: {
+    dorm: "#2E271E",
+    style: "#33242A",
+    tech: "#23272D",
+    free: "#1D2A25",
+    transport: "#2F2A1B",
+    neutral: "#24201D",
+  },
+} as const;
+export type CategoryTint = keyof typeof categoryTints.light;
+
 export const colors = lightColors;
+
+/** Space on a 4pt grid. */
+export const space = {
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 20,
+  xl: 24,
+  xxl: 32,
+  /** Left and right padding on every screen. */
+  screen: 20,
+  /** Gap between listing cards. */
+  grid: 12,
+} as const;
+
+/** Plus Jakarta Sans, one family per weight (see assets/fonts). Loaded in app/_layout.tsx. */
+export const fonts = {
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
+} as const;
+
+/**
+ * The type scale. Spread a variant into a text style: `{ ...typography.price, color: colors.text }`.
+ * Weights map to the right font file automatically (components/Typography.tsx).
+ */
+export const typography = {
+  /** Expressive headlines (onboarding, brand moments). */
+  display: { fontSize: 38, lineHeight: 42, fontWeight: "800", letterSpacing: -1 },
+  /** Page titles. */
+  title: { fontSize: 28, lineHeight: 34, fontWeight: "800", letterSpacing: -0.6 },
+  /** Section headings. */
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: "700", letterSpacing: -0.3 },
+  /** Prices on cards and listing pages. */
+  price: { fontSize: 17, lineHeight: 22, fontWeight: "800", letterSpacing: -0.2 },
+  priceLarge: { fontSize: 24, lineHeight: 30, fontWeight: "800", letterSpacing: -0.5 },
+  /** Listing names on cards. */
+  listingTitle: { fontSize: 14, lineHeight: 19, fontWeight: "500" },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: "400" },
+  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: "600" },
+  /** Supporting information. */
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: "400" },
+  /** Small labels under icons and on chips. */
+  label: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
+  /** Eyebrows above headlines. The only place text is uppercase. */
+  eyebrow: { fontSize: 11.5, lineHeight: 14, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase" },
+} as const;
 
 export const radius = {
   sm: 8,
-  /** Buttons, inputs, cards. */
+  /** Buttons, inputs, photos. */
   md: 12,
+  /** Cards. */
   lg: 16,
+  /** Top corners of bottom sheets. */
+  sheet: 24,
   pill: 999,
 } as const;
 

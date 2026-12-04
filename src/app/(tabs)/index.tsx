@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from '../../components/Typography';
+import CategoryCircle from '../../components/CategoryCircle';
+import EmptyState from '../../components/EmptyState';
+import PriceTagsArt from '../../components/illustrations/PriceTagsArt';
+import SearchField from '../../components/SearchField';
+import SectionHeader from '../../components/SectionHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +20,7 @@ import SearchAlertRow from '../../components/SearchAlertRow';
 import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
 import { type Status } from '../../lib/listing-display';
-import { PREVIEW_LISTINGS, PREVIEW_SAVED_IDS, PREVIEW_YOU, previewPostedAt } from '../../lib/preview-data';
+import { PREVIEW_LISTINGS, PREVIEW_SAVED_IDS, PREVIEW_YOU, previewPostedAt, previewSeller } from '../../lib/preview-data';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -23,7 +29,7 @@ import {
   type ListingFilters,
 } from '../../lib/listing-filters';
 import { KeyboardDoneBar } from "../../components/KeyboardDoneBar";
-import { type Colors } from '../../theme';
+import { type Colors, radius, space, typography } from '../../theme';
 import { useTheme, useThemedStyles } from "../../providers/ThemeProvider";
 
 type BrowseListing = {
@@ -39,6 +45,8 @@ type BrowseListing = {
   imageUrl: string | null;
   /** Your own listing: shown with a "Yours" badge instead of a save button. */
   isMine: boolean;
+  pickupName: string | null;
+  postedAt: string;
 };
 
 const STATUS_LABEL: Record<string, Status> = {
@@ -57,6 +65,7 @@ type ListingRow = {
   created_at: string;
   listing_images: { storage_path: string; position: number }[] | null;
   listing_tags: { tags: { name: string } | null }[] | null;
+  pickup_locations: { label: string } | null;
 };
 
 
@@ -91,6 +100,8 @@ export default function BrowseScreen() {
             createdAt: previewPostedAt(l),
             imageUrl: null,
             isMine: l.sellerId === PREVIEW_YOU,
+            pickupName: previewSeller(l.sellerId)?.pickup.label ?? null,
+            postedAt: previewPostedAt(l),
           })),
         );
         setCategories([...new Set(sample.flatMap((l) => l.tags))].sort());
@@ -104,7 +115,7 @@ export default function BrowseScreen() {
       supabase
         .from('listings')
         .select(
-          'id, user_id, name, price_cents, status, condition, created_at, listing_images(storage_path, position), listing_tags(tags(name))',
+          'id, user_id, name, price_cents, status, condition, created_at, listing_images(storage_path, position), listing_tags(tags(name)), pickup_locations(label)',
         )
         .not('published_at', 'is', null)
         .order('created_at', { ascending: false }),
@@ -154,6 +165,9 @@ export default function BrowseScreen() {
         createdAt: l.created_at,
         imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
         isMine: l.user_id === user.id,
+        // Private pickup spots stay hidden by RLS, so this is null for them.
+        pickupName: l.pickup_locations?.label ?? null,
+        postedAt: l.created_at,
       })),
     );
   }, [user, isGuest]);
@@ -207,40 +221,39 @@ export default function BrowseScreen() {
         // Taps on buttons and cards work while the search keyboard is open.
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        // Children: Selli header, guest banner, title, New listing, then the search bar (index 4).
-        stickyHeaderIndices={[4]}
+        // Children: Selli header, guest banner, heading row, then the search bar (index 3).
+        stickyHeaderIndices={[3]}
         refreshControl={
           user ? <RefreshControl refreshing={isRefreshing} onRefresh={() => void onRefresh()} /> : undefined
         }
       >
         <SelliHeader />
         <GuestPreviewBanner />
-        <Text accessibilityRole="header" style={styles.title}>Browse</Text>
 
-        <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')}>
-          New listing
-        </Button>
+        {/* One compact selling action, beside the heading, so browsing leads. */}
+        <View style={styles.headingRow}>
+          <Text accessibilityRole="header" style={styles.title}>Discover</Text>
+          <Button
+            accessibilityHint="Post something for sale"
+            icon="add"
+            onPress={() => router.push('/add-listing')}
+            size="compact"
+          >
+            Sell
+          </Button>
+        </View>
 
         {/* Search, filters and categories stay pinned at the top while the listings scroll. */}
         <View style={styles.stickyBar}>
           <View style={styles.searchRow}>
-            <View style={[styles.searchBar, styles.searchBarFlex]}>
-              <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
-              <TextInput
-                inputAccessoryViewID="browse-keyboard"
+            <View style={styles.searchFlex}>
+              <SearchField
                 accessibilityLabel="Search items"
-                value={query}
+                inputAccessoryViewID="browse-keyboard"
                 onChangeText={setQuery}
-                placeholder="Search items"
-                placeholderTextColor={colors.textSecondary}
-                returnKeyType="search"
-                style={styles.searchInput}
+                placeholder="Find something good"
+                value={query}
               />
-              {query ? (
-                <TouchableOpacity accessibilityLabel="Clear search" accessibilityRole="button" hitSlop={8} onPress={() => setQuery('')}>
-                  <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                </TouchableOpacity>
-              ) : null}
             </View>
             <TouchableOpacity
               accessibilityHint="Sort and filter listings"
@@ -249,7 +262,7 @@ export default function BrowseScreen() {
               onPress={() => setIsFilterSheetOpen(true)}
               style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
             >
-              <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.onPrimary : colors.ink} />
+              <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.link : colors.text} />
               {activeFilterCount > 0 ? (
                 <View style={styles.filterBadge}>
                   <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
@@ -259,37 +272,33 @@ export default function BrowseScreen() {
           </View>
 
           {usedCategories.length > 0 ? (
-            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={styles.chipsScroller} contentContainerStyle={styles.filterRow}>
-              {[null, ...usedCategories].map((category) => {
-                const selected = filters.tag === category;
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    key={category ?? 'all'}
-                    onPress={() => setFilters({ ...filters, tag: category })}
-                    style={[styles.chip, selected && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>{category ?? 'All'}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+            <ScrollView
+              horizontal
+              keyboardShouldPersistTaps="handled"
+              showsHorizontalScrollIndicator={false}
+              style={styles.categoryScroller}
+              contentContainerStyle={styles.categoryRow}
+            >
+              {[null, ...usedCategories].map((category) => (
+                <CategoryCircle
+                  key={category ?? 'all'}
+                  onPress={() => setFilters({ ...filters, tag: category })}
+                  selected={filters.tag === category}
+                  tag={category}
+                />
+              ))}
             </ScrollView>
           ) : null}
         </View>
 
-        <View style={styles.resultsHeader}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>
-            {isFiltering
+        <SectionHeader
+          action={isFiltering ? { label: 'Clear all', onPress: clearFilters } : undefined}
+          title={
+            isFiltering
               ? `${visibleListings.length} ${visibleListings.length === 1 ? 'result' : 'results'}`
-              : 'Recent listings'}
-          </Text>
-          {isFiltering ? (
-            <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={clearFilters}>
-              <Text style={styles.clearText}>Clear all</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
+              : 'Fresh finds'
+          }
+        />
 
         <SearchAlertRow query={query} />
 
@@ -299,22 +308,20 @@ export default function BrowseScreen() {
         {loadError ? <ErrorMessage message={loadError} /> : null}
 
         {!isLoading && !loadError && visibleListings.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="storefront-outline" size={32} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>
-              {listings.length === 0 ? 'No listings yet' : 'No matching items'}
-            </Text>
-            <Text style={styles.emptyDescription}>
-              {listings.length === 0
-                ? "Listings from other students will show up here. Tap New listing to post your own."
-                : 'Try a different search or fewer filters.'}
-            </Text>
-            {listings.length > 0 ? (
-              <TouchableOpacity accessibilityRole="button" onPress={clearFilters} style={styles.clearBtn}>
-                <Text style={styles.clearBtnText}>Clear filters</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
+          <EmptyState
+            action={
+              listings.length > 0
+                ? { label: 'Clear filters', onPress: clearFilters, variant: 'secondary' }
+                : { label: 'Sell something', onPress: () => router.push('/add-listing') }
+            }
+            art={<PriceTagsArt width={150} />}
+            body={
+              listings.length === 0
+                ? 'Be the first to post. Things from other students will show up here.'
+                : 'Try a different search or fewer filters.'
+            }
+            title={listings.length === 0 ? 'Nothing here yet.' : 'Looking for something?'}
+          />
         ) : null}
 
         <View style={styles.grid}>
@@ -341,94 +348,47 @@ export default function BrowseScreen() {
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  // Same 12pt gap the page uses between sections; set here because the pinned bar is its own container.
-  chipsScroller: { marginTop: 12 },
-  // Full-bleed white so listings scroll underneath it, not through it.
-  stickyBar: {
-    backgroundColor: colors.background,
-    marginHorizontal: -20,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-  },
-  safe: { flex: 1, backgroundColor: colors.background },
-  scroll: { flex: 1 },
-  content: { padding: 20, gap: 12 },
-  title: { fontSize: 28, fontWeight: '700', color: colors.text },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-  },
-  searchInput: { flex: 1, fontSize: 15, color: colors.text },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  searchBarFlex: { flex: 1 },
-  filterBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  filterBadge: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    backgroundColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterBadgeText: { color: colors.onInk, fontSize: 11, fontWeight: '700' },
-  resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
-  clearText: { fontSize: 13, color: colors.text, textDecorationLine: 'underline' },
-  clearBtn: {
-    marginTop: 4,
-    minHeight: 38,
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: 19,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  clearBtnText: { fontSize: 14, fontWeight: '600', color: colors.text },
-  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
-  chip: {
-    minHeight: 34,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, color: colors.text },
-  chipTextActive: { color: colors.onPrimary },
-  sectionTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  emptyState: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    gap: 8,
-    marginTop: 8,
-    padding: 24,
-  },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  emptyDescription: { color: colors.textSecondary, fontSize: 13, lineHeight: 20, textAlign: 'center' },
-});
+    safe: { flex: 1, backgroundColor: colors.background },
+    scroll: { flex: 1 },
+    content: { paddingHorizontal: space.screen, paddingBottom: space.xxl, gap: space.sm },
+    headingRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
+    title: { ...typography.title, color: colors.text },
+    // Full-bleed white so listings scroll underneath it, not through it.
+    stickyBar: {
+      backgroundColor: colors.background,
+      marginHorizontal: -space.screen,
+      paddingHorizontal: space.screen,
+      paddingTop: space.xs,
+      paddingBottom: space.xs,
+    },
+    searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    searchFlex: { flex: 1 },
+    filterBtn: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterBtnActive: { backgroundColor: colors.accentSurface },
+    filterBadge: {
+      position: 'absolute',
+      top: -5,
+      right: -5,
+      minWidth: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 2,
+      borderColor: colors.background,
+      paddingHorizontal: 4,
+      backgroundColor: colors.accent,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    filterBadgeText: { color: colors.background, fontSize: 10, fontWeight: '800' },
+    // Bleeds to the screen edges so circles scroll in from the side.
+    categoryScroller: { marginHorizontal: -space.screen, marginTop: space.sm },
+    categoryRow: { gap: 4, paddingHorizontal: space.screen - 6 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.grid, rowGap: space.lg },
+  });

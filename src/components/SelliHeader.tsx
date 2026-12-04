@@ -1,7 +1,9 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text } from './Typography';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useOffers } from '../providers/OffersProvider';
+import Wordmark from './Wordmark';
 import { type Colors } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
@@ -11,7 +13,7 @@ export default function SelliHeader() {
   const { actionCount } = useOffers();
   return (
     <View style={styles.row}>
-      <Text style={styles.logo}>Selli</Text>
+      <Wordmark />
       <View style={styles.actions}>
         <TouchableOpacity
           accessibilityHint="Offers you've made and offers on your listings"
@@ -21,7 +23,7 @@ export default function SelliHeader() {
           onPress={() => router.push('/offers')}
           style={styles.iconBtn}
         >
-          <Ionicons name="pricetags-outline" size={24} color={colors.text} />
+          <Ionicons name="pricetags-outline" size={22} color={colors.text} />
           {actionCount > 0 ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{actionCount > 9 ? '9+' : actionCount}</Text>
@@ -36,7 +38,7 @@ export default function SelliHeader() {
           onPress={() => router.push('/alerts')}
           style={styles.iconBtn}
         >
-          <Ionicons name="notifications-outline" size={24} color={colors.text} />
+          <Ionicons name="notifications-outline" size={22} color={colors.text} />
         </TouchableOpacity>
       </View>
     </View>
@@ -45,37 +47,32 @@ export default function SelliHeader() {
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
+  // Light and compact: the wordmark and two icons, nothing else.
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingBottom: 4,
+    minHeight: 44,
   },
-  logo: {
-    fontSize: 28,
-    color: colors.text,
-    ...Platform.select({
-      ios: { fontFamily: 'Snell Roundhand' },
-      default: { fontFamily: 'serif', fontStyle: 'italic' as const },
-    }),
-  },
-  actions: { flexDirection: 'row', gap: 4 },
+  actions: { flexDirection: 'row', gap: 2, marginRight: -8 },
   badge: {
     position: 'absolute',
-    top: 2,
-    right: 0,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
+    top: 4,
+    right: 2,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
     paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.background,
   },
-  badgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
+  badgeText: { color: colors.background, fontSize: 10, fontWeight: '800' },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

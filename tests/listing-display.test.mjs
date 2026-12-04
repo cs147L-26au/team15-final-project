@@ -38,3 +38,14 @@ test("tagSummary shows the first tag and a count of the rest", async () => {
   assert.equal(tagSummary(["Books"]), "Books");
   assert.equal(tagSummary(["Furniture", "Free", "Decor"]), "Furniture +2");
 });
+
+test("shortAgo and cardDetail", async () => {
+  const { cardDetail, shortAgo } = await import("../src/lib/listing-display.ts");
+  const now = new Date("2026-12-04T12:00:00Z");
+  assert.equal(shortAgo("2026-12-04T11:30:00Z", now), "Just now");
+  assert.equal(shortAgo("2026-12-04T07:00:00Z", now), "5h");
+  assert.equal(shortAgo("2026-12-01T12:00:00Z", now), "3d");
+  assert.equal(shortAgo("2026-11-20T12:00:00Z", now), "2w");
+  assert.equal(cardDetail(["Furniture"], "Huang", "3d"), "Furniture · Huang");
+  assert.equal(cardDetail([], null, "3d"), "3d");
+});

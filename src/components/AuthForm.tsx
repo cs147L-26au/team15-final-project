@@ -5,9 +5,9 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
+import { Text } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AUTH_REDIRECT_URL } from "../lib/auth-deep-link";
@@ -17,7 +17,8 @@ import { hasSharedListing } from "../lib/share-listing";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
-import { type Colors } from "../theme";
+import { type Colors, typography } from "../theme";
+import Wordmark from "./Wordmark";
 import { useThemedStyles } from "../providers/ThemeProvider";
 
 type AuthFormProps = {
@@ -110,9 +111,9 @@ export function AuthForm({ mode }: AuthFormProps) {
           keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         >
           <View style={styles.heading}>
-            <Text accessibilityRole="header" style={styles.brand}>
-              Selli
-            </Text>
+            <View style={styles.brand}>
+              <Wordmark size={44} />
+            </View>
             <Text accessibilityRole="header" style={styles.title}>
               {isSignUp ? "Create your account" : "Welcome back"}
             </Text>
@@ -204,15 +205,9 @@ const makeStyles = (colors: Colors) =>
     justifyContent: "center",
     padding: 20,
   },
-  heading: { alignItems: "center", gap: 8, marginBottom: 32 },
-  brand: {
-    color: colors.text,
-    fontFamily: Platform.select({ ios: "Snell Roundhand", default: "serif" }),
-    fontSize: 42,
-    fontStyle: Platform.OS === "ios" ? "normal" : "italic",
-    marginBottom: 22,
-  },
-  title: { color: colors.text, fontSize: 28, fontWeight: "700" },
+  heading: { alignItems: "center", gap: 8, marginBottom: 28 },
+  brand: { marginBottom: 20 },
+  title: { ...typography.title, color: colors.text },
   subtitle: { color: colors.textSecondary, fontSize: 15, lineHeight: 22, textAlign: "center" },
   form: { gap: 16 },
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 12 },
@@ -239,5 +234,5 @@ const makeStyles = (colors: Colors) =>
     marginTop: 24,
     textAlign: "center",
   },
-  link: { color: colors.text, fontWeight: "600", textDecorationLine: "underline" },
+  link: { color: colors.link, fontWeight: "700" },
 });

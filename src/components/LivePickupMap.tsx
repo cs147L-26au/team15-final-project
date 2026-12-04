@@ -9,12 +9,11 @@ import {
   PanResponder,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text, TextInput } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { usePickupSpots } from "../hooks/usePickupSpots";

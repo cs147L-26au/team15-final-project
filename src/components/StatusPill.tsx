@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Text } from './Typography';
 import type { Status } from '../lib/listing-display';
 import { type Colors } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";

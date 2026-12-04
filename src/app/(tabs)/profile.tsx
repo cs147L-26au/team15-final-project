@@ -5,10 +5,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text } from "../../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
@@ -140,21 +140,14 @@ export default function MeScreen() {
           ) : (
             // Optional, but nudge sellers to share it so buyers come ready.
             <TouchableOpacity
-              accessibilityHint="Opens Edit profile"
+              accessibilityHint="Add Cash, Venmo, or Zelle so buyers come ready at pickup. Opens Edit profile."
               accessibilityRole="button"
               onPress={editProfile}
               style={styles.paymentPrompt}
             >
-              <View style={styles.paymentPromptIcon}>
-                <Ionicons name="wallet-outline" size={20} color={colors.link} />
-              </View>
-              <View style={styles.paymentPromptCopy}>
-                <Text style={styles.paymentPromptTitle}>Let buyers know how to pay</Text>
-                <Text style={styles.paymentPromptText}>
-                  Add Cash, Venmo, or Zelle so buyers come ready at pickup.
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              <Ionicons name="wallet-outline" size={18} color={colors.link} />
+              <Text style={styles.paymentPromptTitle}>Add how buyers can pay</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.link} />
             </TouchableOpacity>
           )
         ) : null}
@@ -339,25 +332,13 @@ const makeStyles = (colors: Colors) =>
   paymentText: { color: colors.textBody, flexShrink: 1, fontSize: 13 },
   paymentPrompt: {
     alignItems: "center",
-    backgroundColor: colors.accentSurface,
-    borderColor: colors.border,
-    borderRadius: 12,
-    borderWidth: 1,
+    alignSelf: "center",
     flexDirection: "row",
-    gap: 12,
-    padding: 14,
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 8,
   },
-  paymentPromptIcon: {
-    alignItems: "center",
-    backgroundColor: colors.accentSurface,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  paymentPromptCopy: { flex: 1, gap: 2 },
-  paymentPromptTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
-  paymentPromptText: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
+  paymentPromptTitle: { color: colors.link, fontSize: 14, fontWeight: "700" },
   tabsBlock: { gap: 14 },
   segment: { backgroundColor: colors.surfaceMuted, borderRadius: 12, flexDirection: "row", padding: 4 },
   segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 4 },
@@ -368,10 +349,11 @@ const makeStyles = (colors: Colors) =>
   hidden: { display: "none" },
   statsRow: {
     alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
+    borderColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
-    paddingVertical: 14,
+    paddingVertical: 12,
   },
   stat: { alignItems: "center", flex: 1, gap: 2 },
   statValue: { color: colors.text, fontSize: 20, fontWeight: "700" },

@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 
 import { goBack } from "../lib/navigation";
 import { type Colors, fontSize, size } from "../theme";

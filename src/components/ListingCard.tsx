@@ -1,13 +1,14 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import type { ComponentProps } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
-import { listingIconName, tagSummary, type Status } from "../lib/listing-display";
+import { listingVisual } from "../lib/categories";
+import { cardDetail, shortAgo, type Status } from "../lib/listing-display";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
+import { categoryTints, type Colors, radius, space, typography } from "../theme";
+import CategoryArt from "./illustrations/CategoryArt";
 import SaveListingButton from "./SaveListingButton";
 import StatusPill from "./StatusPill";
-import { type Colors } from "../theme";
-import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
+import { Text } from "./Typography";
 
 export type ListingCardData = {
   id: string;
@@ -16,6 +17,10 @@ export type ListingCardData = {
   statusLabel: Status;
   tags: string[];
   imageUrl: string | null;
+  /** Public pickup spot name, when the listing has one. */
+  pickupName?: string | null;
+  /** When it was posted, for "3d" when there's no pickup spot to show. */
+  postedAt?: string | null;
 };
 
 export function formatPrice(cents: number) {
@@ -32,49 +37,49 @@ type Props = {
   isMine?: boolean;
 };
 
-/** One listing in a two-column grid (Browse, a seller's page). */
+/**
+ * One listing in a two-column grid (Browse, a seller's page). Photo first, at 4:5;
+ * then price, name and one quiet line. Status shows only when it isn't Available.
+ */
 export default function ListingCard({ listing: l, showSave = false, initialSaved, isMine = false }: Props) {
-  const { colors } = useTheme();
+  const { scheme } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const tagLabel = tagSummary(l.tags);
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.floor((width - space.screen * 2 - space.grid) / 2);
+  const visual = listingVisual(l.tags);
+  const detail = cardDetail(l.tags, l.pickupName, shortAgo(l.postedAt));
+  const unavailable = l.statusLabel !== "Available";
 
   return (
-    <View style={styles.item}>
+    <View style={{ width: cardWidth }}>
       <TouchableOpacity
-        accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}, ${l.statusLabel}${isMine ? ", your listing" : ""}${l.tags.length ? `, ${l.tags.join(", ")}` : ""}`}
+        accessibilityLabel={`${l.name}, ${formatPrice(l.priceCents)}${unavailable ? `, ${l.statusLabel}` : ""}${isMine ? ", your listing" : ""}${detail ? `, ${detail}` : ""}`}
         accessibilityRole="button"
-        activeOpacity={0.8}
+        activeOpacity={0.85}
         onPress={() => router.push({ pathname: "/item-detail", params: { id: l.id } })}
       >
-        <View>
+        <View style={styles.photoWrap}>
           {l.imageUrl ? (
-            <Image source={{ uri: l.imageUrl }} style={styles.photo} />
+            <Image source={{ uri: l.imageUrl }} style={[styles.photo, l.statusLabel === "Sold" && styles.photoSold]} />
           ) : (
-            <View style={[styles.photo, styles.photoEmpty]}>
-              <Ionicons
-                color={colors.textMuted}
-                name={listingIconName(l.tags) as ComponentProps<typeof Ionicons>["name"]}
-                size={28}
-              />
+            <View style={[styles.photo, styles.placeholder, { backgroundColor: categoryTints[scheme][visual.tint] }]}>
+              <CategoryArt art={visual.art} size={Math.round(cardWidth * 0.36)} />
             </View>
           )}
+          {unavailable ? (
+            <View style={styles.status}>
+              <StatusPill status={l.statusLabel} />
+            </View>
+          ) : null}
           {isMine ? (
             <View style={styles.mine}>
               <Text style={styles.mineText}>Yours</Text>
             </View>
           ) : null}
-          {/* The tag sits on the photo so cards don't get taller. */}
-          {tagLabel ? (
-            <View style={styles.tag}>
-              <Text numberOfLines={1} style={styles.tagText}>{tagLabel}</Text>
-            </View>
-          ) : null}
         </View>
+        <Text style={styles.price}>{formatPrice(l.priceCents)}</Text>
         <Text numberOfLines={1} style={styles.name}>{l.name}</Text>
-        <View style={styles.row}>
-          <Text style={styles.price}>{formatPrice(l.priceCents)}</Text>
-          <StatusPill status={l.statusLabel} />
-        </View>
+        {detail ? <Text numberOfLines={1} style={styles.detail}>{detail}</Text> : null}
       </TouchableOpacity>
       {showSave ? (
         <View style={styles.save}>
@@ -87,35 +92,24 @@ export default function ListingCard({ listing: l, showSave = false, initialSaved
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  item: { width: "47%" },
-  photo: { height: 112, backgroundColor: colors.surfaceStrong, borderRadius: 12 },
-  photoEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: colors.placeholder },
-  save: { position: "absolute", top: 6, right: 6 },
-  // Bottom-left of the photo, clear of the save button at top right.
-  tag: {
-    position: "absolute",
-    bottom: 6,
-    left: 6,
-    maxWidth: "80%",
-    minHeight: 22,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-    borderRadius: 11,
-    backgroundColor: colors.overlay,
-  },
-  mine: {
-    position: "absolute",
-    top: 6,
-    right: 6,
-    minHeight: 22,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-    borderRadius: 11,
-    backgroundColor: colors.ink,
-  },
-  mineText: { fontSize: 12, fontWeight: "600", color: colors.onInk },
-  tagText: { fontSize: 12, fontWeight: "500", color: colors.text },
-  name: { fontSize: 14, fontWeight: "500", marginTop: 6, color: colors.text },
-  row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
-  price: { fontSize: 14, fontWeight: "600", color: colors.text },
-});
+    photoWrap: { borderRadius: radius.md, overflow: "hidden" },
+    photo: { aspectRatio: 4 / 5, backgroundColor: colors.placeholder, width: "100%" },
+    photoSold: { opacity: 0.55 },
+    placeholder: { alignItems: "center", justifyContent: "center" },
+    status: { bottom: 8, left: 8, position: "absolute" },
+    save: { position: "absolute", right: 8, top: 8 },
+    mine: {
+      backgroundColor: colors.ink,
+      borderRadius: radius.pill,
+      justifyContent: "center",
+      minHeight: 24,
+      paddingHorizontal: 9,
+      position: "absolute",
+      right: 8,
+      top: 8,
+    },
+    mineText: { ...typography.label, color: colors.onInk },
+    price: { ...typography.price, color: colors.text, marginTop: 8 },
+    name: { ...typography.listingTitle, color: colors.text, marginTop: 1 },
+    detail: { ...typography.caption, color: colors.textSecondary, fontSize: 12, marginTop: 1 },
+  });

@@ -8,6 +8,7 @@ import { cachedOnboardingStatus, hasCompletedOnboarding } from '../../lib/onboar
 import { takeSharedListing } from '../../lib/share-listing';
 import { useAuth } from '../../providers/AuthProvider';
 import { useTheme } from "../../providers/ThemeProvider";
+import { fonts } from '../../theme';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -65,9 +66,10 @@ export default function TabsLayout() {
             backgroundColor: colors.background,
             borderTopColor: colors.border,
           },
+          // The tab bar draws its own labels, so it gets the brand font by name.
           tabBarLabelStyle: {
+            fontFamily: fonts.semibold,
             fontSize: 11,
-            fontWeight: '400',
           },
         }}
       >
@@ -75,8 +77,9 @@ export default function TabsLayout() {
           name="index"
           options={{
             title: 'Browse',
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="grid-outline" size={size} color={color as string | undefined} />
+            // Outline at rest, filled when selected.
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons name={focused ? 'grid' : 'grid-outline'} size={size} color={color as string | undefined} />
             ),
           }}
         />
@@ -86,8 +89,9 @@ export default function TabsLayout() {
           name="map"
           options={{
             title: 'Map',
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="map-outline" size={size} color={color as string | undefined} />
+            // Outline at rest, filled when selected.
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons name={focused ? 'map' : 'map-outline'} size={size} color={color as string | undefined} />
             ),
           }}
         />
@@ -95,8 +99,9 @@ export default function TabsLayout() {
           name="profile"
           options={{
             title: 'Me',
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name="person-circle-outline" size={size} color={color as string | undefined} />
+            // Outline at rest, filled when selected.
+            tabBarIcon: ({ color, focused, size }) => (
+              <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={size} color={color as string | undefined} />
             ),
           }}
         />

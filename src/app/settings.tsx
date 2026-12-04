@@ -11,12 +11,11 @@ import {
   ScrollView,
   StyleSheet,
   Switch,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text, TextInput } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorMessage } from "../components/ui";
@@ -293,6 +292,16 @@ export default function SettingsScreen() {
 
           <Text accessibilityRole="header" style={styles.sectionLabel}>About</Text>
           <View style={styles.group}>
+            {/* Redesign review: the new Expressive welcome page. Remove once the tour ships. */}
+            <TouchableOpacity
+              accessibilityHint="Opens the new welcome screen design"
+              accessibilityRole="button"
+              onPress={() => router.push("/welcome-preview")}
+              style={styles.row}
+            >
+              <Text style={styles.rowLabel}>Preview new welcome screen</Text>
+              <Ionicons color={colors.textMuted} name="chevron-forward" size={16} />
+            </TouchableOpacity>
             <View style={[styles.row, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>Version</Text>
               <Text style={styles.rowValue}>{version}</Text>
@@ -344,18 +353,18 @@ const makeStyles = (colors: Colors) =>
   rowLabel: { color: colors.text, fontSize: 15 },
   rowCopy: { flex: 1, gap: 2, paddingVertical: 12 },
   rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  // Same segmented control as the Me tab: a soft track with a darker chosen option.
   segment: {
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
-    borderWidth: 1,
     flexDirection: "row",
     marginTop: 8,
-    overflow: "hidden",
+    padding: 4,
   },
-  segmentOption: { alignItems: "center", flex: 1, justifyContent: "center", minHeight: 44, paddingHorizontal: 6 },
-  segmentSelected: { backgroundColor: colors.primary },
-  segmentText: { color: colors.text, fontSize: 14, fontWeight: "500", textAlign: "center" },
-  segmentTextSelected: { color: colors.onPrimary },
+  segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 6 },
+  segmentSelected: { backgroundColor: colors.selectedFill },
+  segmentText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600", textAlign: "center" },
+  segmentTextSelected: { color: colors.text },
   rowValue: { color: colors.textSecondary, flexShrink: 1, fontSize: 14 },
   rowHelp: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   passwordForm: { borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 14 },

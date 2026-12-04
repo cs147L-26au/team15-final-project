@@ -1,12 +1,14 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import Avatar from "../components/Avatar";
 import { useGuestSignIn } from "../components/GuestPreviewBanner";
 import ListingCard, { type ListingCardData } from "../components/ListingCard";
+import SectionHeader from "../components/SectionHeader";
 import ReportSheet from "../components/ReportSheet";
 import ScreenHeader from "../components/ScreenHeader";
 import { ErrorMessage } from "../components/ui";
@@ -15,7 +17,7 @@ import { formatPaymentSummary } from "../lib/payment-methods";
 import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewPostedAt, previewSeller } from "../lib/preview-data";
 import { getAvatarUrl } from "../lib/profile";
 import { supabase } from "../lib/supabase";
-import { type Colors, fontSize } from "../theme";
+import { type Colors, radius, space, typography } from "../theme";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
@@ -102,6 +104,7 @@ export default function SellerScreen() {
                 tags: l.tags,
                 imageUrl: null,
                 createdAt: previewPostedAt(l),
+                postedAt: previewPostedAt(l),
               })),
             ),
           );
@@ -165,6 +168,7 @@ export default function SellerScreen() {
               tags: (l.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n)),
               imageUrl: firstPaths[i] ? urlByPath.get(firstPaths[i]!) ?? null : null,
               createdAt: l.created_at,
+              postedAt: l.created_at,
             })),
           ),
         );
@@ -198,28 +202,38 @@ export default function SellerScreen() {
           </View>
         ) : (
           <>
+            {/* A storefront header: who they are on the left of one compact row, numbers beside them. */}
             <View accessible style={styles.profile}>
-              <Avatar name={seller.name} size={80} uri={seller.avatarUrl} />
-              <Text accessibilityRole="header" style={styles.name}>{seller.name}</Text>
-              {seller.memberSince ? <Text style={styles.meta}>On Selli since {seller.memberSince}</Text> : null}
-              <Text style={styles.meta}>
-                {forSale} for sale{sold > 0 ? ` · ${sold} sold` : ""}
-              </Text>
-              {seller.payment ? (
-                <View style={styles.paymentLine}>
-                  <Ionicons color={colors.textSecondary} name="wallet-outline" size={14} />
-                  <Text style={styles.meta}>Accepts {seller.payment}</Text>
+              <Avatar name={seller.name} size={72} uri={seller.avatarUrl} />
+              <View style={styles.identity}>
+                <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>{seller.name}</Text>
+                {seller.memberSince ? <Text style={styles.meta}>On Selli since {seller.memberSince}</Text> : null}
+                <View style={styles.stats}>
+                  <Text style={styles.stat}>
+                    <Text style={styles.statValue}>{forSale}</Text> for sale
+                  </Text>
+                  {sold > 0 ? (
+                    <Text style={styles.stat}>
+                      <Text style={styles.statValue}>{sold}</Text> sold
+                    </Text>
+                  ) : null}
                 </View>
-              ) : null}
+              </View>
             </View>
+            {seller.payment ? (
+              <View style={styles.paymentLine}>
+                <Ionicons color={colors.textSecondary} name="wallet-outline" size={15} />
+                <Text style={styles.paymentText}>Accepts {seller.payment}</Text>
+              </View>
+            ) : null}
 
             {isYou ? (
               <Text style={styles.note}>This is how buyers see you when they tap your name on a listing.</Text>
             ) : null}
 
-            <Text accessibilityRole="header" style={styles.sectionTitle}>
-              {isYou ? "Your listings" : `${firstName}'s listings`}
-            </Text>
+            <View style={styles.sectionGap}>
+              <SectionHeader detail={String(listings.length)} title={isYou ? "Your listings" : `${firstName}'s listings`} />
+            </View>
             {listings.length === 0 ? (
               <Text style={styles.meta}>{isYou ? "You haven't posted anything yet." : `${firstName} has nothing listed right now.`}</Text>
             ) : (
@@ -258,25 +272,23 @@ export default function SellerScreen() {
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 12, paddingBottom: 40 },
-  loader: { marginTop: 40 },
-  profile: { alignItems: "center", gap: 4, paddingVertical: 8 },
-  name: { color: colors.text, fontSize: 22, fontWeight: "700", marginTop: 8, textAlign: "center" },
-  meta: { color: colors.textSecondary, fontSize: fontSize.caption, lineHeight: 19, textAlign: "center" },
-  paymentLine: { alignItems: "center", flexDirection: "row", gap: 6 },
-  note: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    color: colors.textSecondary,
-    fontSize: fontSize.caption,
-    lineHeight: 19,
-    padding: 12,
-  },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: 8 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  reportBtn: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, marginTop: 12, minHeight: 44 },
-  reportText: { color: colors.textSecondary, fontSize: 14, textDecorationLine: "underline" },
-  empty: { alignItems: "center", gap: 8, marginTop: 40 },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "600", textAlign: "center" },
-});
+    safe: { flex: 1, backgroundColor: colors.background },
+    content: { paddingHorizontal: space.screen, paddingTop: 8, gap: space.sm, paddingBottom: space.xxl },
+    loader: { marginTop: 40 },
+    profile: { alignItems: "center", flexDirection: "row", gap: space.md, paddingVertical: 4 },
+    identity: { flex: 1, gap: 2 },
+    name: { ...typography.heading, fontSize: 22, color: colors.text },
+    meta: { ...typography.caption, color: colors.textSecondary },
+    stats: { flexDirection: "row", gap: space.md, marginTop: 6 },
+    stat: { ...typography.caption, color: colors.textSecondary },
+    statValue: { ...typography.bodyStrong, fontWeight: "800", color: colors.text },
+    paymentLine: { alignItems: "center", flexDirection: "row", gap: 6 },
+    paymentText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
+    note: { ...typography.caption, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, color: colors.textSecondary, padding: 12 },
+    sectionGap: { marginTop: space.sm },
+    grid: { flexDirection: "row", flexWrap: "wrap", columnGap: space.grid, rowGap: space.lg },
+    reportBtn: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, marginTop: 12, minHeight: 44 },
+    reportText: { ...typography.caption, color: colors.textSecondary, textDecorationLine: "underline" },
+    empty: { alignItems: "center", gap: 8, marginTop: 40 },
+    emptyTitle: { ...typography.bodyStrong, color: colors.text, textAlign: "center" },
+  });

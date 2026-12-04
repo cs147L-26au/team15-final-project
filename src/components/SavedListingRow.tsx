@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 
 import { formatListingPrice, type SavedListing } from "../lib/collections";
 import type { Status } from "../lib/listing-display";

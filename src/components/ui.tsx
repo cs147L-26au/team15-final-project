@@ -6,13 +6,12 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   type StyleProp,
   type TextInputProps,
   View,
   type ViewStyle,
 } from "react-native";
+import { Text, TextInput } from "./Typography";
 
 import { type Colors, fontSize, radius, size } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
@@ -25,12 +24,16 @@ type ButtonProps = {
   variant?: "primary" | "secondary" | "danger";
   /** Icon before the label. */
   icon?: keyof typeof Ionicons.glyphMap;
+  /** "compact" is a 40pt pill for actions that sit beside a heading, like "+ Sell". */
+  size?: "regular" | "compact";
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-/** The app's one main button: 50pt tall, 12pt corners. Use it for every primary action. */
-
+/**
+ * The app's button. Primary is near-black (light in dark mode), secondary is outlined.
+ * Regular buttons are 50pt tall with 12pt corners; compact ones are 40pt pills.
+ */
 export function Button({
   children,
   disabled = false,
@@ -40,11 +43,12 @@ export function Button({
   icon,
   accessibilityHint,
   style,
+  size: buttonSize = "regular",
 }: ButtonProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const isDisabled = disabled || loading;
-  const textColor = variant === "secondary" ? colors.text : colors.onPrimary;
+  const textColor = variant === "secondary" ? colors.text : variant === "danger" ? colors.onFill : colors.onPrimary;
 
   return (
     <Pressable
@@ -56,7 +60,9 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         styles[`${variant}Button`],
-        (pressed || isDisabled) && styles.buttonMuted,
+        buttonSize === "compact" && styles.compactButton,
+        pressed && !isDisabled && styles.buttonPressed,
+        isDisabled && styles.buttonMuted,
         style,
       ]}
     >
@@ -64,8 +70,10 @@ export function Button({
         <ActivityIndicator color={textColor} />
       ) : (
         <View style={styles.buttonContent}>
-          {icon ? <Ionicons color={textColor} name={icon} size={20} /> : null}
-          <Text style={[styles.buttonText, { color: textColor }]}>{children}</Text>
+          {icon ? <Ionicons color={textColor} name={icon} size={buttonSize === "compact" ? 18 : 20} /> : null}
+          <Text style={[styles.buttonText, buttonSize === "compact" && styles.compactText, { color: textColor }]}>
+            {children}
+          </Text>
         </View>
       )}
     </Pressable>
@@ -127,12 +135,15 @@ const makeStyles = (colors: Colors) =>
     minHeight: size.button,
     paddingHorizontal: 18,
   },
-  buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
+  buttonContent: { alignItems: "center", flexDirection: "row", gap: 6 },
   primaryButton: { backgroundColor: colors.primary },
   secondaryButton: { backgroundColor: colors.background, borderColor: colors.borderStrong, borderWidth: 1 },
   dangerButton: { backgroundColor: colors.dangerFill },
-  buttonMuted: { opacity: 0.6 },
-  buttonText: { fontSize: 16, fontWeight: "600" },
+  compactButton: { borderRadius: radius.pill, minHeight: 40, paddingHorizontal: 16 },
+  buttonPressed: { opacity: 0.82 },
+  buttonMuted: { opacity: 0.5 },
+  buttonText: { fontSize: 16, fontWeight: "700", letterSpacing: -0.1 },
+  compactText: { fontSize: 15 },
   fieldGroup: { gap: 7 },
   label: { color: colors.text, fontSize: fontSize.caption, fontWeight: "500" },
   input: {

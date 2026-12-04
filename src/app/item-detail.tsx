@@ -5,10 +5,10 @@ import {
   ScrollView,
   Share,
   View,
-  Text,
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { Text } from '../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -36,7 +36,7 @@ import { Button } from '../components/ui';
 import StatusPill from '../components/StatusPill';
 import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
-import { type Colors } from '../theme';
+import { type Colors, space, typography } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const STATUS_LABEL: Record<string, Status> = {
@@ -400,6 +400,7 @@ function LiveListingDetail({ id }: { id: string }) {
               : `Ask ${sellerFirstName} for a photo when you reach out.`
           }
           iconName={listingIconName(tags)}
+          tags={tags}
           title={listing.name}
           urls={photoUrls}
         />
@@ -411,8 +412,13 @@ function LiveListingDetail({ id }: { id: string }) {
               <Text accessibilityRole="header" style={styles.itemName}>{listing.name}</Text>
               <Text style={styles.price}>{formatPrice(listing.price_cents)}</Text>
             </View>
-            <View style={styles.priceRow}>
+            {/* Status only when it isn't Available; Available is the default and needs no badge. */}
+            {listing.status !== 'available' ? (
               <StatusPill size="large" status={STATUS_LABEL[listing.status] ?? 'Available'} />
+            ) : null}
+            <View style={styles.priceRow}>
+              {posted ? <Text style={styles.meta}>{posted}</Text> : null}
+              {posted && activity ? <Text style={styles.meta}>·</Text> : null}
               {activity ? (
                 isOwner && activity.offers > 0 ? (
                   <TouchableOpacity
@@ -428,7 +434,6 @@ function LiveListingDetail({ id }: { id: string }) {
                 )
               ) : null}
             </View>
-            {posted ? <Text style={styles.meta}>{posted}</Text> : null}
           </View>
 
           {!isOwner && listing.status !== 'available' ? (
@@ -452,7 +457,7 @@ function LiveListingDetail({ id }: { id: string }) {
 
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Details</Text>
-            <View style={styles.detailsCard}>
+            <View>
               <DetailRow icon="sparkles-outline" label="Condition" value={conditionLabel} />
               {tags.length > 0 || isOwner ? (
                 <DetailRow
@@ -472,17 +477,20 @@ function LiveListingDetail({ id }: { id: string }) {
               <TouchableOpacity
                 accessibilityHint={`Opens walking directions to ${pickup!.name} in Maps`}
                 accessibilityRole="button"
+                hitSlop={6}
                 onPress={() => void openDirections()}
                 style={styles.directionsBtn}
               >
-                <Ionicons color={colors.text} name="walk-outline" size={18} />
+                <Ionicons color={colors.link} name="walk-outline" size={17} />
                 <Text style={styles.directionsText}>Walking directions</Text>
+                <Ionicons color={colors.link} name="arrow-forward" size={15} />
               </TouchableOpacity>
             ) : null}
           </View>
 
           <View style={styles.section}>
             <Text accessibilityRole="header" style={styles.sectionTitle}>{isOwner ? 'You’re the seller' : 'Seller'}</Text>
+            {/* A small social profile: tap through to the seller's storefront. */}
             <TouchableOpacity
               accessibilityHint={isOwner ? 'Shows how buyers see your seller page' : `Shows ${sellerFirstName}'s other listings`}
               accessibilityLabel={`${sellerLabel}${payment ? `, accepts ${payment}` : ''}`}
@@ -491,7 +499,7 @@ function LiveListingDetail({ id }: { id: string }) {
               onPress={() => router.push({ pathname: '/seller', params: { id: listing.user_id } })}
               style={styles.sellerCard}
             >
-              <Avatar name={sellerLabel} size={48} uri={sellerAvatarUrl} />
+              <Avatar name={sellerLabel} size={52} uri={sellerAvatarUrl} />
               <View style={styles.sellerInfo}>
                 <Text style={styles.sellerName}>{sellerLabel}</Text>
                 <Text numberOfLines={1} style={styles.sellerSub}>
@@ -666,20 +674,9 @@ function DetailRow({
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   reportBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
-  reportText: { color: colors.textSecondary, fontSize: 14, textDecorationLine: 'underline' },
-  directionsBtn: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 10,
-    minHeight: 44,
-    paddingHorizontal: 14,
-  },
-  directionsText: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  reportText: { ...typography.caption, color: colors.textSecondary, textDecorationLine: 'underline' },
+  directionsBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 40, marginTop: 4 },
+  directionsText: { ...typography.bodyStrong, color: colors.link, fontSize: 14 },
   liveNav: { paddingHorizontal: 16, paddingTop: 8 },
   navActions: { flexDirection: 'row', gap: 8 },
   missing: { gap: 10 },
@@ -714,37 +711,28 @@ const makeStyles = (colors: Colors) =>
   root: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { paddingBottom: 120 },
-  header: { gap: 6 },
+  header: { gap: 8 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   metaLink: { color: colors.link, textDecorationLine: 'underline' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  meta: { fontSize: 13, color: colors.textMuted },
+  priceRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  meta: { ...typography.caption, color: colors.textSecondary },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, padding: 12 },
   noticeSold: { backgroundColor: colors.surfaceMuted },
   noticeReserved: { backgroundColor: colors.warningSurface },
   noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.textBody },
   noticeTextReserved: { color: colors.warning },
-  section: { gap: 8, marginTop: 6 },
-  sectionTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
-  detailsCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14 },
-  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
+  section: { gap: 4, marginTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 16 },
+  sectionTitle: { ...typography.eyebrow, color: colors.textSecondary, marginBottom: 4 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 10 },
   detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
-  detailLabel: { width: 82, fontSize: 14, color: colors.textSecondary },
-  detailValue: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.text, textAlign: 'right' },
-  sellerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-  },
+  detailLabel: { ...typography.body, width: 92, color: colors.textSecondary },
+  detailValue: { ...typography.bodyStrong, flex: 1, color: colors.text, textAlign: 'right' },
+  sellerCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 6 },
   sellerInfo: { flex: 1, gap: 2 },
-  sellerName: { fontSize: 15, fontWeight: '600', color: colors.text },
-  sellerSub: { fontSize: 13, color: colors.textSecondary },
+  sellerName: { ...typography.bodyStrong, fontSize: 16, fontWeight: '700', color: colors.text },
+  sellerSub: { ...typography.caption, color: colors.textSecondary },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
-  paymentText: { flex: 1, fontSize: 12, color: colors.textSecondary },
+  paymentText: { ...typography.caption, flex: 1, fontSize: 12, color: colors.textSecondary },
   ctaBtnDisabled: { backgroundColor: colors.surfaceStrong },
   ctaBtnDisabledText: { color: colors.textMuted },
   photoNav: {
@@ -772,11 +760,11 @@ const makeStyles = (colors: Colors) =>
     shadowRadius: 3,
     elevation: 2,
   },
-  body: { padding: 20, gap: 12 },
-  itemName: { flex: 1, fontSize: 24, fontWeight: '700', color: colors.text, lineHeight: 30 },
+  body: { padding: space.screen, paddingTop: 18, gap: 12 },
+  itemName: { flex: 1, fontSize: 24, fontWeight: '700', letterSpacing: -0.5, color: colors.text, lineHeight: 30 },
   // Line height matches the title's so the price lines up with its first line.
-  price: { fontSize: 22, fontWeight: '700', color: colors.text, lineHeight: 30 },
-  description: { fontSize: 14, lineHeight: 21, color: colors.textBody },
+  price: { ...typography.priceLarge, color: colors.text, lineHeight: 30 },
+  description: { ...typography.body, color: colors.textBody },
   cta: {
     position: 'absolute',
     left: 0,
@@ -801,7 +789,7 @@ const makeStyles = (colors: Colors) =>
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  ctaBtnSecondaryText: { fontSize: 16, fontWeight: '600', color: colors.text },
+  ctaBtnSecondaryText: { fontSize: 16, fontWeight: '700', color: colors.text },
   ctaBtnPrimary: {
     flex: 1,
     minHeight: 50,
@@ -810,5 +798,5 @@ const makeStyles = (colors: Colors) =>
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaBtnPrimaryText: { fontSize: 16, fontWeight: '600', color: colors.onPrimary },
+  ctaBtnPrimaryText: { fontSize: 16, fontWeight: '700', color: colors.onPrimary },
 });

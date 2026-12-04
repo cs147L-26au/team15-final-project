@@ -1,9 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator, Keyboard, KeyboardAvoidingView, Linking, Platform,
-  ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
 } from "react-native";
+import { Text, TextInput } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { searchPickupLocations, type PickupPlace, type PickupSelection } from "../lib/maptiler";

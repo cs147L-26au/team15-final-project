@@ -1,5 +1,8 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from "expo-router";
+import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 
 import { AccessibilityProvider, useAccessibility } from "../providers/AccessibilityProvider";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
@@ -8,7 +11,28 @@ import { OffersProvider } from "../providers/OffersProvider";
 import { ProfileProvider } from "../providers/ProfileProvider";
 import { ThemeProvider, useTheme } from "../providers/ThemeProvider";
 
+// Keep the splash screen up until Plus Jakarta Sans has loaded, so text never jumps fonts.
+SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+const BRAND_FONTS = {
+  PlusJakartaSans_400Regular: require("../../assets/fonts/PlusJakartaSans_400Regular.ttf"),
+  PlusJakartaSans_500Medium: require("../../assets/fonts/PlusJakartaSans_500Medium.ttf"),
+  PlusJakartaSans_600SemiBold: require("../../assets/fonts/PlusJakartaSans_600SemiBold.ttf"),
+  PlusJakartaSans_700Bold: require("../../assets/fonts/PlusJakartaSans_700Bold.ttf"),
+  PlusJakartaSans_800ExtraBold: require("../../assets/fonts/PlusJakartaSans_800ExtraBold.ttf"),
+};
+
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(BRAND_FONTS);
+  const ready = fontsLoaded || Boolean(fontError);
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready]);
+
+  // If the fonts fail to load, the app still opens with the system font.
+  if (!ready) return null;
+
   return (
     <AccessibilityProvider>
       <ThemeProvider>
@@ -72,6 +96,7 @@ function Screens() {
           <Stack.Screen name="offers" />
           <Stack.Screen name="offer" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="welcome-preview" options={{ animation: "fade" }} />
         </Stack>
       </NavigationThemeProvider>
   );

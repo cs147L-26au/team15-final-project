@@ -9,11 +9,10 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { Text, TextInput } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import GuestPreviewBanner, { useGuestSignIn } from "../components/GuestPreviewBanner";
@@ -389,20 +388,18 @@ const makeStyles = (colors: Colors) =>
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     alignItems: "center",
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceMuted,
     borderRadius: radius.pill,
-    borderWidth: 1,
     flexDirection: "row",
     gap: 4,
     minHeight: 36,
     paddingHorizontal: 12,
   },
-  chipText: { color: colors.text, fontSize: fontSize.caption },
+  chipText: { color: colors.text, fontSize: fontSize.caption, fontWeight: "500" },
   sectionLabel: { color: colors.text, fontSize: fontSize.title, fontWeight: "600", marginTop: 8 },
   loader: { marginTop: 8 },
   empty: {
     alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
     borderRadius: radius.md,
     gap: 8,
     padding: 24,

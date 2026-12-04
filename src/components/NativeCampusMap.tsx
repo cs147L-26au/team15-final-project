@@ -1,6 +1,7 @@
 import { Camera, Map as MapView, Marker, TransformRequestManager, type CameraRef } from "@maplibre/maplibre-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Linking, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./Typography";
 import { SvgUri } from "react-native-svg";
 import { CAMPUS_ZOOM, MAP_USER_AGENT, mapStyleUrl, STANFORD_CENTER } from "../lib/campus-map";
 import type { CampusMapProps } from "./CampusMap";

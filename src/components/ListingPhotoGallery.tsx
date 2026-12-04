@@ -6,15 +6,17 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   useWindowDimensions,
 } from "react-native";
+import { Text } from "./Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAccessibility } from "../providers/AccessibilityProvider";
-import { type Colors } from "../theme";
+import { categoryTints, type Colors, typography } from "../theme";
+import { listingVisual } from "../lib/categories";
+import CategoryArt from "./illustrations/CategoryArt";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
@@ -27,25 +29,30 @@ type Props = {
   iconName: string;
   /** Under the "No photos yet" title, e.g. what the viewer can do about it. */
   emptyHint: string;
+  /** The listing's tags, to pick the drawing shown when there are no photos. */
+  tags?: string[];
   emptyAction?: { label: string; onPress: () => void };
 };
 
 /** Swipeable listing photos that open full screen, or a clear "no photos" state. */
-export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, emptyAction }: Props) {
+export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, emptyAction, tags = [] }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { width, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
+  const { scheme } = useTheme();
+  const visual = listingVisual(tags);
   // Near-square, like the photos people take of items, but never most of the screen.
   const photoHeight = Math.round(Math.min(width * 0.95, screenHeight * 0.52));
 
   if (urls.length === 0) {
     return (
-      <View style={[styles.empty, { paddingTop: insets.top + 56 }]}>
-        <View style={styles.emptyIcon}>
-          <Ionicons color={colors.textMuted} name={iconName as IconName} size={38} />
+      <View style={[styles.empty, { paddingTop: insets.top + 56, backgroundColor: categoryTints[scheme][visual.tint] }]}>
+        {/* The category's own drawing stands in for the photo. */}
+        <View accessibilityLabel={`No photos of ${title} yet`} style={styles.emptyArt}>
+          <CategoryArt art={visual.art} size={84} />
         </View>
         <Text style={styles.emptyTitle}>No photos yet</Text>
         <Text style={styles.emptyHint}>{emptyHint}</Text>
@@ -172,17 +179,9 @@ const makeStyles = (colors: Colors) =>
     paddingBottom: 28,
     paddingHorizontal: 32,
   },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    borderRadius: 40,
-    height: 80,
-    justifyContent: "center",
-    marginBottom: 12,
-    width: 80,
-  },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "600" },
-  emptyHint: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 4, textAlign: "center" },
+  emptyArt: { marginBottom: 14 },
+  emptyTitle: { ...typography.bodyStrong, color: colors.text },
+  emptyHint: { ...typography.caption, color: colors.textSecondary, marginTop: 4, textAlign: "center" },
   emptyAction: {
     alignItems: "center",
     backgroundColor: colors.background,
