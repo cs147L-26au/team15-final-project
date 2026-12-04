@@ -31,13 +31,16 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
 export default function CollectionScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { isGuest, user } = useAuth();
   const userId = user?.id ?? null;
@@ -178,7 +181,7 @@ export default function CollectionScreen() {
             {listings.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color={colors.primary} name="albums-outline" size={26} />
+                  <Ionicons color={colors.link} name="albums-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>No items yet</Text>
                 <Text style={styles.emptyText}>
@@ -230,7 +233,8 @@ export default function CollectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { backgroundColor: colors.background, flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },

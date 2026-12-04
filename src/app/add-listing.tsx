@@ -51,7 +51,8 @@ import { useProfile } from '../providers/ProfileProvider';
 import { hasContactMethod } from '../lib/contact-seller';
 import { successFeedback } from '../lib/haptics';
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
-import { colors } from '../theme';
+import { type Colors } from '../theme';
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const CONDITIONS = ['New', 'Like new', 'Good', 'Fair'] as const;
 const AVAILABILITY = ['Available', 'Reserved', 'Sold'] as const;
@@ -119,6 +120,8 @@ function PickupOption({
   badge?: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       accessibilityLabel={`${title}, ${subtitle}`}
@@ -148,6 +151,8 @@ const KEYBOARD_DONE_ID = 'listing-keyboard-done';
 
 /** New listing, or editing an existing one when opened with `?id=`. */
 export default function AddListingScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const { profile, saveProfileDetails } = useProfile();
   const { promptSignIn } = useGuestSignIn();
@@ -673,11 +678,11 @@ export default function AddListingScreen() {
         {/* Photos */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photosRow}>
           <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isBusy} onPress={() => void addPhotos('camera')}>
-            <Ionicons name="camera-outline" size={22} color="#3D3D3D" />
+            <Ionicons name="camera-outline" size={22} color={colors.textBody} />
             <Text style={styles.photoBtnText}>Take photo</Text>
           </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" style={styles.photoBtn} disabled={isProcessingPhoto || isBusy} onPress={() => void addPhotos('library')}>
-            <Ionicons name="image-outline" size={22} color="#3D3D3D" />
+            <Ionicons name="image-outline" size={22} color={colors.textBody} />
             <Text style={styles.photoBtnText}>Library</Text>
           </TouchableOpacity>
           {isProcessingPhoto ? <ActivityIndicator color={colors.text} style={{ width: 84 }} /> : null}
@@ -965,7 +970,8 @@ export default function AddListingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   inputInvalid: { borderColor: colors.danger },
   fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
   safe: { flex: 1, backgroundColor: colors.background },
@@ -973,7 +979,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 16 },
   footer: {
     backgroundColor: colors.background,
-    borderTopColor: '#E5E5E5',
+    borderTopColor: colors.border,
     borderTopWidth: 1,
     gap: 12,
     paddingHorizontal: 20,
@@ -1012,7 +1018,7 @@ const styles = StyleSheet.create({
   formLoader: { marginTop: 40 },
   deleteBtn: {
     alignItems: 'center',
-    borderColor: '#F1C7C3',
+    borderColor: colors.dangerBorder,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: 'row',
@@ -1040,8 +1046,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  photoBtnText: { fontSize: 12, color: '#3D3D3D' },
-  photoThumb: { width: 84, height: 84, borderRadius: 12, backgroundColor: '#EDEDED', overflow: 'hidden' },
+  photoBtnText: { fontSize: 12, color: colors.textBody },
+  photoThumb: { width: 84, height: 84, borderRadius: 12, backgroundColor: colors.surfaceStrong, overflow: 'hidden' },
   photoImage: { width: 84, height: 84 },
   photoRemove: {
     position: 'absolute',

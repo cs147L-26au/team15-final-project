@@ -4,7 +4,8 @@ import { Linking, StyleSheet, Text, TouchableOpacity, View } from "react-native"
 import { SvgUri } from "react-native-svg";
 import { CAMPUS_ZOOM, MAP_USER_AGENT, mapStyleUrl, STANFORD_CENTER } from "../lib/campus-map";
 import type { CampusMapProps } from "./CampusMap";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 // Configure all style, tile, sprite and glyph requests before mounting the map.
 TransformRequestManager.addHeader({
@@ -15,10 +16,12 @@ TransformRequestManager.addHeader({
 });
 
 export default function NativeCampusMap({ pins, selectedId, command, onSelect, onReady, onError, apiKey }: CampusMapProps & { apiKey: string }) {
+  const styles = useThemedStyles(makeStyles);
   const camera = useRef<CameraRef>(null);
   const [ready, setReady] = useState(false);
   const lastCommand = useRef(-1);
-  const style = useMemo(() => mapStyleUrl(apiKey), [apiKey]);
+  const { scheme } = useTheme();
+  const style = useMemo(() => mapStyleUrl(apiKey, scheme), [apiKey, scheme]);
   useEffect(() => {
     if (!ready || command.sequence === lastCommand.current) return;
     lastCommand.current = command.sequence;
@@ -63,10 +66,11 @@ export default function NativeCampusMap({ pins, selectedId, command, onSelect, o
   </View>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   container: { flex: 1 },
   pin: { minWidth: 44, height: 44, paddingHorizontal: 10, borderRadius: 24, backgroundColor: colors.ink, borderWidth: 3, borderColor: colors.background, alignItems: "center", justifyContent: "center" },
-  selected: { backgroundColor: colors.success },
-  pinText: { color: colors.onPrimary, fontSize: 16, fontWeight: "700" },
-  brand: { position: "absolute", left: 8, bottom: 8, backgroundColor: "#FFFFFFDD", borderRadius: 3, padding: 3, minHeight: 30, justifyContent: "center" },
+  selected: { backgroundColor: colors.successFill },
+  pinText: { color: colors.onInk, fontSize: 16, fontWeight: "700" },
+  brand: { position: "absolute", left: 8, bottom: 8, backgroundColor: colors.overlay, borderRadius: 3, padding: 3, minHeight: 30, justifyContent: "center" },
 });

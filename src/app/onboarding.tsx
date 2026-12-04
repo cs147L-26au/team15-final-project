@@ -21,7 +21,8 @@ import { markOnboardingComplete } from "../lib/onboarding";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Point = { icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
 type Slide = {
@@ -29,6 +30,9 @@ type Slide = {
   icon: keyof typeof Ionicons.glyphMap;
   tint: string;
   accent: string;
+  /** The same tone for dark mode: a deep tint and a light accent. */
+  darkTint: string;
+  darkAccent: string;
   eyebrow: string;
   title: string;
   body: string;
@@ -41,6 +45,8 @@ const SLIDES: Slide[] = [
     icon: "storefront",
     tint: "#F3EDE3",
     accent: "#8A6A3B",
+    darkTint: "#2E2618",
+    darkAccent: "#E3B97A",
     eyebrow: "WELCOME TO SELLI",
     title: "Campus resale,\nmade simple",
     body: "Buy and sell with other Stanford students: furniture, books, dorm gear, and more.",
@@ -54,6 +60,8 @@ const SLIDES: Slide[] = [
     icon: "swap-horizontal",
     tint: "#E3EEE7",
     accent: "#2F6B47",
+    darkTint: "#16291D",
+    darkAccent: "#7FD39B",
     eyebrow: "HOW IT WORKS",
     title: "Browse, meet,\nhand off",
     body: "Moving out? List your items in minutes and pick a pickup spot buyers can find on the map.",
@@ -68,6 +76,8 @@ const SLIDES: Slide[] = [
     icon: "notifications",
     tint: "#FCEFE3",
     accent: "#8A4B12",
+    darkTint: "#33210F",
+    darkAccent: "#F2A65A",
     eyebrow: "ITEM ALERTS",
     title: "Get first dibs\non what you need",
     body: "Looking for something nobody's selling yet? Set an alert and we'll notify you the moment it's listed.",
@@ -79,8 +89,10 @@ const SLIDES: Slide[] = [
   {
     key: "norms",
     icon: "heart",
-    tint: colors.accentSurface,
-    accent: colors.primary,
+    tint: "#EAF1FD",
+    accent: "#1F5FBF",
+    darkTint: "#16233D",
+    darkAccent: "#6EA0F5",
     eyebrow: "COMMUNITY NORMS",
     title: "Keep Selli\nfriendly and safe",
     body: "A few ground rules everyone agrees to.",
@@ -95,6 +107,9 @@ const SLIDES: Slide[] = [
 ];
 
 export default function OnboardingScreen() {
+  const { colors, scheme } = useTheme();
+  const dark = scheme === "dark";
+  const styles = useThemedStyles(makeStyles);
   const { review } = useLocalSearchParams<{ review?: string }>();
   const isReview = review === "1";
   const { isGuest, user } = useAuth();
@@ -189,21 +204,21 @@ export default function OnboardingScreen() {
               style={{ width }}
             >
               <Animated.View
-                style={[styles.hero, { backgroundColor: slide.tint }, !reduceMotion && { transform: [{ scale: iconScale }] }]}
+                style={[styles.hero, { backgroundColor: dark ? slide.darkTint : slide.tint }, !reduceMotion && { transform: [{ scale: iconScale }] }]}
               >
-                <Ionicons name={slide.icon} size={56} color={slide.accent} />
+                <Ionicons name={slide.icon} size={56} color={dark ? slide.darkAccent : slide.accent} />
               </Animated.View>
 
               <Animated.View style={[styles.textBlock, !reduceMotion && { transform: [{ translateX: contentShift }] }]}>
-                <Text style={[styles.eyebrow, { color: slide.accent }]}>{slide.eyebrow}</Text>
+                <Text style={[styles.eyebrow, { color: dark ? slide.darkAccent : slide.accent }]}>{slide.eyebrow}</Text>
                 <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
                 <Text style={styles.body}>{greeting}{slide.body}</Text>
 
                 <View style={styles.points}>
                   {slide.points.map((point) => (
                     <View accessible key={point.title} style={styles.point}>
-                      <View style={[styles.pointIcon, { backgroundColor: slide.tint }]}>
-                        <Ionicons name={point.icon} size={18} color={slide.accent} />
+                      <View style={[styles.pointIcon, { backgroundColor: dark ? slide.darkTint : slide.tint }]}>
+                        <Ionicons name={point.icon} size={18} color={dark ? slide.darkAccent : slide.accent} />
                       </View>
                       <View style={styles.pointText}>
                         <Text style={styles.pointTitle}>{point.title}</Text>
@@ -224,7 +239,7 @@ export default function OnboardingScreen() {
                     <Ionicons
                       name={agreed ? "checkbox" : "square-outline"}
                       size={22}
-                      color={agreed ? colors.background : colors.ink}
+                      color={agreed ? colors.onPrimary : colors.ink}
                     />
                     <Text style={[styles.agreeText, agreed && styles.agreeTextActive]}>
                       I agree to follow Selli's community norms
@@ -271,7 +286,7 @@ export default function OnboardingScreen() {
             style={[styles.primary, primaryDisabled && styles.primaryDisabled]}
           >
             <Text style={styles.primaryText}>{primaryLabel}</Text>
-            {!isLast ? <Ionicons name="arrow-forward" size={18} color={colors.onPrimary} /> : null}
+            {!isLast ? <Ionicons name="arrow-forward" size={18} color={colors.onInk} /> : null}
           </TouchableOpacity>
         </View>
       </View>
@@ -279,7 +294,8 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { backgroundColor: colors.background, flex: 1 },
   topBar: {
     alignItems: "center",
@@ -355,6 +371,6 @@ const styles = StyleSheet.create({
     minHeight: 50,
     justifyContent: "center",
   },
-  primaryDisabled: { backgroundColor: "#A8A8A8" },
-  primaryText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
+  primaryDisabled: { backgroundColor: colors.borderStrong },
+  primaryText: { color: colors.onInk, fontSize: 16, fontWeight: "600" },
 });

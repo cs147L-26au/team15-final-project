@@ -23,7 +23,8 @@ import {
   type ListingFilters,
 } from '../../lib/listing-filters';
 import { KeyboardDoneBar } from "../../components/KeyboardDoneBar";
-import { colors } from '../../theme';
+import { type Colors } from '../../theme';
+import { useTheme, useThemedStyles } from "../../providers/ThemeProvider";
 
 type BrowseListing = {
   id: string;
@@ -60,6 +61,8 @@ type ListingRow = {
 
 
 export default function BrowseScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const [listings, setListings] = useState<BrowseListing[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -246,7 +249,7 @@ export default function BrowseScreen() {
               onPress={() => setIsFilterSheetOpen(true)}
               style={[styles.filterBtn, activeFilterCount > 0 && styles.filterBtnActive]}
             >
-              <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.background : colors.ink} />
+              <Ionicons name="options-outline" size={20} color={activeFilterCount > 0 ? colors.onPrimary : colors.ink} />
               {activeFilterCount > 0 ? (
                 <View style={styles.filterBadge}>
                   <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
@@ -336,7 +339,8 @@ export default function BrowseScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   // Same 12pt gap the page uses between sections; set here because the pinned bar is its own container.
   chipsScroller: { marginTop: 12 },
   // Full-bleed white so listings scroll underneath it, not through it.
@@ -385,7 +389,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  filterBadgeText: { color: colors.onPrimary, fontSize: 11, fontWeight: '700' },
+  filterBadgeText: { color: colors.onInk, fontSize: 11, fontWeight: '700' },
   resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 8 },
   clearText: { fontSize: 13, color: colors.text, textDecorationLine: 'underline' },
   clearBtn: {

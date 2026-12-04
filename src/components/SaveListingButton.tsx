@@ -31,7 +31,8 @@ import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
 import { tapFeedback } from "../lib/haptics";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
@@ -50,6 +51,8 @@ type SaveListingButtonProps = {
 };
 
 export default function SaveListingButton({ listingId, initialSaved, compact = false }: SaveListingButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const { promptSignIn } = useGuestSignIn();
   const userId = user?.id ?? null;
@@ -167,6 +170,8 @@ function SaveToCollectionSheet({
   onChangeMembership,
   onClose,
 }: SheetProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -277,7 +282,7 @@ function SaveToCollectionSheet({
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <View style={styles.savedBadge}>
-              <Ionicons color={colors.onPrimary} name={saved ? "checkmark" : "bookmark-outline"} size={14} />
+              <Ionicons color={colors.onInk} name={saved ? "checkmark" : "bookmark-outline"} size={14} />
             </View>
             <Text accessibilityRole="header" style={styles.sheetTitle}>
               {saved ? "Saved" : "Not saved"}
@@ -319,14 +324,14 @@ function SaveToCollectionSheet({
                   style={styles.row}
                 >
                   <View style={styles.rowIcon}>
-                    <Ionicons color={colors.primary} name="albums-outline" size={20} />
+                    <Ionicons color={colors.link} name="albums-outline" size={20} />
                   </View>
                   <Text numberOfLines={1} style={styles.rowLabel}>{collection.name}</Text>
                   {busyId === collection.id ? (
                     <ActivityIndicator color={colors.text} size="small" />
                   ) : (
                     <Ionicons
-                      color={checked ? colors.ink : "#BDBDBD"}
+                      color={checked ? colors.ink : colors.borderStrong}
                       name={checked ? "checkmark-circle" : "ellipse-outline"}
                       size={24}
                     />
@@ -361,7 +366,8 @@ function SaveToCollectionSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   circleBtn: {
     alignItems: "center",
     backgroundColor: colors.background,
@@ -376,7 +382,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   circleBtnCompact: { borderRadius: 16, height: 32, width: 32 },
-  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+  backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 20,
@@ -385,7 +391,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 12, width: 40 },
+  handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 12, width: 40 },
   sheetHeader: { alignItems: "center", flexDirection: "row", gap: 10 },
   savedBadge: {
     alignItems: "center",
@@ -410,9 +416,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 40,
   },
-  newIcon: { backgroundColor: "#F2F2F2" },
+  newIcon: { backgroundColor: colors.surfaceMuted },
   rowLabel: { color: colors.text, flex: 1, fontSize: 15, fontWeight: "500" },
   loader: { marginVertical: 12 },
-  removeBtn: { alignItems: "center", borderTopColor: "#EEEEEE", borderTopWidth: 1, paddingVertical: 14 },
+  removeBtn: { alignItems: "center", borderTopColor: colors.border, borderTopWidth: 1, paddingVertical: 14 },
   removeText: { color: colors.danger, fontSize: 15, fontWeight: "500" },
 });

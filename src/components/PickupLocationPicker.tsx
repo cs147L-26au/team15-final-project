@@ -9,7 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { searchPickupLocations, type PickupPlace, type PickupSelection } from "../lib/maptiler";
 import { ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   initialSelection: PickupSelection | null;
@@ -18,6 +19,8 @@ type Props = {
 };
 
 export default function PickupLocationPicker({ initialSelection, onCancel, onSelect }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PickupPlace[]>([]);
   const [selected, setSelected] = useState<PickupPlace | null>(initialSelection);
@@ -169,19 +172,20 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   nav: { paddingHorizontal: 20, paddingVertical: 8, gap: 10 },
   cancel: { minHeight: 44, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
   title: { color: colors.text, fontSize: 28, fontWeight: "700" },
   content: { padding: 20, gap: 14 },
-  body: { color: "#3D3D3D", fontSize: 15, lineHeight: 22 },
+  body: { color: colors.textBody, fontSize: 15, lineHeight: 22 },
   hint: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   searchRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   input: { color: colors.text, fontSize: 15, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, minHeight: 48, paddingHorizontal: 12 },
   searchButton: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  buttonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
+  buttonText: { color: colors.onInk, fontSize: 15, fontWeight: "600" },
   status: { flexDirection: "row", gap: 10, alignItems: "center" },
   result: { flexDirection: "row", gap: 10, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 12, alignItems: "center", minHeight: 64 },
   active: { borderColor: colors.ink, backgroundColor: colors.surfaceMuted },

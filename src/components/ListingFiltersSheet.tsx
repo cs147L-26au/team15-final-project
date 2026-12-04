@@ -13,7 +13,8 @@ import {
   toggleValue,
 } from "../lib/listing-filters";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -26,6 +27,8 @@ type Props = {
 
 /** Bottom sheet for sort, price, condition, and availability. Changes apply on "Show". */
 export default function ListingFiltersSheet({ visible, filters, countFor, onApply, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [draft, setDraft] = useState(filters);
   const sheetAnimation = useSheetAnimation();
 
@@ -128,6 +131,7 @@ export default function ListingFiltersSheet({ visible, filters, countFor, onAppl
 }
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
@@ -150,6 +154,7 @@ function Chip({
   role: "radio" | "checkbox";
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       accessibilityRole={role}
@@ -162,9 +167,10 @@ function Chip({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   closeBtn: { alignItems: "center", justifyContent: "center", marginLeft: 4, minHeight: 44, minWidth: 44 },
-  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+  backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 20,
@@ -173,7 +179,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
+  handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
   resetBtn: { justifyContent: "center", minHeight: 44, paddingLeft: 12 },
@@ -206,5 +212,5 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 4,
   },
-  applyText: { color: colors.onPrimary, fontSize: 16, fontWeight: "600" },
+  applyText: { color: colors.onInk, fontSize: 16, fontWeight: "600" },
 });

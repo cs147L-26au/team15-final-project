@@ -4,9 +4,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ErrorMessage, FullScreenLoader } from "../../components/ui";
 import { useAuth } from "../../providers/AuthProvider";
-import { colors } from "../../theme";
+import { type Colors } from "../../theme";
+import { useThemedStyles } from "../../providers/ThemeProvider";
 
 export default function AuthCallbackScreen() {
+  const styles = useThemedStyles(makeStyles);
   const { authCallbackError, isHandlingAuthCallback, isLoading, session } = useAuth();
 
   if (isLoading || isHandlingAuthCallback) {
@@ -40,7 +42,8 @@ export default function AuthCallbackScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safeArea: { backgroundColor: colors.background, flex: 1 },
   content: { flex: 1, gap: 18, justifyContent: "center", padding: 20 },
   title: { color: colors.text, fontSize: 28, fontWeight: "700" },
@@ -51,5 +54,5 @@ const styles = StyleSheet.create({
     minHeight: 50,
     justifyContent: "center",
   },
-  buttonText: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
+  buttonText: { color: colors.onInk, fontSize: 15, fontWeight: "600" },
 });

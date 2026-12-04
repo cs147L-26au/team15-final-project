@@ -15,8 +15,9 @@ import { formatPaymentSummary } from "../lib/payment-methods";
 import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewPostedAt, previewSeller } from "../lib/preview-data";
 import { getAvatarUrl } from "../lib/profile";
 import { supabase } from "../lib/supabase";
-import { colors, fontSize } from "../theme";
+import { type Colors, fontSize } from "../theme";
 import { useAuth } from "../providers/AuthProvider";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const STATUS_LABEL: Record<string, Status> = { available: "Available", reserved: "Reserved", sold: "Sold" };
 // For sale first, then on hold, then sold; newest first within each.
@@ -56,6 +57,8 @@ function monthYear(iso: string | null | undefined) {
 
 /** A seller's public page: who they are and everything they've listed. Opened with `?id=<user id>`. */
 export default function SellerScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { user } = useAuth();
   const [seller, setSeller] = useState<Seller | null>(null);
@@ -253,7 +256,8 @@ export default function SellerScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 12, paddingBottom: 40 },
   loader: { marginTop: 40 },

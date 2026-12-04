@@ -58,7 +58,8 @@ import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { colors, fontSize, radius } from "../theme";
+import { type Colors, fontSize, radius } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Person = {
   id: string;
@@ -79,6 +80,8 @@ type Detail = {
 
 /** One offer: its price, whose turn it is, the actions you can take, and its history. Opened with `?id=`. */
 export default function OfferScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { user } = useAuth();
   const { announce } = useAccessibility();
@@ -347,7 +350,7 @@ export default function OfferScreen() {
               onPress={() => void act("extend", () => extendOffer(supabase, offer.id), "Offer extended")}
               style={styles.textBtn}
             >
-              <Ionicons color={colors.primary} name="time-outline" size={18} />
+              <Ionicons color={colors.link} name="time-outline" size={18} />
               <Text style={styles.textBtnLabel}>Extend {EXTENSION_HOURS} hours</Text>
             </TouchableOpacity>
           ) : null}
@@ -420,7 +423,7 @@ export default function OfferScreen() {
                     style={styles.check}
                   >
                     {busy === step ? (
-                      <ActivityIndicator color={colors.primary} />
+                      <ActivityIndicator color={colors.link} />
                     ) : (
                       <Ionicons color={done ? colors.success : colors.textMuted} name={done ? "checkbox" : "square-outline"} size={24} />
                     )}
@@ -531,6 +534,7 @@ function PayOptions({
   amountCents: number;
   listingName: string;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const methods = orderByPreference(seller?.payment_methods, seller?.preferred_payment);
   const amount = formatCents(amountCents);
 
@@ -588,7 +592,8 @@ function PayOptions({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   pad: { padding: 20 },
@@ -608,7 +613,7 @@ const styles = StyleSheet.create({
   priceBlock: { alignItems: "center", gap: 4 },
   bigPrice: { color: colors.text, fontSize: 34, fontWeight: "700" },
   status: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
-  statusUrgent: { color: colors.primary },
+  statusUrgent: { color: colors.link },
   body: { color: colors.textSecondary, fontSize: 15, lineHeight: 21 },
   card: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 10, padding: 16 },
   cardTitle: { color: colors.text, fontSize: 18, fontWeight: "700" },
@@ -636,7 +641,7 @@ const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
   textBtn: { alignItems: "center", alignSelf: "center", flexDirection: "row", gap: 6, minHeight: 44 },
-  textBtnLabel: { color: colors.primary, fontSize: 15, fontWeight: "600" },
+  textBtnLabel: { color: colors.link, fontSize: 15, fontWeight: "600" },
   textBtnMuted: { color: colors.textSecondary, fontSize: 15, textDecorationLine: "underline" },
   check: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
   checkLabel: { color: colors.text, fontSize: 15 },

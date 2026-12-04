@@ -17,7 +17,8 @@ import { hasSharedListing } from "../lib/share-listing";
 import { useAuth } from "../providers/AuthProvider";
 import { Button, ErrorMessage, Field } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useThemedStyles } from "../providers/ThemeProvider";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
@@ -26,6 +27,7 @@ type AuthFormProps = {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthForm({ mode }: AuthFormProps) {
+  const styles = useThemedStyles(makeStyles);
   const { continueAsGuest } = useAuth();
   const isSignUp = mode === "sign-up";
   const [email, setEmail] = useState("");
@@ -193,7 +195,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safeArea: { backgroundColor: colors.background, flex: 1 },
   flex: { flex: 1 },
   content: {
@@ -223,13 +226,13 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   noticeBox: {
-    backgroundColor: "#F2F8F3",
-    borderColor: "#B8D8BE",
+    backgroundColor: colors.successSurface,
+    borderColor: colors.border,
     borderRadius: 12,
     borderWidth: 1,
     padding: 12,
   },
-  noticeText: { color: "#246B35", fontSize: 14, lineHeight: 20 },
+  noticeText: { color: colors.success, fontSize: 14, lineHeight: 20 },
   switchText: {
     color: colors.textSecondary,
     fontSize: 14,

@@ -42,7 +42,8 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { colors, fontSize, radius, size } from "../theme";
+import { type Colors, fontSize, radius, size } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const SUGGESTIONS = ["desk", "chair", "monitor", "mini fridge", "bike", "lamp"];
 
@@ -51,6 +52,8 @@ function errorText(error: unknown) {
 }
 
 export default function AlertsScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, isLoading: isAuthLoading, user } = useAuth();
   const { promptSignIn } = useGuestSignIn();
   const { announce } = useAccessibility();
@@ -324,6 +327,8 @@ function PushStatusNotice({
   onTurnOn: () => void;
   status: PushStatus | null;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   if (status === null || status === "enabled") return null;
 
   const copy =
@@ -350,7 +355,8 @@ function PushStatusNotice({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 12, paddingBottom: 40 },

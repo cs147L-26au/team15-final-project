@@ -24,7 +24,8 @@ import {
 import { formatPaymentSummary } from "../lib/payment-methods";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
 import Avatar from "./Avatar";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export type SellerContact = {
   name: string;
@@ -61,6 +62,8 @@ async function open(url: string, failure: string) {
 
 /** Everything a buyer needs to reach the seller, pay, and meet up safely. */
 export default function ContactSellerSheet({ visible, listingName, seller, pickup, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const payment = formatPaymentSummary(seller.paymentMethods, seller.venmoUsername);
   const firstName = seller.name.split(" ")[0] || "The seller";
   const sheetAnimation = useSheetAnimation();
@@ -151,7 +154,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
             <Text accessibilityRole="header" style={styles.sectionTitle}>Payment</Text>
             {payment ? (
               <View style={styles.row}>
-                <Ionicons color="#3D3D3D" name="wallet-outline" size={18} />
+                <Ionicons color={colors.textBody} name="wallet-outline" size={18} />
                 <Text style={styles.rowText}>Accepts {payment}</Text>
               </View>
             ) : (
@@ -171,7 +174,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
             {pickup ? (
               <>
                 <View style={styles.row}>
-                  <Ionicons color="#3D3D3D" name="location-outline" size={18} />
+                  <Ionicons color={colors.textBody} name="location-outline" size={18} />
                   <View style={styles.flex}>
                     <Text style={styles.rowText}>{pickup.name}</Text>
                     {pickup.address && pickup.address !== pickup.name ? (
@@ -195,7 +198,7 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
             )}
 
             <View accessibilityRole="summary" style={styles.safety}>
-              <Ionicons color="#8A5A00" name="shield-checkmark-outline" size={20} />
+              <Ionicons color={colors.warning} name="shield-checkmark-outline" size={20} />
               <View style={styles.flex}>
                 <Text style={styles.safetyTitle}>Stay safe</Text>
                 <Text style={styles.safetyText}>
@@ -210,8 +213,9 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 20,
@@ -220,7 +224,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
+  handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   body: { gap: 10, paddingBottom: 16 },
   header: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 6 },
   headerText: { flex: 1 },
@@ -250,18 +254,18 @@ const styles = StyleSheet.create({
   phoneText: { color: colors.text, fontSize: 16, fontWeight: "600" },
   notice: {
     alignItems: "center",
-    backgroundColor: "#F5F5F5",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
     flexDirection: "row",
     gap: 10,
     padding: 12,
   },
-  noticeText: { color: "#3D3D3D", flex: 1, fontSize: 13, lineHeight: 18 },
+  noticeText: { color: colors.textBody, flex: 1, fontSize: 13, lineHeight: 18 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: 8 },
   row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
   rowText: { color: colors.text, flexShrink: 1, fontSize: 14 },
   muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
-  instructions: { color: "#3D3D3D", fontSize: 13, fontStyle: "italic", lineHeight: 18, marginTop: 2 },
+  instructions: { color: colors.textBody, fontSize: 13, fontStyle: "italic", lineHeight: 18, marginTop: 2 },
   flex: { flex: 1 },
   secondaryBtn: {
     alignItems: "center",
@@ -273,13 +277,13 @@ const styles = StyleSheet.create({
   },
   secondaryText: { color: colors.text, fontSize: 14, fontWeight: "500" },
   safety: {
-    backgroundColor: "#FFF6E5",
+    backgroundColor: colors.warningSurface,
     borderRadius: 12,
     flexDirection: "row",
     gap: 10,
     marginTop: 10,
     padding: 12,
   },
-  safetyTitle: { color: "#5C3D00", fontSize: 14, fontWeight: "600" },
-  safetyText: { color: "#5C3D00", fontSize: 13, lineHeight: 18 },
+  safetyTitle: { color: colors.warning, fontSize: 14, fontWeight: "600" },
+  safetyText: { color: colors.warning, fontSize: 13, lineHeight: 18 },
 });

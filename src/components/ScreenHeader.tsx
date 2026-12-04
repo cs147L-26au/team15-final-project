@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { goBack } from "../lib/navigation";
-import { colors, fontSize, size } from "../theme";
+import { type Colors, fontSize, size } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   title: string;
@@ -18,6 +19,8 @@ type Props = {
 
 /** Top bar for screens opened from another screen: Back, then the title. */
 export default function ScreenHeader({ title, backTo, right, inset = false }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={[styles.bar, inset && styles.inset]}>
       <TouchableOpacity
@@ -46,6 +49,8 @@ export function HeaderIconButton({
   label: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={styles.action}>
       <Ionicons color={colors.text} name={icon} size={22} />
@@ -53,7 +58,8 @@ export function HeaderIconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   bar: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: size.touch },
   inset: { paddingHorizontal: 20 },
   back: { alignItems: "flex-start", height: size.touch, justifyContent: "center", width: size.touch },

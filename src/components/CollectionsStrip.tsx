@@ -17,7 +17,8 @@ import { useAuth } from "../providers/AuthProvider";
 import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   title: string;
@@ -31,6 +32,8 @@ type Props = {
 
 /** Your collections as a swipeable row, with All saved first and New at the end. */
 export default function CollectionsStrip({ title, showCount = false, refreshKey = 0, onCounts }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const { promptSignIn } = useGuestSignIn();
   const userId = user?.id ?? null;
@@ -122,7 +125,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
       ) : isEmpty ? (
         <View style={styles.empty}>
           <View style={styles.emptyIcon}>
-            <Ionicons color={colors.primary} name="albums-outline" size={22} />
+            <Ionicons color={colors.link} name="albums-outline" size={22} />
           </View>
           <View style={styles.emptyCopy}>
             <Text style={styles.emptyTitle}>Start a collection</Text>
@@ -201,13 +204,15 @@ function Tile({
   name: string;
   onPress: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={styles.tile}>
       {cover ? (
         <Image source={{ uri: cover }} style={styles.cover} />
       ) : (
         <View style={[styles.cover, styles.coverEmpty]}>
-          <Ionicons color={colors.primary} name={icon} size={26} />
+          <Ionicons color={colors.link} name={icon} size={26} />
         </View>
       )}
       <Text numberOfLines={1} style={styles.tileName}>{name}</Text>
@@ -218,7 +223,8 @@ function Tile({
 
 const TILE = 124;
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   section: { gap: 10 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   title: { color: colors.text, fontSize: 17, fontWeight: "600" },
@@ -226,7 +232,7 @@ const styles = StyleSheet.create({
   loader: { alignSelf: "flex-start", marginVertical: 12 },
   row: { gap: 12, paddingRight: 4 },
   tile: { width: TILE },
-  cover: { backgroundColor: "#EDEDED", borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
+  cover: { backgroundColor: colors.surfaceStrong, borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
   coverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
   newCover: {
     alignItems: "center",
@@ -239,7 +245,7 @@ const styles = StyleSheet.create({
   tileName: { color: colors.text, fontSize: 14, fontWeight: "600" },
   tileMeta: { color: colors.textSecondary, fontSize: 12 },
   empty: {
-    backgroundColor: "#F5F6FA",
+    backgroundColor: colors.surfaceMuted,
     borderRadius: 12,
     flexDirection: "row",
     gap: 12,

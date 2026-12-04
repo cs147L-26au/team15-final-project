@@ -1,16 +1,20 @@
 import { View, Text, StyleSheet } from 'react-native';
 import type { Status } from '../lib/listing-display';
-import { colors } from '../theme';
+import { type Colors } from '../theme';
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 // Color makes availability readable at a glance; the word keeps it accessible.
-const TONES: Record<Status, { background: string; color: string; dot: string }> = {
+const tonesFor = (colors: Colors): Record<Status, { background: string; color: string; dot: string }> => ({
   Available: { background: colors.successSurface, color: colors.success, dot: '#2E9E55' },
-  Reserved: { background: '#FFF3DC', color: '#7A4F00', dot: '#D99A1E' },
-  Sold: { background: '#EDEDED', color: '#4D4D4D', dot: colors.textMuted },
-};
+  Reserved: { background: colors.warningSurface, color: colors.warning, dot: '#D99A1E' },
+  Sold: { background: colors.surfaceStrong, color: colors.textSecondary, dot: colors.textMuted },
+});
 
 export default function StatusPill({ status, size = 'small' }: { status: Status; size?: 'small' | 'large' }) {
-  const tone = TONES[status] ?? TONES.Available;
+  const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
+  const tones = tonesFor(colors);
+  const tone = tones[status] ?? tones.Available;
   const large = size === 'large';
   return (
     <View style={[styles.pill, large && styles.pillLarge, { backgroundColor: tone.background }]}>
@@ -20,7 +24,8 @@ export default function StatusPill({ status, size = 'small' }: { status: Status;
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   pill: {
     alignItems: 'center',
     alignSelf: 'flex-start',

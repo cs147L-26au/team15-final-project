@@ -30,9 +30,12 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export default function SavedItemsScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const userId = user?.id ?? null;
   const [saved, setSaved] = useState<SavedListing[]>([]);
@@ -158,7 +161,7 @@ export default function SavedItemsScreen() {
                       <Image source={{ uri: cover }} style={styles.tileCover} />
                     ) : (
                       <View style={[styles.tileCover, styles.tileCoverEmpty]}>
-                        <Ionicons color={colors.primary} name="albums-outline" size={28} />
+                        <Ionicons color={colors.link} name="albums-outline" size={28} />
                       </View>
                     )}
                     <Text numberOfLines={1} style={styles.tileName}>{collection.name}</Text>
@@ -189,7 +192,7 @@ export default function SavedItemsScreen() {
             {saved.length === 0 ? (
               <View style={styles.empty}>
                 <View style={styles.emptyIcon}>
-                  <Ionicons color={colors.primary} name="bookmark-outline" size={26} />
+                  <Ionicons color={colors.link} name="bookmark-outline" size={26} />
                 </View>
                 <Text style={styles.emptyTitle}>Nothing saved yet</Text>
                 <Text style={styles.emptyText}>
@@ -240,7 +243,8 @@ export default function SavedItemsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { backgroundColor: colors.background, flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
@@ -250,11 +254,11 @@ const styles = StyleSheet.create({
   sectionMeta: { color: colors.textMuted, fontSize: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: { gap: 2, width: "48%" },
-  tileCover: { aspectRatio: 1, backgroundColor: "#EDEDED", borderRadius: 12, marginBottom: 6, width: "100%" },
+  tileCover: { aspectRatio: 1, backgroundColor: colors.surfaceStrong, borderRadius: 12, marginBottom: 6, width: "100%" },
   tileCoverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
   newTile: {
     alignItems: "center",
-    backgroundColor: "#FAFAFA",
+    backgroundColor: colors.surfaceMuted,
     borderColor: colors.borderStrong,
     borderStyle: "dashed",
     borderWidth: 1.5,

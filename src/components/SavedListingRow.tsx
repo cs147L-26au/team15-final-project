@@ -5,7 +5,8 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { formatListingPrice, type SavedListing } from "../lib/collections";
 import type { Status } from "../lib/listing-display";
 import StatusPill from "./StatusPill";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const STATUS_LABEL: Record<string, Status> = {
   available: "Available",
@@ -22,6 +23,8 @@ type Props = {
 };
 
 export default function SavedListingRow({ listing, imageUrl, onPress, action }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.row}>
       <TouchableOpacity
@@ -52,16 +55,17 @@ export default function SavedListingRow({ listing, imageUrl, onPress, action }: 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   row: {
     alignItems: "center",
-    borderBottomColor: "#EEEEEE",
+    borderBottomColor: colors.border,
     borderBottomWidth: 1,
     flexDirection: "row",
     paddingVertical: 10,
   },
   main: { alignItems: "center", flex: 1, flexDirection: "row", gap: 12 },
-  thumb: { backgroundColor: "#EDEDED", borderRadius: 12, height: 64, width: 64 },
+  thumb: { backgroundColor: colors.surfaceStrong, borderRadius: 12, height: 64, width: 64 },
   thumbEmpty: { alignItems: "center", justifyContent: "center" },
   info: { flex: 1, gap: 4 },
   name: { color: colors.text, fontSize: 15, fontWeight: "600" },

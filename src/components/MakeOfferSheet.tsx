@@ -20,9 +20,10 @@ import { formatCents, makeOffer, MAX_OFFER_MESSAGE, OFFER_HOURS, type Offer } fr
 import { supabase } from "../lib/supabase";
 import { useAccessibility, useSheetAnimation } from "../providers/AccessibilityProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
 import { Button, ErrorMessage } from "./ui";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -33,6 +34,8 @@ type Props = {
 
 /** Confirm an offer: the price (asking price to start) and an optional note to the seller. */
 export default function MakeOfferSheet({ visible, listing, sellerFirstName, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const sheetAnimation = useSheetAnimation();
   const { announce } = useAccessibility();
   const { refresh } = useOffers();
@@ -166,8 +169,9 @@ export default function MakeOfferSheet({ visible, listing, sellerFirstName, onCl
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 20,
@@ -176,7 +180,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
+  handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row" },
   title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
   close: { alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 },

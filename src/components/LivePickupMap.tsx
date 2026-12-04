@@ -26,13 +26,14 @@ import { filterSpots, groupSpotPins, type PickupSpot, walkingDirectionsUrl } fro
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { colors, fontSize, radius } from "../theme";
+import { type Colors, fontSize, radius } from "../theme";
 import CampusMap from "./CampusMap";
 import GuestPreviewBanner from "./GuestPreviewBanner";
 import SelliHeader from "./SelliHeader";
 import StatusPill from "./StatusPill";
 import { Button, ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const PREVIEW_SPOTS = previewPickupSpots();
 
@@ -40,6 +41,8 @@ const itemsLabel = (count: number) => `${count} ${count === 1 ? "item" : "items"
 
 /** Map of public pickup spots; pick one to see what's for sale there. */
 export default function LivePickupMap() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   // Guest preview: the same map, with sample pickup spots.
   const isPreview = !user && isGuest;
@@ -343,8 +346,9 @@ export default function LivePickupMap() {
   );
 }
 
-const styles = StyleSheet.create({
-  mapArea: { flex: 1, backgroundColor: "#EDF0E9" },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  mapArea: { flex: 1, backgroundColor: colors.mapBackground },
   topOverlay: { position: "absolute", top: 12, left: 12, right: 12, gap: 8 },
   searchRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   floatingButton: {
@@ -372,7 +376,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   sheetToggle: { minHeight: 44, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
-  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: "#D0D0D0", marginBottom: 8 },
+  handle: { alignSelf: "center", width: 36, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: 8 },
   sheetToggleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   toggleText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   sheetContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 10 },
@@ -395,7 +399,7 @@ const styles = StyleSheet.create({
   clear: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   mapControls: { flexDirection: "row", gap: 8 },
   control: {
-    backgroundColor: "#FFFFFFF2",
+    backgroundColor: colors.overlay,
     borderRadius: 12,
     minHeight: 44,
     paddingHorizontal: 12,
@@ -409,12 +413,12 @@ const styles = StyleSheet.create({
   cardContent: { gap: 6 },
   badge: { color: colors.success, fontSize: fontSize.footnote, fontWeight: "700" },
   spotName: { fontSize: 18, fontWeight: "600", color: colors.text },
-  body: { fontSize: 14, lineHeight: 20, color: "#3D3D3D", fontStyle: "italic" },
+  body: { fontSize: 14, lineHeight: 20, color: colors.textBody, fontStyle: "italic" },
   directions: { marginTop: 6 },
-  items: { borderTopWidth: 1, borderTopColor: "#E6E6E6", marginHorizontal: -20 },
+  items: { borderTopWidth: 1, borderTopColor: colors.border, marginHorizontal: -20 },
   itemRow: {
     alignItems: "center",
-    borderBottomColor: "#EFEFEF",
+    borderBottomColor: colors.border,
     borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 12,
@@ -422,11 +426,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 8,
   },
-  thumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: "#EDEDED" },
-  thumbEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "#F4F3F0" },
+  thumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: colors.surfaceStrong },
+  thumbEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: colors.placeholder },
   itemName: { fontSize: 15, fontWeight: "600", color: colors.text },
   itemMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
-  itemPrice: { fontSize: 14, color: "#3D3D3D" },
+  itemPrice: { fontSize: 14, color: colors.textBody },
   sectionTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
   row: {
     flexDirection: "row",

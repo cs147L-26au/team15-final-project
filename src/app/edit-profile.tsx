@@ -42,13 +42,16 @@ import { DISPLAY_NAME_MAX_LENGTH, hasItemsForSale, validateDisplayName } from ".
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 function messageFrom(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
 export default function EditProfileScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const { avatarUrl, profile, removeAvatar, saveProfileDetails, setAvatarFromFile } = useProfile();
   const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
@@ -338,7 +341,7 @@ export default function EditProfileScreen() {
                     style={[styles.chip, selected && styles.chipSelected]}
                   >
                     <Ionicons
-                      color={selected ? colors.background : colors.ink}
+                      color={selected ? colors.onPrimary : colors.ink}
                       name={selected ? "checkmark" : "add"}
                       size={16}
                     />
@@ -367,7 +370,7 @@ export default function EditProfileScreen() {
                           style={styles.preferBtn}
                         >
                           <Ionicons
-                            color={isPreferred ? colors.primary : colors.textMuted}
+                            color={isPreferred ? colors.link : colors.textMuted}
                             name={isPreferred ? "star" : "star-outline"}
                             size={18}
                           />
@@ -426,7 +429,8 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 20 },
@@ -447,7 +451,7 @@ const styles = StyleSheet.create({
   photoOverlay: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.35)",
+    backgroundColor: colors.backdrop,
     borderRadius: 56,
     justifyContent: "center",
   },
@@ -500,7 +504,7 @@ const styles = StyleSheet.create({
   methodName: { color: colors.text, fontSize: 15, fontWeight: "600" },
   preferBtn: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: 44, paddingLeft: 8 },
   preferText: { color: colors.textSecondary, fontSize: 13 },
-  preferTextOn: { color: colors.primary, fontWeight: "600" },
+  preferTextOn: { color: colors.link, fontWeight: "600" },
   inputInvalid: { borderColor: colors.danger },
   fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
 });

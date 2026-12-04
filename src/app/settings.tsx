@@ -21,12 +21,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Button, ErrorMessage } from "../components/ui";
 import { formatFontScale, type MotionPreference } from "../lib/accessibility";
+import { APPEARANCE_OPTIONS } from "../lib/appearance";
 import { unregisterPushToken } from "../lib/push-notifications";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { colors, fontSize } from "../theme";
+import { type Colors, fontSize } from "../theme";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const SCREEN_READER = Platform.OS === "ios" ? "VoiceOver" : "TalkBack";
 const TEXT_SIZE_PATH = Platform.OS === "ios"
@@ -36,6 +38,8 @@ const TEXT_SIZE_PATH = Platform.OS === "ios"
 const MIN_PASSWORD_LENGTH = 6;
 
 export default function SettingsScreen() {
+  const { colors, preference: appearance, scheme, setPreference: setAppearance } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -188,6 +192,33 @@ export default function SettingsScreen() {
             <GuestPreviewBanner />
           )}
 
+          <Text accessibilityRole="header" style={styles.sectionLabel}>Appearance</Text>
+          <View style={styles.group}>
+            <View style={[styles.rowStacked, styles.rowNoBorder]}>
+              <Text style={styles.rowLabel}>Theme</Text>
+              <Text style={styles.rowHelp}>
+                System matches your phone’s light or dark setting{appearance === "system" ? `, currently ${scheme}` : ""}.
+              </Text>
+              <View accessibilityLabel="Theme" accessibilityRole="radiogroup" style={styles.segment}>
+                {APPEARANCE_OPTIONS.map((option) => {
+                  const selected = appearance === option.value;
+                  return (
+                    <TouchableOpacity
+                      accessibilityLabel={option.value === "system" ? `Match phone setting, currently ${scheme}` : option.label}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      key={option.value}
+                      onPress={() => setAppearance(option.value)}
+                      style={[styles.segmentOption, selected && styles.segmentSelected]}
+                    >
+                      <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
           <Text accessibilityRole="header" style={styles.sectionLabel}>Accessibility</Text>
           <View style={styles.group}>
             <View style={styles.rowStacked}>
@@ -292,7 +323,8 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 8, paddingBottom: 40 },

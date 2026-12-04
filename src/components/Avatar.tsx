@@ -1,4 +1,6 @@
 import { Image, StyleSheet, Text, View } from "react-native";
+import type { Colors } from "../theme";
+import { useThemedStyles } from "../providers/ThemeProvider";
 
 type AvatarProps = {
   name?: string | null;
@@ -14,6 +16,7 @@ function initialsFor(name?: string | null) {
 }
 
 export default function Avatar({ name, size = 96, uri }: AvatarProps) {
+  const styles = useThemedStyles(makeStyles);
   const shape = { borderRadius: size / 2, height: size, width: size };
 
   if (uri) {
@@ -33,7 +36,8 @@ export default function Avatar({ name, size = 96, uri }: AvatarProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  base: { alignItems: "center", backgroundColor: "#EDEDED", justifyContent: "center" },
-  initials: { color: "#3D3D3D", fontWeight: "600" },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  base: { alignItems: "center", backgroundColor: colors.surfaceStrong, justifyContent: "center" },
+  initials: { color: colors.textBody, fontWeight: "600" },
 });

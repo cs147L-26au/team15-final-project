@@ -11,7 +11,8 @@ import { previewMyListings } from '../lib/preview-data';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
 import { useProfile } from '../providers/ProfileProvider';
-import { colors, fontSize, radius } from '../theme';
+import { type Colors, fontSize, radius } from '../theme';
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type MyListing = {
   id: string;
@@ -53,6 +54,8 @@ type Props = {
 
 /** Your listings on the Me tab: New listing, a contact-email nudge, and every listing you've posted. */
 export default function MyListingsSection({ refreshKey, onCount, hideTitle = false }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const { profile } = useProfile();
   const [myListings, setMyListings] = useState<MyListing[]>([]);
@@ -147,7 +150,7 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
       {user && profile && !hasContactMethod(profile) && myListings.some((l) => l.status !== 'Sold') ? (
         <View accessibilityRole="alert" style={styles.nudge}>
           <View style={styles.nudgeRow}>
-            <Ionicons color="#7A4F00" name="mail-unread-outline" size={20} />
+            <Ionicons color={colors.warning} name="mail-unread-outline" size={20} />
             <View style={styles.nudgeText}>
               <Text style={styles.nudgeTitle}>Buyers can't reach you yet</Text>
               <Text style={styles.nudgeBody}>
@@ -206,13 +209,14 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   section: { gap: 12 },
-  nudge: { backgroundColor: '#FFF3DC', borderRadius: radius.md, gap: 12, padding: 14 },
+  nudge: { backgroundColor: colors.warningSurface, borderRadius: radius.md, gap: 12, padding: 14 },
   nudgeRow: { flexDirection: 'row', gap: 10 },
   nudgeText: { flex: 1, gap: 2 },
   nudgeTitle: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  nudgeBody: { color: '#4D3200', fontSize: fontSize.caption, lineHeight: 19 },
+  nudgeBody: { color: colors.warning, fontSize: fontSize.caption, lineHeight: 19 },
   sectionTitle: { fontSize: fontSize.title, fontWeight: '600', color: colors.text },
   loader: { marginTop: 16 },
   row: {
@@ -223,8 +227,8 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
   },
-  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: '#EDEDED' },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F3F0' },
+  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.placeholder },
   info: { flex: 1, gap: 4 },
   itemName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

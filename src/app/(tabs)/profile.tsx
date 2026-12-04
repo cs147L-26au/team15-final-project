@@ -23,7 +23,8 @@ import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings } from "../..
 import { useAccessibility } from "../../providers/AccessibilityProvider";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
-import { colors } from "../../theme";
+import { type Colors } from "../../theme";
+import { useTheme, useThemedStyles } from "../../providers/ThemeProvider";
 
 type Counts = { listings: number; collections: number; saved: number };
 const EMPTY_COUNTS: Counts = { listings: 0, collections: 0, saved: 0 };
@@ -48,6 +49,8 @@ const ME_TABS: { key: MeTab; label: string }[] = [
 ];
 
 export default function MeScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
   const isPreview = !user && isGuest;
   const { promptSignIn } = useGuestSignIn();
@@ -131,7 +134,7 @@ export default function MeScreen() {
         {profile || isPreview ? (
           paymentSummary ? (
             <View style={styles.paymentRow}>
-              <Ionicons name="wallet-outline" size={18} color="#3D3D3D" />
+              <Ionicons name="wallet-outline" size={18} color={colors.textBody} />
               <Text style={styles.paymentText}>Accepts {paymentSummary}</Text>
             </View>
           ) : (
@@ -143,7 +146,7 @@ export default function MeScreen() {
               style={styles.paymentPrompt}
             >
               <View style={styles.paymentPromptIcon}>
-                <Ionicons name="wallet-outline" size={20} color={colors.primary} />
+                <Ionicons name="wallet-outline" size={20} color={colors.link} />
               </View>
               <View style={styles.paymentPromptCopy}>
                 <Text style={styles.paymentPromptTitle}>Let buyers know how to pay</Text>
@@ -251,6 +254,7 @@ function Stat({
   value: number;
   onPress?: () => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const label = value === 1 ? singular : plural;
   const content = (
     <>
@@ -289,10 +293,12 @@ function SettingsRow({
   onPress: () => void;
   value?: string;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} style={styles.settingsRow}>
       <View style={styles.settingsRowLeft}>
-        <Ionicons name={icon} size={20} color="#3D3D3D" />
+        <Ionicons name={icon} size={20} color={colors.textBody} />
         <Text style={styles.settingsLabel}>{label}</Text>
       </View>
       <View style={styles.settingsRowLeft}>
@@ -303,7 +309,8 @@ function SettingsRow({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   scroll: { flex: 1 },
   content: { padding: 20, gap: 16 },
@@ -329,11 +336,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 6,
   },
-  paymentText: { color: "#3D3D3D", flexShrink: 1, fontSize: 13 },
+  paymentText: { color: colors.textBody, flexShrink: 1, fontSize: 13 },
   paymentPrompt: {
     alignItems: "center",
-    backgroundColor: "#F3F5FB",
-    borderColor: "#DCE1F0",
+    backgroundColor: colors.accentSurface,
+    borderColor: colors.border,
     borderRadius: 12,
     borderWidth: 1,
     flexDirection: "row",
@@ -355,7 +362,7 @@ const styles = StyleSheet.create({
   segment: { backgroundColor: colors.surfaceMuted, borderRadius: 12, flexDirection: "row", padding: 4 },
   segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 4 },
   // A step darker than the bar's gray, so the chosen tab reads without the accent color.
-  segmentSelected: { backgroundColor: "#E3E3E3" },
+  segmentSelected: { backgroundColor: colors.selectedFill },
   segmentText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600" },
   segmentTextSelected: { color: colors.text },
   hidden: { display: "none" },

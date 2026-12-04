@@ -14,7 +14,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAccessibility } from "../providers/AccessibilityProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -31,6 +32,8 @@ type Props = {
 
 /** Swipeable listing photos that open full screen, or a clear "no photos" state. */
 export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, emptyAction }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { width, height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [active, setActive] = useState(0);
@@ -42,7 +45,7 @@ export default function ListingPhotoGallery({ urls, title, iconName, emptyHint, 
     return (
       <View style={[styles.empty, { paddingTop: insets.top + 56 }]}>
         <View style={styles.emptyIcon}>
-          <Ionicons color="#6B6B6B" name={iconName as IconName} size={38} />
+          <Ionicons color={colors.textMuted} name={iconName as IconName} size={38} />
         </View>
         <Text style={styles.emptyTitle}>No photos yet</Text>
         <Text style={styles.emptyHint}>{emptyHint}</Text>
@@ -110,6 +113,8 @@ function PhotoViewer({
   index: number | null;
   onClose: () => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { width, height } = useWindowDimensions();
   const { reduceMotion } = useAccessibility();
   const insets = useSafeAreaInsets();
@@ -159,10 +164,11 @@ function PhotoViewer({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   empty: {
     alignItems: "center",
-    backgroundColor: "#F4F3F0",
+    backgroundColor: colors.placeholder,
     paddingBottom: 28,
     paddingHorizontal: 32,
   },

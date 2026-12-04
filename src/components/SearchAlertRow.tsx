@@ -9,8 +9,9 @@ import { enablePushNotifications } from "../lib/push-notifications";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { colors, fontSize, radius, size } from "../theme";
+import { type Colors, fontSize, radius, size } from "../theme";
 import { useGuestSignIn } from "./GuestPreviewBanner";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 /**
  * Under a Browse search: "Get notified about new “chair” listings" with a
@@ -18,6 +19,8 @@ import { useGuestSignIn } from "./GuestPreviewBanner";
  * where an alert is most useful.
  */
 export default function SearchAlertRow({ query }: { query: string }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const { promptSignIn } = useGuestSignIn();
   const { announce } = useAccessibility();
@@ -112,7 +115,8 @@ export default function SearchAlertRow({ query }: { query: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   wrap: {
     backgroundColor: colors.accentSurface,
     borderRadius: radius.md,

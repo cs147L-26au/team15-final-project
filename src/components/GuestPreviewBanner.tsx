@@ -4,7 +4,8 @@ import { useCallback } from "react";
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { useAuth } from "../providers/AuthProvider";
-import { colors, fontSize, radius, size } from "../theme";
+import { type Colors, fontSize, radius, size } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 /** Leaves guest preview and opens sign-in. */
 export function useGuestSignIn() {
@@ -35,6 +36,8 @@ export function useGuestSignIn() {
 
 /** Shown at the top of every screen in guest mode. */
 export default function GuestPreviewBanner() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { isGuest } = useAuth();
   const { signIn } = useGuestSignIn();
 
@@ -59,7 +62,8 @@ export default function GuestPreviewBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   banner: {
     alignItems: "center",
     backgroundColor: colors.accentSurface,

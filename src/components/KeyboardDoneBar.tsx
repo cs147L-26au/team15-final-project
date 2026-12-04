@@ -1,6 +1,7 @@
 import { InputAccessoryView, Keyboard, Platform, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useThemedStyles } from "../providers/ThemeProvider";
 
 /**
  * A "Done" bar above the iOS keyboard. Several iOS keyboards (the number pad,
@@ -12,6 +13,7 @@ import { colors } from "../theme";
  * so nothing renders there.
  */
 export function KeyboardDoneBar({ nativeID }: { nativeID: string }) {
+  const styles = useThemedStyles(makeStyles);
   if (Platform.OS !== "ios") return null;
 
   return (
@@ -30,7 +32,8 @@ export function KeyboardDoneBar({ nativeID }: { nativeID: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   bar: {
     alignItems: "flex-end",
     backgroundColor: colors.surfaceMuted,

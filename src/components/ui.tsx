@@ -14,7 +14,8 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { colors, fontSize, radius, size } from "../theme";
+import { type Colors, fontSize, radius, size } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type ButtonProps = {
   children: ReactNode;
@@ -40,6 +41,8 @@ export function Button({
   accessibilityHint,
   style,
 }: ButtonProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const isDisabled = disabled || loading;
   const textColor = variant === "secondary" ? colors.text : colors.onPrimary;
 
@@ -74,6 +77,8 @@ type FieldProps = TextInputProps & {
 };
 
 export function Field({ label, multiline, style, ...props }: FieldProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.fieldGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -88,6 +93,7 @@ export function Field({ label, multiline, style, ...props }: FieldProps) {
 }
 
 export function ErrorMessage({ message }: { message: string }) {
+  const styles = useThemedStyles(makeStyles);
   // Screen readers don't notice text that appears on its own: speak it (iOS) or
   // mark it live (Android) so errors are heard as soon as they show up.
   useEffect(() => {
@@ -102,6 +108,8 @@ export function ErrorMessage({ message }: { message: string }) {
 }
 
 export function FullScreenLoader({ label }: { label: string }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.loader}>
       <ActivityIndicator color={colors.text} size="large" />
@@ -110,7 +118,8 @@ export function FullScreenLoader({ label }: { label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   button: {
     alignItems: "center",
     borderRadius: radius.md,
@@ -121,7 +130,7 @@ const styles = StyleSheet.create({
   buttonContent: { alignItems: "center", flexDirection: "row", gap: 8 },
   primaryButton: { backgroundColor: colors.primary },
   secondaryButton: { backgroundColor: colors.background, borderColor: colors.borderStrong, borderWidth: 1 },
-  dangerButton: { backgroundColor: colors.danger },
+  dangerButton: { backgroundColor: colors.dangerFill },
   buttonMuted: { opacity: 0.6 },
   buttonText: { fontSize: 16, fontWeight: "600" },
   fieldGroup: { gap: 7 },

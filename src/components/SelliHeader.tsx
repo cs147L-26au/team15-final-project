@@ -2,9 +2,12 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useOffers } from '../providers/OffersProvider';
-import { colors } from '../theme';
+import { type Colors } from '../theme';
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export default function SelliHeader() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { actionCount } = useOffers();
   return (
     <View style={styles.row}>
@@ -40,7 +43,8 @@ export default function SelliHeader() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

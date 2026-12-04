@@ -17,9 +17,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { MAX_REPORT_DETAILS, REPORT_REASONS, submitReport, type ReportReason, type ReportSubject } from "../lib/reports";
 import { supabase } from "../lib/supabase";
 import { useAccessibility, useSheetAnimation } from "../providers/AccessibilityProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
 import { Button, ErrorMessage } from "./ui";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -31,6 +32,8 @@ type Props = {
 
 /** Report a listing or a seller for breaking the community norms. */
 export default function ReportSheet({ visible, subjectLabel, subject, onClose }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const sheetAnimation = useSheetAnimation();
   const { announce } = useAccessibility();
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -105,7 +108,7 @@ export default function ReportSheet({ visible, subjectLabel, subject, onClose }:
                       style={[styles.reason, selected && styles.reasonSelected]}
                     >
                       <Ionicons
-                        color={selected ? colors.primary : colors.textMuted}
+                        color={selected ? colors.link : colors.textMuted}
                         name={selected ? "radio-button-on" : "radio-button-off"}
                         size={20}
                       />
@@ -144,9 +147,10 @@ export default function ReportSheet({ visible, subjectLabel, subject, onClose }:
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   flex: { flex: 1 },
-  backdrop: { backgroundColor: "rgba(0,0,0,0.35)", flex: 1, justifyContent: "flex-end" },
+  backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: 20,
@@ -155,7 +159,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 8,
   },
-  handle: { alignSelf: "center", backgroundColor: "#DDDDDD", borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
+  handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row" },
   title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
   close: { alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 },

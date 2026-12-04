@@ -16,7 +16,8 @@ import { COLLECTION_NAME_MAX_LENGTH, validateCollectionName } from "../lib/colle
 
 import { ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -40,6 +41,8 @@ export default function CollectionNameDialog({
   onCancel,
   onSubmit,
 }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -111,7 +114,7 @@ export default function CollectionNameDialog({
               style={[styles.button, styles.confirmButton]}
             >
               {isSaving ? (
-                <ActivityIndicator color={colors.onPrimary} size="small" />
+                <ActivityIndicator color={colors.onInk} size="small" />
               ) : (
                 <Text style={styles.confirmText}>{confirmLabel}</Text>
               )}
@@ -124,10 +127,11 @@ export default function CollectionNameDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   backdrop: {
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: colors.backdrop,
     flex: 1,
     justifyContent: "center",
     padding: 24,
@@ -149,5 +153,5 @@ const styles = StyleSheet.create({
   button: { alignItems: "center", borderRadius: 12, minHeight: 44, justifyContent: "center", minWidth: 88, paddingHorizontal: 16 },
   confirmButton: { backgroundColor: colors.ink },
   cancelText: { color: colors.text, fontSize: 15, fontWeight: "500" },
-  confirmText: { color: colors.onPrimary, fontSize: 15, fontWeight: "600" },
+  confirmText: { color: colors.onInk, fontSize: 15, fontWeight: "600" },
 });

@@ -5,7 +5,8 @@ import { campusMapHtml, MAP_USER_AGENT, scriptJson, type MapViewCommand } from "
 import { MOTION_DURATION_MS } from "../lib/accessibility";
 import type { SpotPin } from "../lib/pickup-spots";
 import { useAccessibility } from "../providers/AccessibilityProvider";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export type CampusMapProps = {
   pins: SpotPin[];
@@ -22,6 +23,8 @@ const NativeMap: ComponentType<CampusMapProps & { apiKey: string }> | null =
     ? require("./NativeCampusMap").default : null;
 
 export default function CampusMap({ command: requested, ...rest }: CampusMapProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { reduceMotion } = useAccessibility();
   const command = useMemo(
     () => ({ ...requested, duration: reduceMotion ? 0 : MOTION_DURATION_MS }),
@@ -56,9 +59,11 @@ export default function CampusMap({ command: requested, ...rest }: CampusMapProp
 }
 
 function WebCampusMap({ pins, selectedId, command, onSelect, onReady, onError, apiKey }: CampusMapProps & { apiKey: string }) {
+  const styles = useThemedStyles(makeStyles);
   const webview = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
-  const source = useMemo(() => ({ html: campusMapHtml(apiKey), baseUrl: "https://selli.local/" }), [apiKey]);
+  const { scheme } = useTheme();
+  const source = useMemo(() => ({ html: campusMapHtml(apiKey, scheme), baseUrl: "https://selli.local/" }), [apiKey, scheme]);
   useEffect(() => {
     if (ready) webview.current?.injectJavaScript(`window.selliMapUpdate&&window.selliMapUpdate(${scriptJson({ pins, selectedId, command })});true;`);
   }, [pins, selectedId, command, ready]);
@@ -93,12 +98,13 @@ function WebCampusMap({ pins, selectedId, command, onSelect, onReady, onError, a
   />;
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#EDF0E9" },
-  status: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "#EDF0E9" },
-  message: { fontSize: 13, color: "#3D3D3D", lineHeight: 19 },
-  loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#EDF0E9" },
-  failure: { position: "absolute", top: 64, left: 12, right: 12, backgroundColor: "#FFFFFFF2", padding: 12, borderRadius: 12 },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.mapBackground },
+  status: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: colors.mapBackground },
+  message: { fontSize: 13, color: colors.textBody, lineHeight: 19 },
+  loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.mapBackground },
+  failure: { position: "absolute", top: 64, left: 12, right: 12, backgroundColor: colors.overlay, padding: 12, borderRadius: 12 },
   retry: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   retryText: { fontSize: 14, color: colors.text, fontWeight: "600" },
 });

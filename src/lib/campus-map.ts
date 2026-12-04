@@ -18,17 +18,19 @@ export function scriptJson(value: unknown): string {
     `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`);
 }
 
-export function mapStyleUrl(key: string): string {
-  return `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(key)}`;
+/** MapTiler's street style, or its dark version in dark mode. */
+export function mapStyleUrl(key: string, scheme: "light" | "dark" = "light"): string {
+  const style = scheme === "dark" ? "streets-v2-dark" : "streets-v4";
+  return `https://api.maptiler.com/maps/${style}/style.json?key=${encodeURIComponent(key)}`;
 }
 
 /** Expo Go fallback; the standalone/development build uses native MapLibre. */
-export function campusMapHtml(key: string): string {
+export function campusMapHtml(key: string, scheme: "light" | "dark" = "light"): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css" rel="stylesheet">
 <style>
-html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:system-ui,sans-serif}
+html,body,#map{margin:0;width:100%;height:100%;background:${scheme === "dark" ? "#1e2420" : "#edf0e9"};font-family:system-ui,sans-serif}
 .pin{height:44px;min-width:44px;border:3px solid white;border-radius:24px;background:#111;color:white;font-weight:700;font-size:16px;box-shadow:0 2px 8px #0005;cursor:pointer}
 .pin.selected{background:#1e6b37;outline:3px solid #1e6b3755}
 #brand{position:absolute;left:8px;bottom:8px;z-index:4;background:#ffffffdd;border-radius:3px;padding:3px;line-height:0}
@@ -41,7 +43,7 @@ html,body,#map{margin:0;width:100%;height:100%;background:#edf0e9;font-family:sy
  function send(value){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify(value));}
  if(!window.maplibregl){send({type:'error'});return;}
  var map;
- try{map=new maplibregl.Map({container:'map',style:${scriptJson(mapStyleUrl(key))},center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},attributionControl:false});}
+ try{map=new maplibregl.Map({container:'map',style:${scriptJson(mapStyleUrl(key, scheme))},center:${scriptJson(STANFORD_CENTER)},zoom:${CAMPUS_ZOOM},attributionControl:false});}
  catch(e){send({type:'error'});return;}
  map.addControl(new maplibregl.NavigationControl({showCompass:true}),'top-right');
  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://www.maptiler.com/copyright/">© MapTiler</a> <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}),'bottom-right');

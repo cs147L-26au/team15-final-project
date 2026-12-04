@@ -20,12 +20,15 @@ import { fetchDisplayNames } from "../lib/profile-names";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { colors, fontSize, radius } from "../theme";
+import { type Colors, fontSize, radius } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Tab = "buying" | "selling";
 
 /** Your offers: the ones you've made (Buying) and the ones on your listings (Selling). */
 export default function OffersScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const params = useLocalSearchParams<{ tab?: string }>();
   const { user } = useAuth();
   const { signIn } = useGuestSignIn();
@@ -131,6 +134,7 @@ function Section({
   me: string | null;
   names: Record<string, string>;
 }) {
+  const styles = useThemedStyles(makeStyles);
   if (offers.length === 0) return null;
   return (
     <View style={styles.section}>
@@ -143,6 +147,8 @@ function Section({
 }
 
 function OfferRow({ offer, me, names }: { offer: OfferSummary; me: string | null; names: Record<string, string> }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const buying = offer.buyer_id === me;
   const other = names[buying ? offer.seller_id : offer.buyer_id] ?? (buying ? "Seller" : "Buyer");
   const label = statusLabel(offer, me);
@@ -175,7 +181,8 @@ function OfferRow({ offer, me, names }: { offer: OfferSummary; me: string | null
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 16, paddingBottom: 40 },
   signedOut: { gap: 16, padding: 20 },
@@ -195,7 +202,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
   },
   // Same as the tabs on Me: a step darker than the bar's gray, not the accent color.
-  segmentSelected: { backgroundColor: "#E3E3E3" },
+  segmentSelected: { backgroundColor: colors.selectedFill },
   segmentText: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
   segmentTextSelected: { color: colors.text },
   countBadge: {
@@ -236,7 +243,7 @@ const styles = StyleSheet.create({
   pillUrgent: { backgroundColor: colors.accentSurface },
   pillDone: { backgroundColor: colors.successSurface },
   pillText: { color: colors.textSecondary, fontSize: 12, fontWeight: "600" },
-  pillTextUrgent: { color: colors.primary },
+  pillTextUrgent: { color: colors.link },
   emptyState: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,

@@ -5,11 +5,14 @@ import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { formatCents, needsAction, type OfferSummary, statusLabel } from "../lib/offers";
 import { useAuth } from "../providers/AuthProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { colors, fontSize, radius } from "../theme";
+import { type Colors, fontSize, radius } from "../theme";
 import { Button } from "./ui";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 /** Things you're buying (accepted offers still in progress) and things you've bought. */
 export default function PurchasesSection() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const { offers } = useOffers();
   const me = user?.id ?? null;
@@ -41,6 +44,8 @@ export default function PurchasesSection() {
 }
 
 function Group({ title, offers, me }: { title: string; offers: OfferSummary[]; me: string | null }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.group}>
       <Text accessibilityRole="header" style={styles.groupTitle}>{title}</Text>
@@ -75,7 +80,8 @@ function Group({ title, offers, me }: { title: string; offers: OfferSummary[]; m
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: 16 },
   group: { gap: 8 },
@@ -93,7 +99,7 @@ const styles = StyleSheet.create({
   name: { color: colors.text, flex: 1, fontSize: fontSize.body, fontWeight: "600" },
   price: { color: colors.text, fontSize: fontSize.body, fontWeight: "700" },
   sub: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
-  subUrgent: { color: colors.primary, fontWeight: "600" },
+  subUrgent: { color: colors.link, fontWeight: "600" },
   emptyState: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,

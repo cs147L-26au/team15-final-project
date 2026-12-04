@@ -36,7 +36,8 @@ import { Button } from '../components/ui';
 import StatusPill from '../components/StatusPill';
 import { useAccessibility } from '../providers/AccessibilityProvider';
 import { useAuth } from '../providers/AuthProvider';
-import { colors } from '../theme';
+import { type Colors } from '../theme';
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const STATUS_LABEL: Record<string, Status> = {
   available: 'Available',
@@ -79,6 +80,8 @@ function formatPrice(cents: number) {
 }
 
 export default function ItemDetailScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { isGuest, isLoading, user } = useAuth();
   const { signIn } = useGuestSignIn();
@@ -130,6 +133,8 @@ export default function ItemDetailScreen() {
 }
 
 function LiveListingDetail({ id }: { id: string }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { user } = useAuth();
   const { announce } = useAccessibility();
   const { promptSignIn } = useGuestSignIn();
@@ -429,7 +434,7 @@ function LiveListingDetail({ id }: { id: string }) {
           {!isOwner && listing.status !== 'available' ? (
             <View style={[styles.notice, listing.status === 'sold' ? styles.noticeSold : styles.noticeReserved]}>
               <Ionicons
-                color={listing.status === 'sold' ? '#4D4D4D' : '#7A4F00'}
+                color={listing.status === 'sold' ? colors.textSecondary : colors.warning}
                 name={listing.status === 'sold' ? 'checkmark-done-outline' : 'time-outline'}
                 size={18}
               />
@@ -647,6 +652,8 @@ function DetailRow({
   value: string;
   last?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={[styles.detailRow, !last && styles.detailRowDivider]}>
       <Ionicons color={colors.textSecondary} name={icon} size={18} />
@@ -656,7 +663,8 @@ function DetailRow({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   reportBtn: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 6, minHeight: 44 },
   reportText: { color: colors.textSecondary, fontSize: 14, textDecorationLine: 'underline' },
   directionsBtn: {
@@ -690,7 +698,7 @@ const styles = StyleSheet.create({
   },
   statusOption: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   statusOptionActive: { backgroundColor: colors.primary },
-  statusOptionText: { fontSize: 14, fontWeight: '500', color: '#3D3D3D' },
+  statusOptionText: { fontSize: 14, fontWeight: '500', color: colors.textBody },
   statusOptionTextActive: { color: colors.onPrimary, fontWeight: '600' },
   editBtn: {
     minHeight: 50,
@@ -708,19 +716,19 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 120 },
   header: { gap: 6 },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  metaLink: { color: colors.primary, textDecorationLine: 'underline' },
+  metaLink: { color: colors.link, textDecorationLine: 'underline' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   meta: { fontSize: 13, color: colors.textMuted },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, padding: 12 },
-  noticeSold: { backgroundColor: '#F2F2F2' },
-  noticeReserved: { backgroundColor: '#FFF6E5' },
-  noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: '#3D3D3D' },
-  noticeTextReserved: { color: '#5C3D00' },
+  noticeSold: { backgroundColor: colors.surfaceMuted },
+  noticeReserved: { backgroundColor: colors.warningSurface },
+  noticeText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.textBody },
+  noticeTextReserved: { color: colors.warning },
   section: { gap: 8, marginTop: 6 },
   sectionTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
-  detailsCard: { borderWidth: 1, borderColor: '#E6E6E6', borderRadius: 12, paddingHorizontal: 14 },
+  detailsCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DDDDDD' },
+  detailRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   detailLabel: { width: 82, fontSize: 14, color: colors.textSecondary },
   detailValue: { flex: 1, fontSize: 14, fontWeight: '500', color: colors.text, textAlign: 'right' },
   sellerCard: {
@@ -729,7 +737,7 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E6E6E6',
+    borderColor: colors.border,
     borderRadius: 12,
   },
   sellerInfo: { flex: 1, gap: 2 },
@@ -737,7 +745,7 @@ const styles = StyleSheet.create({
   sellerSub: { fontSize: 13, color: colors.textSecondary },
   paymentLine: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 },
   paymentText: { flex: 1, fontSize: 12, color: colors.textSecondary },
-  ctaBtnDisabled: { backgroundColor: '#E6E6E6' },
+  ctaBtnDisabled: { backgroundColor: colors.surfaceStrong },
   ctaBtnDisabledText: { color: colors.textMuted },
   photoNav: {
     position: 'absolute',
@@ -768,7 +776,7 @@ const styles = StyleSheet.create({
   itemName: { flex: 1, fontSize: 24, fontWeight: '700', color: colors.text, lineHeight: 30 },
   // Line height matches the title's so the price lines up with its first line.
   price: { fontSize: 22, fontWeight: '700', color: colors.text, lineHeight: 30 },
-  description: { fontSize: 14, lineHeight: 21, color: '#3D3D3D' },
+  description: { fontSize: 14, lineHeight: 21, color: colors.textBody },
   cta: {
     position: 'absolute',
     left: 0,

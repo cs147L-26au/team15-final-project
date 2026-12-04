@@ -6,7 +6,8 @@ import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { listingIconName, tagSummary, type Status } from "../lib/listing-display";
 import SaveListingButton from "./SaveListingButton";
 import StatusPill from "./StatusPill";
-import { colors } from "../theme";
+import { type Colors } from "../theme";
+import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export type ListingCardData = {
   id: string;
@@ -33,6 +34,8 @@ type Props = {
 
 /** One listing in a two-column grid (Browse, a seller's page). */
 export default function ListingCard({ listing: l, showSave = false, initialSaved, isMine = false }: Props) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const tagLabel = tagSummary(l.tags);
 
   return (
@@ -82,10 +85,11 @@ export default function ListingCard({ listing: l, showSave = false, initialSaved
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
   item: { width: "47%" },
-  photo: { height: 112, backgroundColor: "#EDEDED", borderRadius: 12 },
-  photoEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: "#F4F3F0" },
+  photo: { height: 112, backgroundColor: colors.surfaceStrong, borderRadius: 12 },
+  photoEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: colors.placeholder },
   save: { position: "absolute", top: 6, right: 6 },
   // Bottom-left of the photo, clear of the save button at top right.
   tag: {
@@ -97,7 +101,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 8,
     borderRadius: 11,
-    backgroundColor: "rgba(255,255,255,0.92)",
+    backgroundColor: colors.overlay,
   },
   mine: {
     position: "absolute",
@@ -109,7 +113,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.ink,
   },
-  mineText: { fontSize: 12, fontWeight: "600", color: colors.onPrimary },
+  mineText: { fontSize: 12, fontWeight: "600", color: colors.onInk },
   tagText: { fontSize: 12, fontWeight: "500", color: colors.text },
   name: { fontSize: 14, fontWeight: "500", marginTop: 6, color: colors.text },
   row: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },

@@ -7,9 +7,10 @@ import { FullScreenLoader } from '../../components/ui';
 import { cachedOnboardingStatus, hasCompletedOnboarding } from '../../lib/onboarding';
 import { takeSharedListing } from '../../lib/share-listing';
 import { useAuth } from '../../providers/AuthProvider';
-import { colors } from '../../theme';
+import { useTheme } from "../../providers/ThemeProvider";
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   const { isGuest, isLoading, session } = useAuth();
   const user = session?.user ?? null;
   const userId = user?.id ?? null;
@@ -57,10 +58,11 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.primary,
+          tabBarActiveTintColor: colors.link,
           tabBarInactiveTintColor: colors.textMuted,
           // No fixed height: the tab bar sizes itself to the safe area and the text size.
           tabBarStyle: {
+            backgroundColor: colors.background,
             borderTopColor: colors.border,
           },
           tabBarLabelStyle: {
