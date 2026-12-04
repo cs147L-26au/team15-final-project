@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import { Redirect, router } from "expo-router";
 import GuestPreviewBanner from "../components/GuestPreviewBanner";
 import ScreenHeader from "../components/ScreenHeader";
+import Segmented from "../components/Segmented";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -25,7 +26,7 @@ import { unregisterPushToken } from "../lib/push-notifications";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { type Colors, fontSize } from "../theme";
+import { type Colors, fontSize, typography } from "../theme";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
@@ -198,22 +199,18 @@ export default function SettingsScreen() {
               <Text style={styles.rowHelp}>
                 System matches your phone’s light or dark setting{appearance === "system" ? `, currently ${scheme}` : ""}.
               </Text>
-              <View accessibilityLabel="Theme" accessibilityRole="radiogroup" style={styles.segment}>
-                {APPEARANCE_OPTIONS.map((option) => {
-                  const selected = appearance === option.value;
-                  return (
-                    <TouchableOpacity
-                      accessibilityLabel={option.value === "system" ? `Match phone setting, currently ${scheme}` : option.label}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      key={option.value}
-                      onPress={() => setAppearance(option.value)}
-                      style={[styles.segmentOption, selected && styles.segmentSelected]}
-                    >
-                      <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+              <View style={styles.segmentWrap}>
+                <Segmented
+                  accessibilityLabel="Theme"
+                  onChange={setAppearance}
+                  options={APPEARANCE_OPTIONS.map((option) => ({
+                    key: option.value,
+                    label: option.label,
+                    accessibilityLabel: option.value === "system" ? `Match phone setting, currently ${scheme}` : option.label,
+                  }))}
+                  role="radiogroup"
+                  value={appearance}
+                />
               </View>
             </View>
           </View>
@@ -225,22 +222,19 @@ export default function SettingsScreen() {
               <Text style={styles.rowHelp}>
                 Screens and sheets fade instead of sliding, and the map jumps instead of gliding.
               </Text>
-              <View accessibilityLabel="Reduce motion" accessibilityRole="radiogroup" style={styles.segment}>
-                {motionOptions.map((option) => {
-                  const selected = preferences.motion === option.value;
-                  return (
-                    <TouchableOpacity
-                      accessibilityLabel={option.value === "system" ? `Match phone setting, currently ${systemReduceMotion ? "on" : "off"}` : option.label}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      key={option.value}
-                      onPress={() => setPreferences({ motion: option.value })}
-                      style={[styles.segmentOption, selected && styles.segmentSelected]}
-                    >
-                      <Text style={[styles.segmentText, selected && styles.segmentTextSelected]}>{option.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+              <View style={styles.segmentWrap}>
+                <Segmented
+                  accessibilityLabel="Reduce motion"
+                  onChange={(motion) => setPreferences({ motion })}
+                  options={motionOptions.map((option) => ({
+                    key: option.value,
+                    label: option.label,
+                    accessibilityLabel:
+                      option.value === "system" ? `Match phone setting, currently ${systemReduceMotion ? "on" : "off"}` : option.label,
+                  }))}
+                  role="radiogroup"
+                  value={preferences.motion}
+                />
               </View>
             </View>
             <View style={styles.row}>
@@ -292,16 +286,6 @@ export default function SettingsScreen() {
 
           <Text accessibilityRole="header" style={styles.sectionLabel}>About</Text>
           <View style={styles.group}>
-            {/* Redesign review: the new Expressive welcome page. Remove once the tour ships. */}
-            <TouchableOpacity
-              accessibilityHint="Opens the new welcome screen design"
-              accessibilityRole="button"
-              onPress={() => router.push("/welcome-preview")}
-              style={styles.row}
-            >
-              <Text style={styles.rowLabel}>Preview new welcome screen</Text>
-              <Ionicons color={colors.textMuted} name="chevron-forward" size={16} />
-            </TouchableOpacity>
             <View style={[styles.row, styles.rowNoBorder]}>
               <Text style={styles.rowLabel}>Version</Text>
               <Text style={styles.rowValue}>{version}</Text>
@@ -337,37 +321,27 @@ const makeStyles = (colors: Colors) =>
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   content: { padding: 20, gap: 8, paddingBottom: 40 },
-  sectionLabel: { color: colors.text, fontSize: fontSize.title, fontWeight: "600", marginTop: 16 },
-  group: { borderColor: colors.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14 },
+  // Sections are a small label and hairline-divided rows: no boxes around groups.
+  sectionLabel: { ...typography.eyebrow, color: colors.textSecondary, marginTop: 24 },
+  group: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth },
   row: {
     alignItems: "center",
     borderBottomColor: colors.border,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 12,
     justifyContent: "space-between",
     minHeight: 52,
   },
-  rowStacked: { borderBottomColor: colors.border, borderBottomWidth: 1, gap: 4, paddingVertical: 14 },
-  rowNoBorder: { borderBottomWidth: 0 },
-  rowLabel: { color: colors.text, fontSize: 15 },
+  rowStacked: { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, gap: 4, paddingVertical: 14 },
+  rowNoBorder: {},
+  rowLabel: { ...typography.body, color: colors.text },
   rowCopy: { flex: 1, gap: 2, paddingVertical: 12 },
   rowSplit: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  // Same segmented control as the Me tab: a soft track with a darker chosen option.
-  segment: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    flexDirection: "row",
-    marginTop: 8,
-    padding: 4,
-  },
-  segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 6 },
-  segmentSelected: { backgroundColor: colors.selectedFill },
-  segmentText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600", textAlign: "center" },
-  segmentTextSelected: { color: colors.text },
+  segmentWrap: { marginTop: 8 },
   rowValue: { color: colors.textSecondary, flexShrink: 1, fontSize: 14 },
   rowHelp: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  passwordForm: { borderTopColor: colors.border, borderTopWidth: 1, gap: 10, paddingVertical: 14 },
+  passwordForm: { borderBottomColor: colors.border, borderBottomWidth: StyleSheet.hairlineWidth, gap: 10, paddingVertical: 14 },
   input: {
     borderColor: colors.borderStrong,
     borderRadius: 12,
@@ -380,9 +354,6 @@ const makeStyles = (colors: Colors) =>
   notice: { color: colors.success, fontSize: 13, marginTop: 4 },
   signOutBtn: {
     alignItems: "center",
-    borderColor: colors.dangerBorder,
-    borderRadius: 12,
-    borderWidth: 1,
     minHeight: 50,
     justifyContent: "center",
     marginTop: 24,

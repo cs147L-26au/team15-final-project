@@ -15,9 +15,10 @@ import { Text, TextInput } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { searchPickupLocations, type PickupPlace, type PickupSelection } from "../lib/maptiler";
-import { ErrorMessage } from "./ui";
+import { PickupArt } from "./illustrations/EmptyArt";
+import { Button, ErrorMessage } from "./ui";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
-import { type Colors } from "../theme";
+import { type Colors, typography } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
@@ -97,7 +98,12 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           <Text accessibilityRole="header" style={styles.title}>Pickup location</Text>
         </View>
         <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          <Text style={styles.body}>Choose a public place to meet buyers. Search favors locations near Stanford.</Text>
+          {!selected && results.length === 0 && !searchedQuery && !isSearching ? (
+            <View style={styles.intro}>
+              <PickupArt width={150} />
+              <Text style={styles.introText}>Choose a busy, public place to meet buyers. Search favors spots near Stanford.</Text>
+            </View>
+          ) : null}
           <View style={styles.searchRow}>
             <TextInput
               inputAccessoryViewID="pickup-keyboard"
@@ -112,16 +118,14 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
               style={[styles.input, styles.flex]}
               value={query}
             />
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Search locations"
-              accessibilityState={{ disabled: isSearching || query.trim().length < 2 }}
+            <Button
+              accessibilityHint="Searches pickup locations"
               disabled={isSearching || query.trim().length < 2}
               onPress={() => void search()}
-              style={[styles.searchButton, (isSearching || query.trim().length < 2) && styles.disabled]}
+              size="compact"
             >
-              <Text style={styles.buttonText}>Search</Text>
-            </TouchableOpacity>
+              Search
+            </Button>
           </View>
           {isSearching ? <View style={styles.status} accessibilityLiveRegion="polite"><ActivityIndicator color={colors.text} /><Text style={styles.body}>Searching locations…</Text></View> : null}
           {error ? <ErrorMessage message={error} /> : null}
@@ -135,20 +139,30 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
               onPress={() => setSelected(place)}
               style={[styles.result, selected?.id === place.id && styles.active]}
             >
-              <Ionicons name="location-outline" size={22} color={colors.text} />
+              <View style={[styles.pin, selected?.id === place.id && styles.pinActive]}>
+                <Ionicons name="location" size={18} color={selected?.id === place.id ? colors.onFill : colors.success} />
+              </View>
               <View style={styles.flex}><Text style={styles.placeName}>{place.name}</Text><Text style={styles.hint}>{place.address}</Text></View>
-              {selected?.id === place.id ? <Ionicons name="checkmark-circle" size={22} color={colors.text} /> : null}
+              <Ionicons
+                name={selected?.id === place.id ? "radio-button-on" : "radio-button-off"}
+                size={22}
+                color={selected?.id === place.id ? colors.text : colors.textMuted}
+              />
             </TouchableOpacity>
           ))}
           {selected ? (
-            <View style={styles.selection}>
-              <Text style={styles.placeName}>Selected pickup location</Text>
-              <Text style={styles.body}>{selected.name}</Text>
-              <Text style={styles.hint}>{selected.address}</Text>
-              <Text style={styles.hint}>{selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}</Text>
+            <View accessible style={styles.selection}>
+              <View style={[styles.pin, styles.pinActive]}>
+                <Ionicons name="location" size={18} color={colors.onFill} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={styles.label}>Pickup spot</Text>
+                <Text style={styles.placeName}>{selected.name}</Text>
+                <Text style={styles.hint}>{selected.address}</Text>
+              </View>
             </View>
           ) : null}
-          <Text style={styles.placeName}>Pickup instructions (optional)</Text>
+          <Text style={styles.fieldLabel}>Pickup instructions <Text style={styles.hint}>optional</Text></Text>
           <TextInput
             inputAccessoryViewID="pickup-keyboard"
             accessibilityLabel="Pickup instructions"
@@ -165,13 +179,9 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           </TouchableOpacity>
         </ScrollView>
         <View style={styles.footer}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !selected }}
-            disabled={!selected}
-            onPress={() => { if (selected) onSelect({ ...selected, instructions: instructions.trim() }); }}
-            style={[styles.useButton, !selected && styles.disabled]}
-          ><Text style={styles.buttonText}>Use this location</Text></TouchableOpacity>
+          <Button disabled={!selected} onPress={() => { if (selected) onSelect({ ...selected, instructions: instructions.trim() }); }}>
+            Use this location
+          </Button>
           <Text style={styles.hint}>Your pickup spot is saved when you save the listing.</Text>
         </View>
       </KeyboardAvoidingView>
@@ -184,24 +194,41 @@ const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
-  nav: { paddingHorizontal: 20, paddingVertical: 8, gap: 10 },
+  nav: { paddingHorizontal: 20, paddingVertical: 8, gap: 6 },
   cancel: { minHeight: 44, flexDirection: "row", alignItems: "center", alignSelf: "flex-start" },
-  title: { color: colors.text, fontSize: 28, fontWeight: "700" },
-  content: { padding: 20, gap: 14 },
+  title: { ...typography.title, color: colors.text },
+  content: { padding: 20, paddingTop: 8, gap: 14 },
+  intro: { alignItems: "center", gap: 10, paddingVertical: 12 },
+  introText: { ...typography.body, color: colors.textSecondary, maxWidth: 300, textAlign: "center" },
   body: { color: colors.textBody, fontSize: 15, lineHeight: 22 },
-  hint: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  hint: { ...typography.caption, color: colors.textSecondary },
+  label: { ...typography.label, color: colors.textSecondary },
+  fieldLabel: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 6 },
   searchRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   input: { color: colors.text, fontSize: 15, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 12, minHeight: 48, paddingHorizontal: 12 },
-  searchButton: { minHeight: 48, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  buttonText: { color: colors.onInk, fontSize: 15, fontWeight: "600" },
   status: { flexDirection: "row", gap: 10, alignItems: "center" },
-  result: { flexDirection: "row", gap: 10, padding: 14, borderWidth: 1, borderColor: colors.border, borderRadius: 12, alignItems: "center", minHeight: 64 },
-  active: { borderColor: colors.ink, backgroundColor: colors.surfaceMuted },
-  placeName: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  selection: { backgroundColor: colors.surfaceMuted, borderRadius: 12, padding: 14, gap: 6 },
+  result: {
+    flexDirection: "row",
+    gap: 12,
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    minHeight: 64,
+    paddingVertical: 8,
+  },
+  active: {},
+  pin: {
+    alignItems: "center",
+    backgroundColor: colors.successSurface,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  pinActive: { backgroundColor: colors.successFill },
+  placeName: { ...typography.bodyStrong, color: colors.text },
+  selection: { alignItems: "center", backgroundColor: colors.surfaceMuted, borderRadius: 12, flexDirection: "row", gap: 12, padding: 14 },
   instructions: { minHeight: 80, paddingTop: 12, textAlignVertical: "top" },
   attribution: { minHeight: 44, justifyContent: "center" },
-  footer: { borderTopWidth: 1, borderTopColor: colors.border, padding: 16, gap: 8 },
-  useButton: { backgroundColor: colors.ink, minHeight: 50, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  disabled: { opacity: 0.45 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, padding: 16, gap: 8 },
 });

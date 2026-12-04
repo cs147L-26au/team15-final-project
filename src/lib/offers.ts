@@ -211,15 +211,30 @@ export async function fetchListingActivity(client: Client, listingId: string) {
 }
 
 export type OfferSummary = Offer & {
-  listing: { id: string; name: string; status: string; price_cents: number } | null;
+  listing: {
+    id: string;
+    name: string;
+    status: string;
+    price_cents: number;
+    /** First photo's storage path, when the listing has photos. */
+    listing_images?: { storage_path: string; position: number }[] | null;
+    /** Signed URL of the first photo, filled in by OffersProvider. */
+    imageUrl?: string | null;
+  } | null;
 };
+
+/** The storage path of an offer's listing photo, if it has one. */
+export function offerImagePath(offer: Pick<OfferSummary, "listing">): string | null {
+  const images = [...(offer.listing?.listing_images ?? [])].sort((a, b) => a.position - b.position);
+  return images[0]?.storage_path ?? null;
+}
 
 /** Every offer you're part of, newest activity first. Expires stale ones first. */
 export async function fetchMyOffers(client: Client): Promise<OfferSummary[]> {
   await client.rpc("refresh_my_offers");
   const { data, error } = await client
     .from("offers")
-    .select("*, listing:listings(id, name, status, price_cents)")
+    .select("*, listing:listings(id, name, status, price_cents, listing_images(storage_path, position))")
     .order("updated_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as OfferSummary[];

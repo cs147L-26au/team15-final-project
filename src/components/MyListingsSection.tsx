@@ -1,18 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import { type ComponentProps, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from './Typography';
 
 import StatusPill from './StatusPill';
 import { Button, ErrorMessage } from './ui';
 import { hasContactMethod } from '../lib/contact-seller';
-import { listingIconName, type Status } from '../lib/listing-display';
-import { previewMyListings } from '../lib/preview-data';
+import { type Status } from '../lib/listing-display';
+import { previewMyListings, previewPhoto } from '../lib/preview-data';
+import EmptyState from './EmptyState';
+import { ListingsArt } from './illustrations/EmptyArt';
+import ListingThumb from './ListingThumb';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../providers/AuthProvider';
 import { useProfile } from '../providers/ProfileProvider';
-import { type Colors, fontSize, radius } from '../theme';
+import { type Colors, fontSize, radius, typography } from '../theme';
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type MyListing = {
@@ -74,7 +77,7 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
             priceCents: l.priceCents,
             status: STATUS_LABEL[l.status],
             tags: l.tags,
-            imageUrl: null,
+            imageUrl: previewPhoto(l),
           })),
         );
       }
@@ -168,11 +171,11 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
       {isLoading && myListings.length === 0 ? <ActivityIndicator color={colors.text} style={styles.loader} /> : null}
       {loadError ? <ErrorMessage message={loadError} /> : null}
       {!isLoading && !loadError && myListings.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Ionicons name="bag-outline" size={32} color={colors.textSecondary} />
-          <Text style={styles.emptyTitle}>No listings yet</Text>
-          <Text style={styles.emptyDescription}>Tap New listing to post your first item with photos.</Text>
-        </View>
+        <EmptyState
+          art={<ListingsArt />}
+          body="Snap a photo, set a price, and pick a pickup spot. It takes about a minute."
+          title="Nothing listed yet"
+        />
       ) : null}
       <View>
         {myListings.map((l) => (
@@ -184,22 +187,12 @@ export default function MyListingsSection({ refreshKey, onCount, hideTitle = fal
             onPress={() => router.push({ pathname: '/item-detail', params: { id: l.id } })}
             style={styles.row}
           >
-            {l.imageUrl ? (
-              <Image source={{ uri: l.imageUrl }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, styles.thumbEmpty]}>
-                <Ionicons
-                  color={colors.textMuted}
-                  name={listingIconName(l.tags) as ComponentProps<typeof Ionicons>['name']}
-                  size={24}
-                />
-              </View>
-            )}
+            <ListingThumb dimmed={l.status === 'Sold'} size={64} tags={l.tags} uri={l.imageUrl} />
             <View style={styles.info}>
               <Text numberOfLines={1} style={styles.itemName}>{l.name}</Text>
               <View style={styles.priceRow}>
                 <Text style={styles.price}>{formatPrice(l.priceCents)}</Text>
-                <StatusPill status={l.status} />
+                {l.status !== 'Available' ? <StatusPill status={l.status} /> : null}
               </View>
             </View>
             <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
@@ -223,24 +216,13 @@ const makeStyles = (colors: Colors) =>
   row: {
     alignItems: 'center',
     borderBottomColor: colors.border,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
-    gap: 12,
+    gap: 14,
     paddingVertical: 12,
   },
-  thumb: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.placeholder },
   info: { flex: 1, gap: 4 },
-  itemName: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
+  itemName: { ...typography.bodyStrong, color: colors.text },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  price: { fontSize: fontSize.callout, fontWeight: '600', color: colors.text },
-  emptyState: {
-    alignItems: 'center',
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    gap: 8,
-    padding: 24,
-  },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  emptyDescription: { color: colors.textSecondary, fontSize: fontSize.caption, lineHeight: 20, textAlign: 'center' },
+  price: { ...typography.price, color: colors.text },
 });

@@ -1,11 +1,13 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Image, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import Avatar from "../components/Avatar";
+import EmptyState from "../components/EmptyState";
+import { ListingsArt } from "../components/illustrations/EmptyArt";
 import { useGuestSignIn } from "../components/GuestPreviewBanner";
 import ListingCard, { type ListingCardData } from "../components/ListingCard";
 import SectionHeader from "../components/SectionHeader";
@@ -14,7 +16,7 @@ import ScreenHeader from "../components/ScreenHeader";
 import { ErrorMessage } from "../components/ui";
 import type { Status } from "../lib/listing-display";
 import { formatPaymentSummary } from "../lib/payment-methods";
-import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewPostedAt, previewSeller } from "../lib/preview-data";
+import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewPhoto, previewPostedAt, previewSeller } from "../lib/preview-data";
 import { getAvatarUrl } from "../lib/profile";
 import { supabase } from "../lib/supabase";
 import { type Colors, radius, space, typography } from "../theme";
@@ -102,7 +104,7 @@ export default function SellerScreen() {
                 status: l.status,
                 statusLabel: STATUS_LABEL[l.status],
                 tags: l.tags,
-                imageUrl: null,
+                imageUrl: previewPhoto(l),
                 createdAt: previewPostedAt(l),
                 postedAt: previewPostedAt(l),
               })),
@@ -186,6 +188,11 @@ export default function SellerScreen() {
   const forSale = listings.filter((l) => l.status !== "sold").length;
   const sold = listings.length - forSale;
   const firstName = seller?.name.split(" ")[0] ?? "This seller";
+  // Up to three photos of what's for sale now, for the storefront cover.
+  const covers = listings
+    .filter((l) => l.status !== "sold" && l.imageUrl)
+    .slice(0, 3)
+    .map((l) => l.imageUrl as string);
 
   return (
     <SafeAreaView edges={["top"]} style={styles.safe}>
@@ -202,9 +209,18 @@ export default function SellerScreen() {
           </View>
         ) : (
           <>
-            {/* A storefront header: who they are on the left of one compact row, numbers beside them. */}
-            <View accessible style={styles.profile}>
-              <Avatar name={seller.name} size={72} uri={seller.avatarUrl} />
+            {/* A storefront: their latest photos as a cover, then who they are and their numbers. */}
+            {covers.length > 0 ? (
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.cover}>
+                {covers.map((uri) => (
+                  <Image key={uri} source={{ uri }} style={styles.coverPhoto} />
+                ))}
+              </View>
+            ) : null}
+            <View accessible style={[styles.profile, covers.length > 0 && styles.profileOnCover]}>
+              <View style={covers.length > 0 ? styles.avatarRing : null}>
+                <Avatar name={seller.name} size={72} uri={seller.avatarUrl} />
+              </View>
               <View style={styles.identity}>
                 <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>{seller.name}</Text>
                 {seller.memberSince ? <Text style={styles.meta}>On Selli since {seller.memberSince}</Text> : null}
@@ -235,7 +251,11 @@ export default function SellerScreen() {
               <SectionHeader detail={String(listings.length)} title={isYou ? "Your listings" : `${firstName}'s listings`} />
             </View>
             {listings.length === 0 ? (
-              <Text style={styles.meta}>{isYou ? "You haven't posted anything yet." : `${firstName} has nothing listed right now.`}</Text>
+              <EmptyState
+                art={<ListingsArt />}
+                body={isYou ? "Post something and it shows up here for buyers." : "Check back soon, or save their name for later."}
+                title={isYou ? "You haven't posted anything yet" : `${firstName} has nothing listed right now`}
+              />
             ) : (
               <View style={styles.grid}>
                 {listings.map((l) => (
@@ -275,7 +295,11 @@ const makeStyles = (colors: Colors) =>
     safe: { flex: 1, backgroundColor: colors.background },
     content: { paddingHorizontal: space.screen, paddingTop: 8, gap: space.sm, paddingBottom: space.xxl },
     loader: { marginTop: 40 },
+    cover: { borderRadius: radius.md, flexDirection: "row", gap: 2, height: 132, overflow: "hidden" },
+    coverPhoto: { backgroundColor: colors.placeholder, flex: 1, height: "100%" },
     profile: { alignItems: "center", flexDirection: "row", gap: space.md, paddingVertical: 4 },
+    profileOnCover: { alignItems: "flex-end", marginTop: -40, paddingHorizontal: space.sm },
+    avatarRing: { backgroundColor: colors.background, borderRadius: 40, padding: 4 },
     identity: { flex: 1, gap: 2 },
     name: { ...typography.heading, fontSize: 22, color: colors.text },
     meta: { ...typography.caption, color: colors.textSecondary },
@@ -284,7 +308,7 @@ const makeStyles = (colors: Colors) =>
     statValue: { ...typography.bodyStrong, fontWeight: "800", color: colors.text },
     paymentLine: { alignItems: "center", flexDirection: "row", gap: 6 },
     paymentText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
-    note: { ...typography.caption, backgroundColor: colors.surfaceMuted, borderRadius: radius.md, color: colors.textSecondary, padding: 12 },
+    note: { ...typography.caption, color: colors.textSecondary },
     sectionGap: { marginTop: space.sm },
     grid: { flexDirection: "row", flexWrap: "wrap", columnGap: space.grid, rowGap: space.lg },
     reportBtn: { alignItems: "center", alignSelf: "flex-start", flexDirection: "row", gap: 6, marginTop: 12, minHeight: 44 },

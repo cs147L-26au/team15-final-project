@@ -29,7 +29,7 @@ import SaveListingButton from '../components/SaveListingButton';
 import { type ListingStatusValue, setListingStatus, statusToLabel } from '../lib/manage-listing';
 import { formatPostedAgo, listingIconName } from '../lib/listing-display';
 import { formatPaymentSummary } from '../lib/payment-methods';
-import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewListing, previewPostedAt, previewSeller } from '../lib/preview-data';
+import { isPreviewId, PREVIEW_LISTINGS, PREVIEW_YOU, previewListing, previewPostedAt, previewSeller, UI_FIXTURES } from '../lib/preview-data';
 import { getAvatarUrl } from '../lib/profile';
 import { listingShareMessage, rememberSharedListing } from '../lib/share-listing';
 import { Button } from '../components/ui';
@@ -183,7 +183,7 @@ function LiveListingDetail({ id }: { id: string }) {
           listing_images: [],
           listing_tags: sample.tags.map((name) => ({ tags: { name } })),
         });
-        setPhotoUrls([]);
+        setPhotoUrls(sample.photos ?? []);
         setSellerName(seller?.name ?? null);
         setSellerContact({
           contactEmail: null,
@@ -412,8 +412,8 @@ function LiveListingDetail({ id }: { id: string }) {
               <Text accessibilityRole="header" style={styles.itemName}>{listing.name}</Text>
               <Text style={styles.price}>{formatPrice(listing.price_cents)}</Text>
             </View>
-            {/* Status only when it isn't Available; Available is the default and needs no badge. */}
-            {listing.status !== 'available' ? (
+            {/* Status only when it isn't Available, and only for the owner: buyers get the notice below. */}
+            {listing.status !== 'available' && isOwner ? (
               <StatusPill size="large" status={STATUS_LABEL[listing.status] ?? 'Available'} />
             ) : null}
             <View style={styles.priceRow}>
@@ -593,7 +593,7 @@ function LiveListingDetail({ id }: { id: string }) {
               accessibilityState={{ disabled: listing.status === 'sold' }}
               disabled={listing.status === 'sold'}
               style={[styles.ctaBtnSecondary, listing.status === 'sold' && styles.ctaBtnDisabled]}
-              onPress={() => (isPreview ? promptSignIn('contact sellers') : setIsContactOpen(true))}
+              onPress={() => (isPreview && !UI_FIXTURES ? promptSignIn('contact sellers') : setIsContactOpen(true))}
             >
               <Text style={[styles.ctaBtnSecondaryText, listing.status === 'sold' && styles.ctaBtnDisabledText]}>
                 Contact seller
@@ -615,7 +615,7 @@ function LiveListingDetail({ id }: { id: string }) {
                 accessibilityState={{ disabled: !offerable }}
                 disabled={!offerable}
                 style={[styles.ctaBtnPrimary, !offerable && styles.ctaBtnDisabled]}
-                onPress={() => (isPreview ? promptSignIn('make offers') : setIsOfferOpen(true))}
+                onPress={() => (isPreview && !UI_FIXTURES ? promptSignIn('make offers') : setIsOfferOpen(true))}
               >
                 <Text style={[styles.ctaBtnPrimaryText, !offerable && styles.ctaBtnDisabledText]}>
                   {listing.status === 'sold' ? 'Sold' : listing.status === 'reserved' ? 'On hold' : 'Make an offer'}
@@ -629,6 +629,8 @@ function LiveListingDetail({ id }: { id: string }) {
       <MakeOfferSheet
         listing={{ id: listing.id, name: listing.name, price_cents: listing.price_cents }}
         onClose={() => setIsOfferOpen(false)}
+        photoUrl={photoUrls[0] ?? null}
+        tags={(listing.listing_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => Boolean(n))}
         sellerFirstName={sellerFirstName}
         visible={isOfferOpen}
       />

@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import Chip from '../components/Chip';
 import { Text, TextInput } from '../components/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -752,20 +753,10 @@ export default function AddListingScreen() {
           <View style={styles.tagsWrap}>
             {tagNames.map((tag) => {
               const active = selectedTags.includes(tag);
-              return (
-                <TouchableOpacity
-                  key={tag}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: active }}
-                  onPress={() => toggleTag(tag)}
-                  style={[styles.tagChip, active && styles.tagChipActive]}
-                >
-                  <Text style={[styles.tagChipText, active && styles.tagChipTextActive]}>{tag}</Text>
-                </TouchableOpacity>
-              );
+              return <Chip key={tag} label={tag} onPress={() => toggleTag(tag)} role="checkbox" selected={active} />;
             })}
             {isAddingTag ? (
-              <View style={[styles.tagChip, styles.newTagField]}>
+              <Chip label="New tag" style={styles.newTagField} variant="add">
                 <TextInput
                   accessibilityLabel="New tag name"
                   autoCapitalize="sentences"
@@ -796,18 +787,16 @@ export default function AddListingScreen() {
                     <Ionicons color={colors.text} name="checkmark" size={18} />
                   </TouchableOpacity>
                 )}
-              </View>
+              </Chip>
             ) : (
-              <TouchableOpacity
+              <Chip
                 accessibilityHint="Type a tag that isn't in the list"
                 accessibilityLabel="New tag"
-                accessibilityRole="button"
+                icon="add"
+                label="New"
                 onPress={() => setIsAddingTag(true)}
-                style={[styles.tagChip, styles.newTagChip]}
-              >
-                <Ionicons color={colors.text} name="add" size={16} />
-                <Text style={styles.tagChipText}>New</Text>
-              </TouchableOpacity>
+                variant="add"
+              />
             )}
           </View>
         </View>
@@ -817,15 +806,7 @@ export default function AddListingScreen() {
           <Text style={styles.label}>Condition</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel="Condition" style={styles.chipsRow}>
             {CONDITIONS.map((c) => (
-              <TouchableOpacity
-                key={c}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: condition === c }}
-                onPress={() => setCondition(c)}
-                style={[styles.chip, condition === c && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, condition === c && styles.chipTextActive]}>{c}</Text>
-              </TouchableOpacity>
+              <Chip key={c} label={c} onPress={() => setCondition(c)} role="radio" selected={condition === c} />
             ))}
           </View>
         </View>
@@ -1069,38 +1050,9 @@ const makeStyles = (colors: Colors) =>
     color: colors.text,
   },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tagChip: {
-    minHeight: 34,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    borderWidth: 1.5,
-    borderColor: colors.surfaceMuted,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  newTagChip: { backgroundColor: colors.background, borderColor: colors.borderStrong, borderStyle: 'dashed', borderWidth: 1, flexDirection: 'row', gap: 4 },
-  newTagField: { flexDirection: 'row', gap: 6, minWidth: 140, paddingRight: 10 },
+  newTagField: { minWidth: 140, paddingRight: 10 },
   newTagInput: { color: colors.text, flexShrink: 1, fontSize: 13, minWidth: 100, paddingVertical: 0 },
-  tagChipActive: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
-  tagChipText: { fontSize: 13, fontWeight: '500', color: colors.text },
-  tagChipTextActive: { color: colors.link, fontWeight: '700' },
   chipsRow: { flexDirection: 'row', gap: 8 },
-  chip: {
-    minHeight: 36,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.surfaceMuted,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipActive: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
-  chipText: { fontSize: 13, fontWeight: '500', color: colors.text },
-  chipTextActive: { color: colors.link, fontWeight: '700' },
   textarea: {
     minHeight: 88,
     borderWidth: 1,

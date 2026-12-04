@@ -3,7 +3,6 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
   LayoutAnimation,
   Linking,
   PanResponder,
@@ -25,8 +24,11 @@ import { filterSpots, groupSpotPins, type PickupSpot, walkingDirectionsUrl } fro
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
-import { type Colors, fontSize, radius } from "../theme";
+import { type Colors, radius, typography } from "../theme";
 import CampusMap from "./CampusMap";
+import EmptyState from "./EmptyState";
+import { PickupArt } from "./illustrations/EmptyArt";
+import ListingThumb from "./ListingThumb";
 import GuestPreviewBanner from "./GuestPreviewBanner";
 import SelliHeader from "./SelliHeader";
 import StatusPill from "./StatusPill";
@@ -35,6 +37,15 @@ import { KeyboardDoneBar } from "./KeyboardDoneBar";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 const PREVIEW_SPOTS = previewPickupSpots();
+
+const ITEM_CARD = 112;
+const FLOAT = {
+  shadowColor: "#000000",
+  shadowOffset: { height: 2, width: 0 },
+  shadowOpacity: 0.14,
+  shadowRadius: 6,
+  elevation: 3,
+} as const;
 
 const itemsLabel = (count: number) => `${count} ${count === 1 ? "item" : "items"}`;
 
@@ -123,11 +134,15 @@ export default function LivePickupMap() {
   }, [pins]);
 
   // Photos for the selected spot's items.
-  const selectedPaths = selected?.listings.map((l) => l.imagePath).join("|") ?? "";
+  // Every item at the selected spot, and the first few at each other spot for its row.
+  const photoPaths = filtered.flatMap((spot) =>
+    (spot.id === selected?.id ? spot.listings : spot.listings.slice(0, 3)).map((l) => l.imagePath),
+  );
+  const selectedPaths = photoPaths.join("|");
   useEffect(() => {
-    if (!selected) return;
+    if (isPreview || photoPaths.every((p) => !p)) return;
     let cancelled = false;
-    void signImagePaths(supabase, selected.listings.map((l) => l.imagePath)).then((urls) => {
+    void signImagePaths(supabase, photoPaths).then((urls) => {
       if (!cancelled) setThumbs(urls);
     });
     return () => {
@@ -147,33 +162,29 @@ export default function LivePickupMap() {
   const others = filtered.filter((s) => s.id !== selected?.id);
   const summary = `${filtered.length} ${filtered.length === 1 ? "spot" : "spots"} · ${itemsLabel(totalItems)} for sale`;
 
+  const photoOf = (listing: PickupSpot["listings"][number]) =>
+    listing.imageUrl ?? (listing.imagePath ? thumbs.get(listing.imagePath) : undefined) ?? null;
+
   const itemRows = selected
     ? selected.listings.map((listing) => {
-        const thumb = listing.imagePath ? thumbs.get(listing.imagePath) : undefined;
+        const thumb = photoOf(listing);
         return (
           <TouchableOpacity
             key={listing.id}
             accessibilityLabel={`${listing.name}, ${formatListingPrice(listing.priceCents)}${listing.status === "reserved" ? ", reserved" : ""}${listing.sellerId === user?.id ? ", your listing" : ""}`}
             accessibilityRole="button"
             onPress={() => router.push({ pathname: "/item-detail", params: { id: listing.id } })}
-            style={styles.itemRow}
+            style={styles.itemCard}
           >
-            {thumb ? (
-              <Image source={{ uri: thumb }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, styles.thumbEmpty]}>
-                <Ionicons color={colors.textMuted} name="image-outline" size={18} />
+            <ListingThumb size={ITEM_CARD} uri={thumb} />
+            {listing.status === "reserved" ? (
+              <View style={styles.itemPill}>
+                <StatusPill status="Reserved" />
               </View>
-            )}
-            <View style={styles.flex}>
-              <Text numberOfLines={1} style={styles.itemName}>{listing.name}</Text>
-              <View style={styles.itemMeta}>
-                <Text style={styles.itemPrice}>{formatListingPrice(listing.priceCents)}</Text>
-                {listing.status === "reserved" ? <StatusPill status="Reserved" /> : null}
-                {listing.sellerId === user?.id ? <Text style={styles.caption}>Yours</Text> : null}
-              </View>
-            </View>
-            <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
+            ) : null}
+            <Text style={styles.itemPrice}>{formatListingPrice(listing.priceCents)}</Text>
+            <Text numberOfLines={1} style={styles.itemName}>{listing.name}</Text>
+            {listing.sellerId === user?.id ? <Text style={styles.caption}>Yours</Text> : null}
           </TouchableOpacity>
         );
       })
@@ -279,7 +290,7 @@ export default function LivePickupMap() {
 
             {selected ? (
               <View style={styles.cardContent}>
-                <Text style={styles.badge}>{itemsLabel(selected.listings.length)} available here</Text>
+                <Text style={styles.badge}>{itemsLabel(selected.listings.length)} here</Text>
                 <Text accessibilityRole="header" style={styles.spotName}>{selected.label}</Text>
                 <Text style={styles.caption}>{selected.address}</Text>
                 {selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}
@@ -300,19 +311,20 @@ export default function LivePickupMap() {
                 </Button>
               </View>
             ) : !isLoading ? (
-              <View style={styles.empty}>
-                <Text style={styles.spotName}>{query ? "No matching spots" : "No pickup spots yet"}</Text>
-                <Text style={styles.emptyText}>
-                  {query
-                    ? "Try another item or place name."
-                    : "When sellers add a pickup spot to a listing, it shows up here."}
-                </Text>
-              </View>
+              <EmptyState
+                art={<PickupArt width={140} />}
+                body={query ? "Try another item or place name." : "When sellers add a pickup spot to a listing, it shows up here."}
+                title={query ? "No matching spots" : "No pickup spots yet"}
+              />
             ) : null}
 
             {(
               <>
-                {itemRows && itemRows.length > 0 ? <View style={styles.items}>{itemRows}</View> : null}
+                {itemRows && itemRows.length > 0 ? (
+                  <ScrollView contentContainerStyle={styles.items} horizontal showsHorizontalScrollIndicator={false} style={styles.itemsScroll}>
+                    {itemRows}
+                  </ScrollView>
+                ) : null}
                 {others.length > 0 ? (
                   <Text accessibilityRole="header" style={styles.sectionTitle}>More pickup spots</Text>
                 ) : null}
@@ -324,14 +336,20 @@ export default function LivePickupMap() {
                     onPress={() => focusSpot(spot.id)}
                     style={styles.row}
                   >
-                    <Ionicons color={colors.success} name="location-outline" size={24} />
+                    <View style={styles.pinIcon}>
+                      <Ionicons color={colors.success} name="location" size={18} />
+                    </View>
                     <View style={styles.flex}>
                       <Text style={styles.rowName}>{spot.label}</Text>
-                      <Text numberOfLines={1} style={styles.caption}>
-                        {itemsLabel(spot.listings.length)} · {spot.address}
-                      </Text>
+                      <Text numberOfLines={1} style={styles.caption}>{itemsLabel(spot.listings.length)}</Text>
                     </View>
-                    <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
+                    <View style={styles.stack}>
+                      {spot.listings.slice(0, 3).map((l, i) => (
+                        <View key={l.id} style={[styles.stackThumb, i > 0 && styles.stackOverlap]}>
+                          <ListingThumb size={36} uri={photoOf(l)} />
+                        </View>
+                      ))}
+                    </View>
                   </TouchableOpacity>
                 ))}
               </>
@@ -353,12 +371,11 @@ const makeStyles = (colors: Colors) =>
   floatingButton: {
     width: 46,
     height: 46,
-    borderRadius: 12,
+    borderRadius: 23,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    ...FLOAT,
   },
   sheet: {
     position: "absolute",
@@ -366,8 +383,8 @@ const makeStyles = (colors: Colors) =>
     right: 0,
     bottom: 0,
     backgroundColor: colors.background,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     shadowColor: "#000000",
     shadowOpacity: 0.12,
     shadowRadius: 12,
@@ -383,65 +400,63 @@ const makeStyles = (colors: Colors) =>
   flex: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8, gap: 12 },
   caption: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  // Controls that float on the map are white with a soft shadow, like those on photos.
   search: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    paddingLeft: 12,
+    borderRadius: 23,
+    minHeight: 46,
+    paddingLeft: 14,
     backgroundColor: colors.background,
+    ...FLOAT,
   },
   input: { flex: 1, minHeight: 44, color: colors.text, fontSize: 15 },
   clear: { minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center" },
   mapControls: { flexDirection: "row", gap: 8 },
   control: {
     backgroundColor: colors.overlay,
-    borderRadius: 12,
-    minHeight: 44,
-    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    minHeight: 36,
+    paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    ...FLOAT,
   },
   controlText: { color: colors.text, fontSize: 14, fontWeight: "600" },
   textButton: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   cardContent: { gap: 6 },
-  badge: { color: colors.success, fontSize: fontSize.footnote, fontWeight: "700" },
-  spotName: { fontSize: 18, fontWeight: "600", color: colors.text },
+  badge: { ...typography.eyebrow, color: colors.success },
+  spotName: { ...typography.heading, color: colors.text },
   body: { fontSize: 14, lineHeight: 20, color: colors.textBody, fontStyle: "italic" },
   directions: { marginTop: 6 },
-  items: { borderTopWidth: 1, borderTopColor: colors.border, marginHorizontal: -20 },
-  itemRow: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 64,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-  },
-  thumb: { width: 48, height: 48, borderRadius: 8, backgroundColor: colors.surfaceStrong },
-  thumbEmpty: { alignItems: "center", justifyContent: "center", backgroundColor: colors.placeholder },
-  itemName: { fontSize: 15, fontWeight: "600", color: colors.text },
-  itemMeta: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
-  itemPrice: { fontSize: 14, color: colors.textBody },
-  sectionTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
+  itemsScroll: { marginHorizontal: -20 },
+  items: { gap: 12, paddingHorizontal: 20, paddingVertical: 4 },
+  itemCard: { width: ITEM_CARD },
+  itemPill: { left: 6, position: "absolute", top: 6 },
+  itemName: { ...typography.listingTitle, color: colors.text },
+  itemPrice: { ...typography.price, color: colors.text, marginTop: 6 },
+  sectionTitle: { ...typography.eyebrow, color: colors.textSecondary, marginTop: 12 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    minHeight: 72,
+    gap: 12,
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 64,
+    paddingVertical: 8,
   },
-  rowName: { fontSize: 15, fontWeight: "600", color: colors.text },
-  empty: { alignItems: "center", padding: 20, gap: 8, backgroundColor: colors.surfaceMuted, borderRadius: 12 },
-  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, textAlign: "center" },
+  pinIcon: {
+    alignItems: "center",
+    backgroundColor: colors.successSurface,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  stack: { flexDirection: "row" },
+  stackThumb: { borderColor: colors.background, borderRadius: 10, borderWidth: 2 },
+  stackOverlap: { marginLeft: -14 },
+  rowName: { ...typography.bodyStrong, color: colors.text },
 });

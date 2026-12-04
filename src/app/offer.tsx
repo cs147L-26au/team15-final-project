@@ -16,7 +16,10 @@ import {
 import { Text, TextInput } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import DealProgress from "../components/DealProgress";
+import { useGuestSignIn } from "../components/GuestPreviewBanner";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
+import ListingThumb from "../components/ListingThumb";
 import ScreenHeader from "../components/ScreenHeader";
 import { Button, ErrorMessage } from "../components/ui";
 import { formatPriceInput, parsePriceCents } from "../lib/manage-listing";
@@ -53,11 +56,11 @@ import {
   type PaymentMethod,
   paymentLink,
 } from "../lib/payment-methods";
+import { PREVIEW_OFFER_EVENTS, PREVIEW_SELLERS, previewListing, previewSeller } from "../lib/preview-data";
 import { supabase } from "../lib/supabase";
 import { useAccessibility } from "../providers/AccessibilityProvider";
-import { useAuth } from "../providers/AuthProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { type Colors, fontSize, radius } from "../theme";
+import { type Colors, fontSize, radius, typography } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Person = {
@@ -82,10 +85,12 @@ export default function OfferScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { user } = useAuth();
   const { announce } = useAccessibility();
-  const { refresh: refreshInbox } = useOffers();
-  const me = user?.id ?? null;
+  const { promptSignIn } = useGuestSignIn();
+  const { refresh: refreshInbox, offers: inbox, viewerId, isFixture } = useOffers();
+  const me = viewerId;
+  // The inbox already has a signed photo for this listing.
+  const photo = inbox.find((o) => o.id === id)?.listing?.imageUrl ?? null;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,6 +101,26 @@ export default function OfferScreen() {
 
   const load = useCallback(async () => {
     if (!id) return;
+    // Fixture builds: a sample offer from the inbox, with sample history and people.
+    if (isFixture) {
+      const sample = inbox.find((o) => o.id === id);
+      if (sample) {
+        const seller = previewSeller(sample.seller_id);
+        const person = (pid: string): Person => {
+          const p = PREVIEW_SELLERS.find((x) => x.id === pid);
+          return { id: pid, display_name: p?.name ?? "Someone", payment_methods: p?.paymentMethods ?? [], preferred_payment: p?.paymentMethods[0] ?? null, venmo_username: p?.venmoUsername ?? null };
+        };
+        setDetail({
+          offer: { ...sample, listing: sample.listing ? { ...sample.listing, pickup_location_id: null } : null },
+          events: PREVIEW_OFFER_EVENTS[sample.id] ?? [],
+          people: { [sample.buyer_id]: person(sample.buyer_id), [sample.seller_id]: person(sample.seller_id) },
+          handles: seller?.venmoUsername ? { venmo: seller.venmoUsername } : {},
+          pickupName: previewSeller(previewListing(sample.listing_id)?.sellerId ?? "")?.pickup.label ?? null,
+        });
+      }
+      setIsLoading(false);
+      return;
+    }
     const { data: offer, error: offerError } = await supabase
       .from("offers")
       .select("*, listing:listings(id, name, status, price_cents, pickup_location_id)")
@@ -135,7 +160,7 @@ export default function OfferScreen() {
     setDetail({ offer: o, events: eventsRes.data ?? [], people, handles, pickupName: pickupRes.data?.label ?? null });
     setError(null);
     setIsLoading(false);
-  }, [id, me]);
+  }, [id, me, isFixture, inbox]);
 
   useFocusEffect(
     useCallback(() => {
@@ -145,6 +170,10 @@ export default function OfferScreen() {
 
   /** Run one action, then reload this offer and the inbox badge. */
   async function act(name: string, run: () => Promise<unknown>, spoken: string) {
+    if (isFixture) {
+      promptSignIn("respond to offers");
+      return;
+    }
     setBusy(name);
     setError(null);
     try {
@@ -167,7 +196,7 @@ export default function OfferScreen() {
     ]);
   }
 
-  if (!user) {
+  if (!me) {
     return (
       <SafeAreaView edges={["top"]} style={styles.safe}>
         <ScreenHeader backTo="/(tabs)" inset title="Offer" />
@@ -231,6 +260,7 @@ export default function OfferScreen() {
             onPress={() => offer.listing && router.push({ pathname: "/item-detail", params: { id: offer.listing.id } })}
             style={styles.summary}
           >
+            <ListingThumb size={64} uri={photo} />
             <View style={styles.flex}>
               <Text numberOfLines={2} style={styles.listingName}>{listingName}</Text>
               <Text style={styles.sub}>
@@ -247,10 +277,13 @@ export default function OfferScreen() {
               {statusLabel(offer, me)}
             </Text>
             {turn ? (
-              <Text style={styles.sub}>
-                {timeLeftLabel(offer.expires_at)}
-                {offer.extended ? ` · extended ${EXTENSION_HOURS} hours` : ""}
-              </Text>
+              <View style={styles.timeLeft}>
+                <Ionicons color={colors.textSecondary} name="time-outline" size={15} />
+                <Text style={styles.sub}>
+                  {timeLeftLabel(offer.expires_at)}
+                  {offer.extended ? ` · extended ${EXTENSION_HOURS} hours` : ""}
+                </Text>
+              </View>
             ) : null}
           </View>
 
@@ -383,14 +416,26 @@ export default function OfferScreen() {
           {/* Accepted: next steps. */}
           {status === "accepted" || status === "completed" ? (
             <View style={styles.card}>
+              <DealProgress offer={offer} variant="full" />
               <Text accessibilityRole="header" style={styles.cardTitle}>
-                {status === "completed" ? "All done" : "Yay! Next steps"}
+                {status === "completed" ? "All done" : "Next steps"}
               </Text>
               <Text style={styles.body}>
                 {status === "completed"
                   ? `${role === "buyer" ? "You bought" : "You sold"} ${listingName} for ${price}.`
-                  : `Work out the meetup with ${otherFirst}${pickupName ? `. Pickup spot: ${pickupName}` : ""}. Selli never handles the money.`}
+                  : `Work out the meetup with ${otherFirst}. Selli never handles the money.`}
               </Text>
+              {pickupName && status === "accepted" ? (
+                <View style={styles.pickupRow}>
+                  <View style={styles.pickupIcon}>
+                    <Ionicons color={colors.text} name="location-outline" size={18} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.payTitle}>{pickupName}</Text>
+                    <Text style={styles.sub}>Pickup spot</Text>
+                  </View>
+                </View>
+              ) : null}
 
               {role === "buyer" && status === "accepted" ? (
                 <PayOptions
@@ -494,9 +539,12 @@ export default function OfferScreen() {
           {/* History */}
           <View style={styles.gap}>
             <Text accessibilityRole="header" style={styles.label}>History</Text>
-            {events.map((event) => (
+            {events.map((event, i) => (
               <View key={event.id} style={styles.event}>
-                <View style={styles.dot} />
+                <View style={styles.rail}>
+                  <View style={[styles.dot, i === events.length - 1 && styles.dotLatest]} />
+                  {i < events.length - 1 ? <View style={styles.railLine} /> : null}
+                </View>
                 <View style={styles.flex}>
                   <Text style={styles.eventText}>{describeEvent(event, me, names)}</Text>
                   {event.message ? <Text style={styles.eventNote}>“{event.message}”</Text> : null}
@@ -601,22 +649,32 @@ const makeStyles = (colors: Colors) =>
   content: { padding: 20, gap: 16, paddingBottom: 48 },
   summary: {
     alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
-    gap: 10,
-    padding: 14,
+    gap: 14,
+    paddingBottom: 16,
   },
-  listingName: { color: colors.text, fontSize: 16, fontWeight: "600" },
-  sub: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
-  priceBlock: { alignItems: "center", gap: 4 },
-  bigPrice: { color: colors.text, fontSize: 34, fontWeight: "700" },
+  listingName: { ...typography.bodyStrong, color: colors.text, fontSize: 16 },
+  sub: { ...typography.caption, color: colors.textSecondary },
+  priceBlock: { alignItems: "center", gap: 4, paddingVertical: 8 },
+  bigPrice: { ...typography.display, color: colors.text },
+  timeLeft: { alignItems: "center", flexDirection: "row", gap: 4 },
   status: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
   statusUrgent: { color: colors.link },
   body: { color: colors.textSecondary, fontSize: 15, lineHeight: 21 },
-  card: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 10, padding: 16 },
-  cardTitle: { color: colors.text, fontSize: 18, fontWeight: "700" },
-  label: { color: colors.text, fontSize: fontSize.callout, fontWeight: "600", marginTop: 4 },
+  card: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, gap: 12, paddingTop: 20 },
+  cardTitle: { ...typography.heading, color: colors.text, marginTop: 8 },
+  label: { ...typography.eyebrow, color: colors.textSecondary, marginTop: 10 },
+  pickupRow: { alignItems: "center", flexDirection: "row", gap: 12 },
+  pickupIcon: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
   priceField: {
     alignItems: "center",
     borderColor: colors.borderStrong,
@@ -657,12 +715,15 @@ const makeStyles = (colors: Colors) =>
   },
   disabledText: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   payRow: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 8, padding: 12 },
-  payRowPreferred: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  payRowPreferred: { borderColor: colors.text, borderWidth: 1.5 },
   payTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
   handle: { color: colors.text, fontWeight: "700" },
-  event: { flexDirection: "row", gap: 10 },
-  dot: { backgroundColor: colors.borderStrong, borderRadius: 4, height: 8, marginTop: 6, width: 8 },
+  event: { flexDirection: "row", gap: 12 },
+  rail: { alignItems: "center", width: 10 },
+  railLine: { backgroundColor: colors.border, flex: 1, marginVertical: 2, width: 2 },
+  dot: { backgroundColor: colors.borderStrong, borderRadius: 5, height: 10, marginTop: 5, width: 10 },
+  dotLatest: { backgroundColor: colors.text },
   eventText: { color: colors.text, fontSize: 14, fontWeight: "500" },
   eventNote: { color: colors.textSecondary, fontSize: 14, fontStyle: "italic", lineHeight: 20 },
-  eventTime: { color: colors.textMuted, fontSize: 12 },
+  eventTime: { color: colors.textMuted, fontSize: 12, marginBottom: 12 },
 });

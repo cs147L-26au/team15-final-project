@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { goBack } from "../lib/navigation";
-import { type ComponentRef, useRef, useState } from "react";
+import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   Animated,
@@ -16,86 +17,85 @@ import {
 import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AlertsHeroArt, HandoffArt, NormsArt } from "../components/illustrations/OnboardingArt";
+import WelcomeArt from "../components/illustrations/WelcomeArt";
+import Wordmark from "../components/Wordmark";
 import { markOnboardingComplete } from "../lib/onboarding";
 import { useAccessibility } from "../providers/AccessibilityProvider";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
-import Wordmark from "../components/Wordmark";
-import { type Colors } from "../theme";
-import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
+import { expressive, radius, space, typography } from "../theme";
 
-type Point = { icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
+type IconName = keyof typeof Ionicons.glyphMap;
+type Point = { icon: IconName; title: string; text: string };
 type Slide = {
   key: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  tint: string;
-  accent: string;
-  /** The same tone for dark mode: a deep tint and a light accent. */
-  darkTint: string;
-  darkAccent: string;
+  /** Full-bleed Expressive ground. Pages blend from one to the next as you swipe. */
+  ground: string;
+  art: (width: number) => ReactNode;
+  /** Share of the screen height the drawing may take. */
+  artScale: number;
   eyebrow: string;
   title: string;
   body: string;
+  /** "steps" lays points out side by side with numbers; "list" stacks them. */
+  layout: "list" | "steps";
   points: Point[];
 };
 
+// Same content as before the redesign; every safety norm is kept word for word.
 const SLIDES: Slide[] = [
   {
     key: "welcome",
-    icon: "storefront",
-    tint: "#F3EDE3",
-    accent: "#8A6A3B",
-    darkTint: "#2E2618",
-    darkAccent: "#E3B97A",
-    eyebrow: "WELCOME TO SELLI",
-    title: "Campus resale,\nmade simple",
-    body: "Buy and sell with other Stanford students: furniture, books, dorm gear, and more.",
+    ground: expressive.cardinal,
+    art: (w) => <WelcomeArt width={w} />,
+    artScale: 0.36,
+    eyebrow: "Welcome to Selli",
+    title: "Good finds.\nRight on campus.",
+    body: "Buy and sell with other Stanford students: furniture, books, dorm gear and more.",
+    layout: "list",
     points: [
-      { icon: "school-outline", title: "Made for Stanford", text: "Built for students buying and selling around campus." },
+      { icon: "school-outline", title: "Made for Stanford", text: "Students buying and selling around campus." },
       { icon: "walk-outline", title: "Meet on campus", text: "No shipping. Pick up at a spot near you." },
     ],
   },
   {
     key: "how",
-    icon: "swap-horizontal",
-    tint: "#E3EEE7",
-    accent: "#2F6B47",
-    darkTint: "#16291D",
-    darkAccent: "#7FD39B",
-    eyebrow: "HOW IT WORKS",
-    title: "Browse, meet,\nhand off",
-    body: "Moving out? List your items in minutes and pick a pickup spot buyers can find on the map.",
+    ground: expressive.green,
+    art: (w) => <HandoffArt width={w} />,
+    artScale: 0.34,
+    eyebrow: "How it works",
+    title: "Browse, meet,\nhand off.",
+    body: "Moving out? List in minutes and pick a pickup spot buyers can find on the map.",
+    layout: "steps",
     points: [
-      { icon: "search-outline", title: "Find it", text: "Browse listings and pickup spots near campus." },
-      { icon: "location-outline", title: "Pick it up", text: "Meet at the seller's public pickup spot." },
-      { icon: "camera-outline", title: "Sell yours", text: "Snap a photo, set a price, and post." },
+      { icon: "search-outline", title: "Find it", text: "Listings and pickup spots near you" },
+      { icon: "location-outline", title: "Pick it up", text: "At the seller's public spot" },
+      { icon: "camera-outline", title: "Sell yours", text: "Photo, price, post" },
     ],
   },
   {
     key: "alerts",
-    icon: "notifications",
-    tint: "#FCEFE3",
-    accent: "#8A4B12",
-    darkTint: "#33210F",
-    darkAccent: "#F2A65A",
-    eyebrow: "ITEM ALERTS",
-    title: "Get first dibs\non what you need",
-    body: "Looking for something nobody's selling yet? Set an alert and we'll notify you the moment it's listed.",
+    ground: expressive.burgundy,
+    art: (w) => <AlertsHeroArt width={w} />,
+    artScale: 0.36,
+    eyebrow: "Item alerts",
+    title: "First dibs on\nwhat you need.",
+    body: "Set an alert and we'll tell you the moment someone lists it. Good deals go fast, especially at move-out.",
+    layout: "list",
     points: [
-      { icon: "search-outline", title: "Search and tap Alert me", text: "Or tap the bell at the top of Browse and add words like “desk” or “mini fridge”." },
-      { icon: "flash-outline", title: "Hear about it first", text: "Good deals go fast, especially at move-out." },
+      { icon: "notifications-outline", title: "Search, then tap Alert me", text: "Or add words like “desk” or “mini fridge” from the bell on Browse." },
     ],
   },
   {
     key: "norms",
-    icon: "heart",
-    tint: "#EAF1FD",
-    accent: "#1F5FBF",
-    darkTint: "#16233D",
-    darkAccent: "#6EA0F5",
-    eyebrow: "COMMUNITY NORMS",
-    title: "Keep Selli\nfriendly and safe",
+    ground: expressive.charcoal,
+    art: (w) => <NormsArt width={w} />,
+    artScale: 0.2,
+    eyebrow: "Community norms",
+    title: "Keep Selli friendly\nand safe.",
     body: "A few ground rules everyone agrees to.",
+    layout: "list",
     points: [
       { icon: "people-outline", title: "Meet in public", text: "Use lobbies, libraries, and busy campus spots." },
       { icon: "eye-outline", title: "Be honest", text: "Describe condition accurately and use real photos." },
@@ -107,14 +107,11 @@ const SLIDES: Slide[] = [
 ];
 
 export default function OnboardingScreen() {
-  const { colors, scheme } = useTheme();
-  const dark = scheme === "dark";
-  const styles = useThemedStyles(makeStyles);
   const { review } = useLocalSearchParams<{ review?: string }>();
   const isReview = review === "1";
   const { isGuest, user } = useAuth();
   const { profile } = useProfile();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const scrollX = useRef(new Animated.Value(0)).current;
   const { reduceMotion } = useAccessibility();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -126,13 +123,21 @@ export default function OnboardingScreen() {
 
   const isLast = index === SLIDES.length - 1;
   const firstName = profile?.display_name?.split(" ")[0];
+  const ground = SLIDES[index].ground;
+
+  // The ground blends between pages while swiping. With Reduce Motion it switches at once.
+  const background = reduceMotion
+    ? ground
+    : scrollX.interpolate({
+        inputRange: SLIDES.map((_, i) => i * width),
+        outputRange: SLIDES.map((slide) => slide.ground),
+        extrapolate: "clamp",
+      });
 
   function goTo(next: number) {
     scrollRef.current?.scrollTo({ x: next * width, animated: !reduceMotion });
     setIndex(next);
-    AccessibilityInfo.announceForAccessibility(
-      `Step ${next + 1} of ${SLIDES.length}: ${SLIDES[next].eyebrow.toLowerCase()}`,
-    );
+    AccessibilityInfo.announceForAccessibility(`Step ${next + 1} of ${SLIDES.length}: ${SLIDES[next].eyebrow.toLowerCase()}`);
   }
 
   function onMomentumEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
@@ -149,220 +154,221 @@ export default function OnboardingScreen() {
     router.replace("/(tabs)");
   }
 
-  function skipToNorms() {
-    goTo(SLIDES.length - 1);
-  }
-
   const primaryLabel = isLast ? (isReview ? "Done" : "Start using Selli") : "Next";
   const primaryDisabled = isLast && !isReview && !agreed;
 
   return (
-    <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
-      <View style={styles.topBar}>
-        <Wordmark size={24} />
-        {isReview ? (
-          <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => goBack("/(tabs)/profile")} style={styles.topAction}>
-            <Ionicons name="close" size={24} color={colors.text} />
-          </TouchableOpacity>
-        ) : !isLast ? (
-          <TouchableOpacity
-            accessibilityHint="Jumps to the community norms"
-            accessibilityRole="button"
-            onPress={skipToNorms}
-            style={styles.topAction}
-          >
-            <Text style={styles.skip}>Skip</Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.topAction} />
-        )}
-      </View>
-
-      <Animated.ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onMomentumEnd}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
-        scrollEventThrottle={16}
-      >
-        {SLIDES.map((slide, slideIndex) => {
-          const inputRange = [(slideIndex - 1) * width, slideIndex * width, (slideIndex + 1) * width];
-          const iconScale = scrollX.interpolate({ inputRange, outputRange: [0.6, 1, 0.6], extrapolate: "clamp" });
-          const contentShift = scrollX.interpolate({ inputRange, outputRange: [40, 0, -40], extrapolate: "clamp" });
-          const greeting = slideIndex === 0 && firstName && !isReview ? `Hi ${firstName}! ` : "";
-
-          return (
-            <ScrollView
-              key={slide.key}
-              accessibilityElementsHidden={slideIndex !== index}
-              contentContainerStyle={styles.slideContent}
-              importantForAccessibility={slideIndex === index ? "auto" : "no-hide-descendants"}
-              showsVerticalScrollIndicator={false}
-              style={{ width }}
+    <Animated.View style={[styles.flex, { backgroundColor: background }]}>
+      <StatusBar style="light" />
+      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
+        <View style={styles.topBar}>
+          <Wordmark size={22} tone="inverse" />
+          {isReview ? (
+            <TouchableOpacity accessibilityLabel="Close" accessibilityRole="button" hitSlop={8} onPress={() => goBack("/(tabs)/profile")} style={styles.topAction}>
+              <Ionicons color={expressive.onGround} name="close" size={24} />
+            </TouchableOpacity>
+          ) : !isLast ? (
+            <TouchableOpacity
+              accessibilityHint="Jumps to the community norms"
+              accessibilityRole="button"
+              onPress={() => goTo(SLIDES.length - 1)}
+              style={styles.topAction}
             >
-              <Animated.View
-                style={[styles.hero, { backgroundColor: dark ? slide.darkTint : slide.tint }, !reduceMotion && { transform: [{ scale: iconScale }] }]}
+              <Text style={styles.skip}>Skip</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.topAction} />
+          )}
+        </View>
+
+        <Animated.ScrollView
+          ref={scrollRef}
+          bounces={false}
+          horizontal
+          onMomentumScrollEnd={onMomentumEnd}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
+          pagingEnabled
+          scrollEventThrottle={16}
+          showsHorizontalScrollIndicator={false}
+        >
+          {SLIDES.map((slide, slideIndex) => {
+            const inputRange = [(slideIndex - 1) * width, slideIndex * width, (slideIndex + 1) * width];
+            const artScale = scrollX.interpolate({ inputRange, outputRange: [0.85, 1, 0.85], extrapolate: "clamp" });
+            const artShift = scrollX.interpolate({ inputRange, outputRange: [60, 0, -60], extrapolate: "clamp" });
+            const greeting = slideIndex === 0 && firstName && !isReview ? `Hi ${firstName}! ` : "";
+            const artWidth = Math.min(width - 48, height * slide.artScale * (320 / 290));
+            const active = slideIndex === index;
+
+            return (
+              <ScrollView
+                accessibilityElementsHidden={!active}
+                contentContainerStyle={styles.slideContent}
+                importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+                key={slide.key}
+                showsVerticalScrollIndicator={false}
+                style={{ width }}
               >
-                <Ionicons name={slide.icon} size={56} color={dark ? slide.darkAccent : slide.accent} />
-              </Animated.View>
+                <Animated.View
+                  style={[styles.art, !reduceMotion && { transform: [{ translateX: artShift }, { scale: artScale }] }]}
+                >
+                  {slide.art(artWidth)}
+                </Animated.View>
 
-              <Animated.View style={[styles.textBlock, !reduceMotion && { transform: [{ translateX: contentShift }] }]}>
-                <Text style={[styles.eyebrow, { color: dark ? slide.darkAccent : slide.accent }]}>{slide.eyebrow}</Text>
-                <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
-                <Text style={styles.body}>{greeting}{slide.body}</Text>
-
-                <View style={styles.points}>
-                  {slide.points.map((point) => (
-                    <View accessible key={point.title} style={styles.point}>
-                      <View style={[styles.pointIcon, { backgroundColor: dark ? slide.darkTint : slide.tint }]}>
-                        <Ionicons name={point.icon} size={18} color={dark ? slide.darkAccent : slide.accent} />
-                      </View>
-                      <View style={styles.pointText}>
-                        <Text style={styles.pointTitle}>{point.title}</Text>
-                        <Text style={styles.pointBody}>{point.text}</Text>
-                      </View>
-                    </View>
-                  ))}
+                <View style={styles.copy}>
+                  <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
+                  <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
+                  <Text style={styles.body}>{greeting}{slide.body}</Text>
                 </View>
+
+                {slide.layout === "steps" ? (
+                  <View style={styles.steps}>
+                    {slide.points.map((point, i) => (
+                      <View accessibilityLabel={`${i + 1}. ${point.title}. ${point.text}`} accessible key={point.title} style={styles.step}>
+                        <View style={styles.stepIcon}>
+                          <Ionicons color={expressive.onGround} name={point.icon} size={20} />
+                        </View>
+                        <Text style={styles.stepTitle}>{point.title}</Text>
+                        <Text style={styles.stepText}>{point.text}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <View style={styles.points}>
+                    {slide.points.map((point) => (
+                      <View accessible key={point.title} style={styles.point}>
+                        <Ionicons color={expressive.onGround} name={point.icon} size={20} style={styles.pointIcon} />
+                        <View style={styles.flex}>
+                          <Text style={styles.pointTitle}>{point.title}</Text>
+                          <Text style={styles.pointText}>{point.text}</Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
 
                 {slide.key === "norms" && !isReview ? (
                   <TouchableOpacity
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: agreed }}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                     onPress={() => setAgreed((value) => !value)}
                     style={[styles.agree, agreed && styles.agreeActive]}
                   >
-                    <Ionicons
-                      name={agreed ? "checkbox" : "square-outline"}
-                      size={22}
-                      color={agreed ? colors.onPrimary : colors.ink}
-                    />
-                    <Text style={[styles.agreeText, agreed && styles.agreeTextActive]}>
-                      I agree to follow Selli's community norms
-                    </Text>
+                    <Ionicons color={agreed ? slide.ground : expressive.onGround} name={agreed ? "checkbox" : "square-outline"} size={22} />
+                    <Text style={[styles.agreeText, agreed && { color: slide.ground }]}>I agree to follow Selli's community norms</Text>
                   </TouchableOpacity>
                 ) : null}
-              </Animated.View>
-            </ScrollView>
-          );
-        })}
-      </Animated.ScrollView>
-
-      <View style={styles.footer}>
-        <View
-          accessibilityLabel={`Step ${index + 1} of ${SLIDES.length}`}
-          accessible
-          style={styles.dots}
-        >
-          {SLIDES.map((slide, dotIndex) => {
-            const inputRange = [(dotIndex - 1) * width, dotIndex * width, (dotIndex + 1) * width];
-            const dotWidth = scrollX.interpolate({ inputRange, outputRange: [8, 24, 8], extrapolate: "clamp" });
-            const opacity = scrollX.interpolate({ inputRange, outputRange: [0.25, 1, 0.25], extrapolate: "clamp" });
-            return <Animated.View key={slide.key} style={[styles.dot, { opacity, width: dotWidth }]} />;
+              </ScrollView>
+            );
           })}
-        </View>
+        </Animated.ScrollView>
 
-        <View style={styles.buttons}>
-          {index > 0 ? (
+        <View style={styles.footer}>
+          <View accessibilityLabel={`Step ${index + 1} of ${SLIDES.length}`} accessible style={styles.dots}>
+            {SLIDES.map((slide, dotIndex) => {
+              const inputRange = [(dotIndex - 1) * width, dotIndex * width, (dotIndex + 1) * width];
+              const dotWidth = scrollX.interpolate({ inputRange, outputRange: [6, 20, 6], extrapolate: "clamp" });
+              const opacity = scrollX.interpolate({ inputRange, outputRange: [0.4, 1, 0.4], extrapolate: "clamp" });
+              return <Animated.View key={slide.key} style={[styles.dot, { opacity, width: dotWidth }]} />;
+            })}
+          </View>
+
+          <View style={styles.buttons}>
+            {index > 0 ? (
+              <TouchableOpacity accessibilityLabel="Previous step" accessibilityRole="button" onPress={() => goTo(index - 1)} style={styles.backButton}>
+                <Ionicons color={expressive.onGround} name="arrow-back" size={20} />
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
-              accessibilityLabel="Previous step"
+              accessibilityHint={primaryDisabled ? "Check the agreement box first" : undefined}
               accessibilityRole="button"
-              onPress={() => goTo(index - 1)}
-              style={styles.backButton}
+              accessibilityState={{ disabled: primaryDisabled }}
+              activeOpacity={0.88}
+              disabled={primaryDisabled}
+              onPress={() => (isLast ? void finish() : goTo(index + 1))}
+              style={[styles.primary, primaryDisabled && styles.primaryDisabled]}
             >
-              <Ionicons name="arrow-back" size={20} color={colors.text} />
+              <Text style={[styles.primaryText, { color: ground }]}>{primaryLabel}</Text>
+              {!isLast ? <Ionicons color={ground} name="arrow-forward" size={18} /> : null}
             </TouchableOpacity>
-          ) : null}
-          <TouchableOpacity
-            accessibilityHint={primaryDisabled ? "Check the agreement box first" : undefined}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: primaryDisabled }}
-            disabled={primaryDisabled}
-            onPress={() => (isLast ? void finish() : goTo(index + 1))}
-            style={[styles.primary, primaryDisabled && styles.primaryDisabled]}
-          >
-            <Text style={styles.primaryText}>{primaryLabel}</Text>
-            {!isLast ? <Ionicons name="arrow-forward" size={18} color={colors.onInk} /> : null}
-          </TouchableOpacity>
+          </View>
         </View>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </Animated.View>
   );
 }
 
-const makeStyles = (colors: Colors) =>
-  StyleSheet.create({
-  safe: { backgroundColor: colors.background, flex: 1 },
+// Expressive colors are the same in light and dark mode, so these styles don't need the theme.
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
   topBar: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    minHeight: 52,
-    paddingHorizontal: 20,
+    minHeight: 48,
+    paddingHorizontal: space.xl,
   },
   topAction: { alignItems: "flex-end", justifyContent: "center", minHeight: 44, minWidth: 52 },
-  skip: { color: colors.textSecondary, fontSize: 15, fontWeight: "500" },
-  slideContent: { alignItems: "center", flexGrow: 1, paddingBottom: 24, paddingHorizontal: 24, paddingTop: 12 },
-  hero: {
+  skip: { color: expressive.onGround, fontSize: 15, fontWeight: "600" },
+  slideContent: { flexGrow: 1, paddingBottom: space.lg, paddingHorizontal: space.xl },
+  art: { alignItems: "center", justifyContent: "center", paddingVertical: space.xs },
+  copy: { gap: 10, marginTop: space.xs },
+  eyebrow: { ...typography.eyebrow, color: expressive.glow },
+  title: { ...typography.display, color: expressive.onGround },
+  body: { ...typography.body, color: expressive.onGroundSoft, fontSize: 16, lineHeight: 23 },
+  points: { gap: 14, marginTop: space.lg },
+  point: { alignItems: "flex-start", flexDirection: "row", gap: 14 },
+  pointIcon: { marginTop: 1 },
+  pointTitle: { color: expressive.onGround, fontSize: 15, fontWeight: "700", lineHeight: 20 },
+  pointText: { color: expressive.onGroundSoft, fontSize: 14, lineHeight: 19 },
+  steps: { flexDirection: "row", gap: space.sm, marginTop: space.lg },
+  step: { flex: 1, gap: 6 },
+  stepIcon: {
     alignItems: "center",
-    borderRadius: 40,
-    height: 128,
+    backgroundColor: "rgba(255,255,255,0.14)",
+    borderRadius: 20,
+    height: 40,
     justifyContent: "center",
-    marginBottom: 28,
-    marginTop: 8,
-    width: 128,
+    width: 40,
   },
-  textBlock: { alignSelf: "stretch", gap: 10 },
-  eyebrow: { fontSize: 12, fontWeight: "800", letterSpacing: 1.4 },
-  title: { color: colors.text, fontSize: 28, fontWeight: "700", lineHeight: 34 },
-  body: { color: colors.textSecondary, fontSize: 15, lineHeight: 22 },
-  points: { gap: 14, marginTop: 10 },
-  point: { alignItems: "center", flexDirection: "row", gap: 12 },
-  pointIcon: { alignItems: "center", borderRadius: 12, height: 40, justifyContent: "center", width: 40 },
-  pointText: { flex: 1 },
-  pointTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
-  pointBody: { color: colors.textSecondary, fontSize: 13, lineHeight: 18, marginTop: 1 },
+  stepTitle: { color: expressive.onGround, fontSize: 15, fontWeight: "700" },
+  stepText: { color: expressive.onGroundSoft, fontSize: 13, lineHeight: 18 },
   agree: {
     alignItems: "center",
-    borderColor: colors.ink,
-    borderRadius: 12,
+    borderColor: expressive.onGround,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     flexDirection: "row",
     gap: 10,
-    marginTop: 18,
+    marginTop: space.xl,
     minHeight: 52,
     paddingHorizontal: 14,
   },
-  agreeActive: { backgroundColor: colors.primary },
-  agreeText: { color: colors.text, flex: 1, fontSize: 14, fontWeight: "600" },
-  agreeTextActive: { color: colors.onPrimary },
-  footer: { gap: 18, paddingBottom: 8, paddingHorizontal: 20, paddingTop: 8 },
+  agreeActive: { backgroundColor: expressive.onGround },
+  agreeText: { color: expressive.onGround, flex: 1, fontSize: 15, fontWeight: "700" },
+  footer: { gap: space.md, paddingBottom: space.xs, paddingHorizontal: space.xl, paddingTop: space.xs },
   dots: { alignSelf: "center", flexDirection: "row", gap: 6 },
-  dot: { backgroundColor: colors.ink, borderRadius: 4, height: 8 },
+  dot: { backgroundColor: expressive.onGround, borderRadius: 3, height: 6 },
   buttons: { flexDirection: "row", gap: 10 },
   backButton: {
     alignItems: "center",
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 50,
+    borderColor: "rgba(255,255,255,0.6)",
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    height: 54,
     justifyContent: "center",
-    width: 50,
+    width: 54,
   },
   primary: {
     alignItems: "center",
-    backgroundColor: colors.ink,
-    borderRadius: 12,
+    backgroundColor: expressive.onGround,
+    borderRadius: radius.md,
     flex: 1,
     flexDirection: "row",
-    gap: 8,
-    minHeight: 50,
+    gap: 6,
     justifyContent: "center",
+    minHeight: 54,
   },
-  primaryDisabled: { backgroundColor: colors.borderStrong },
-  primaryText: { color: colors.onInk, fontSize: 16, fontWeight: "600" },
+  primaryDisabled: { opacity: 0.45 },
+  primaryText: { fontSize: 17, fontWeight: "800", letterSpacing: -0.2 },
 });

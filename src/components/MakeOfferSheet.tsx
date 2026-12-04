@@ -19,25 +19,31 @@ import { formatCents, makeOffer, MAX_OFFER_MESSAGE, OFFER_HOURS, type Offer } fr
 import { supabase } from "../lib/supabase";
 import { useAccessibility, useSheetAnimation } from "../providers/AccessibilityProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { type Colors } from "../theme";
+import { type Colors, radius, typography } from "../theme";
+import { useGuestSignIn } from "./GuestPreviewBanner";
 import { KeyboardDoneBar } from "./KeyboardDoneBar";
+import ListingThumb from "./ListingThumb";
 import { Button, ErrorMessage } from "./ui";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
   listing: { id: string; name: string; price_cents: number };
+  /** The listing's first photo and tags, for the thumbnail. */
+  photoUrl?: string | null;
+  tags?: string[];
   sellerFirstName: string;
   onClose: () => void;
 };
 
 /** Confirm an offer: the price (asking price to start) and an optional note to the seller. */
-export default function MakeOfferSheet({ visible, listing, sellerFirstName, onClose }: Props) {
+export default function MakeOfferSheet({ visible, listing, photoUrl, tags, sellerFirstName, onClose }: Props) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const sheetAnimation = useSheetAnimation();
   const { announce } = useAccessibility();
-  const { refresh } = useOffers();
+  const { refresh, isFixture } = useOffers();
+  const { promptSignIn } = useGuestSignIn();
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +64,10 @@ export default function MakeOfferSheet({ visible, listing, sellerFirstName, onCl
   const belowAsking = cents !== null && cents < listing.price_cents;
 
   async function send() {
+    if (isFixture) {
+      promptSignIn("make offers");
+      return;
+    }
     if (cents === null) {
       setError("Enter a price like 12 or 12.50, or leave it blank to offer it for free.");
       return;
@@ -91,6 +101,12 @@ export default function MakeOfferSheet({ visible, listing, sellerFirstName, onCl
 
           {sent ? (
             <View style={styles.body}>
+              <View style={styles.sentRow}>
+                <ListingThumb size={56} tags={tags} uri={photoUrl} />
+                <View style={styles.sentBadge}>
+                  <Ionicons color={colors.onFill} name="checkmark" size={16} />
+                </View>
+              </View>
               <Text style={styles.text}>
                 {sellerFirstName} will see your {formatCents(sent.amount_cents)} offer on {listing.name} in Selli. They
                 have {OFFER_HOURS} hours to accept, counter or decline.
@@ -110,8 +126,11 @@ export default function MakeOfferSheet({ visible, listing, sellerFirstName, onCl
           ) : (
             <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
               <View style={styles.itemRow}>
-                <Text numberOfLines={2} style={styles.itemName}>{listing.name}</Text>
-                <Text style={styles.asking}>Asking {formatCents(listing.price_cents)}</Text>
+                <ListingThumb tags={tags} uri={photoUrl} />
+                <View style={styles.flex}>
+                  <Text numberOfLines={2} style={styles.itemName}>{listing.name}</Text>
+                  <Text style={styles.asking}>Asking {formatCents(listing.price_cents)}</Text>
+                </View>
               </View>
 
               <Text style={styles.label}>Your offer</Text>
@@ -170,50 +189,66 @@ export default function MakeOfferSheet({ visible, listing, sellerFirstName, onCl
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
+  flex: { flex: 1, gap: 2 },
   backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     maxHeight: "90%",
     paddingHorizontal: 20,
     paddingTop: 8,
   },
   handle: { alignSelf: "center", backgroundColor: colors.border, borderRadius: 3, height: 5, marginBottom: 8, width: 40 },
   header: { alignItems: "center", flexDirection: "row" },
-  title: { color: colors.text, flex: 1, fontSize: 18, fontWeight: "700" },
+  title: { ...typography.heading, color: colors.text, flex: 1 },
   close: { alignItems: "center", justifyContent: "center", minHeight: 44, minWidth: 44 },
   body: { gap: 12, paddingBottom: 16 },
-  text: { color: colors.textSecondary, fontSize: 15, lineHeight: 21 },
-  itemRow: {
-    alignItems: "flex-start",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 12,
-    padding: 12,
+  text: { ...typography.body, color: colors.textBody },
+  sentRow: { alignSelf: "flex-start", marginTop: 4 },
+  sentBadge: {
+    alignItems: "center",
+    backgroundColor: colors.successFill,
+    borderColor: colors.background,
+    borderRadius: 14,
+    borderWidth: 2,
+    bottom: -6,
+    height: 28,
+    justifyContent: "center",
+    position: "absolute",
+    right: -8,
+    width: 28,
   },
-  itemName: { color: colors.text, flex: 1, fontSize: 15, fontWeight: "600" },
-  asking: { color: colors.textSecondary, fontSize: 14 },
-  label: { color: colors.text, fontSize: 13, fontWeight: "500" },
+  itemRow: {
+    alignItems: "center",
+    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: 14,
+    paddingBottom: 14,
+    paddingTop: 4,
+  },
+  itemName: { ...typography.bodyStrong, color: colors.text },
+  asking: { ...typography.caption, color: colors.textSecondary },
+  label: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 4 },
   optional: { color: colors.textSecondary, fontSize: 12, fontWeight: "400" },
   priceField: {
     alignItems: "center",
     borderColor: colors.borderStrong,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     flexDirection: "row",
-    minHeight: 56,
-    paddingHorizontal: 14,
+    minHeight: 64,
+    paddingHorizontal: 16,
   },
   invalid: { borderColor: colors.danger },
-  dollar: { color: colors.text, fontSize: 24, fontWeight: "600", marginRight: 4 },
-  priceInput: { color: colors.text, flex: 1, fontSize: 24, fontWeight: "600", paddingVertical: 8 },
+  dollar: { ...typography.priceLarge, color: colors.textSecondary, fontSize: 28, marginRight: 4 },
+  priceInput: { ...typography.priceLarge, color: colors.text, flex: 1, fontSize: 28, lineHeight: 34, paddingVertical: 8 },
   fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
-  hint: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+  hint: { ...typography.caption, color: colors.textSecondary },
   noteInput: {
     borderColor: colors.borderStrong,
-    borderRadius: 12,
+    borderRadius: radius.md,
     borderWidth: 1,
     color: colors.text,
     fontSize: 15,
@@ -222,5 +257,5 @@ const makeStyles = (colors: Colors) =>
     paddingTop: 10,
     textAlignVertical: "top",
   },
-  small: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
+  small: { ...typography.caption, color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
 });

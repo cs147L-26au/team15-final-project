@@ -1,4 +1,6 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import type { ComponentProps, ReactNode } from "react";
 import { Image, StyleSheet, TouchableOpacity, useWindowDimensions, View } from "react-native";
 
 import { listingVisual } from "../lib/categories";
@@ -35,13 +37,34 @@ type Props = {
   initialSaved?: boolean;
   /** Your own listing: marked "Yours" in the photo's corner. */
   isMine?: boolean;
+  /** A different control for the photo's corner, e.g. remove from a collection. Use CardCornerButton. */
+  corner?: ReactNode;
 };
+
+/** A small round button for a card's photo corner, matching the save button. */
+export function CardCornerButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: ComponentProps<typeof Ionicons>["name"];
+  label: string;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <TouchableOpacity accessibilityLabel={label} accessibilityRole="button" hitSlop={8} onPress={onPress} style={styles.cornerBtn}>
+      <Ionicons color={colors.text} name={icon} size={16} />
+    </TouchableOpacity>
+  );
+}
 
 /**
  * One listing in a two-column grid (Browse, a seller's page). Photo first, at 4:5;
  * then price, name and one quiet line. Status shows only when it isn't Available.
  */
-export default function ListingCard({ listing: l, showSave = false, initialSaved, isMine = false }: Props) {
+export default function ListingCard({ listing: l, showSave = false, initialSaved, isMine = false, corner }: Props) {
   const { scheme } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { width } = useWindowDimensions();
@@ -81,7 +104,9 @@ export default function ListingCard({ listing: l, showSave = false, initialSaved
         <Text numberOfLines={1} style={styles.name}>{l.name}</Text>
         {detail ? <Text numberOfLines={1} style={styles.detail}>{detail}</Text> : null}
       </TouchableOpacity>
-      {showSave ? (
+      {corner ? (
+        <View style={styles.save}>{corner}</View>
+      ) : showSave ? (
         <View style={styles.save}>
           <SaveListingButton compact initialSaved={initialSaved} listingId={l.id} />
         </View>
@@ -98,6 +123,19 @@ const makeStyles = (colors: Colors) =>
     placeholder: { alignItems: "center", justifyContent: "center" },
     status: { bottom: 8, left: 8, position: "absolute" },
     save: { position: "absolute", right: 8, top: 8 },
+    cornerBtn: {
+      alignItems: "center",
+      backgroundColor: colors.background,
+      borderRadius: 16,
+      height: 32,
+      justifyContent: "center",
+      shadowColor: "#000000",
+      shadowOffset: { height: 1, width: 0 },
+      shadowOpacity: 0.12,
+      shadowRadius: 3,
+      width: 32,
+      elevation: 2,
+    },
     mine: {
       backgroundColor: colors.ink,
       borderRadius: radius.pill,

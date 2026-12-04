@@ -5,18 +5,24 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import CollectionNameDialog from "../components/CollectionNameDialog";
-import SavedListingRow from "../components/SavedListingRow";
+import EmptyState from "../components/EmptyState";
+import { useGuestSignIn } from "../components/GuestPreviewBanner";
+import { CollectionsArt } from "../components/illustrations/EmptyArt";
+import ListingCard, { CardCornerButton } from "../components/ListingCard";
+import PhotoCollage from "../components/PhotoCollage";
+import type { Status } from "../lib/listing-display";
+import { PREVIEW_COLLECTIONS, previewSavedListings, UI_FIXTURES } from "../lib/preview-data";
 import { ErrorMessage } from "../components/ui";
 import {
   type CollectionSummary,
@@ -30,13 +36,17 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
-import { type Colors } from "../theme";
+import { type Colors, space, typography } from "../theme";
+
+const STATUS_LABEL: Record<string, Status> = { available: "Available", reserved: "Reserved", sold: "Sold" };
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export default function SavedItemsScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const { isGuest, user } = useAuth();
+  const { promptSignIn } = useGuestSignIn();
+  const { width } = useWindowDimensions();
   const userId = user?.id ?? null;
   const [saved, setSaved] = useState<SavedListing[]>([]);
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
@@ -46,8 +56,25 @@ export default function SavedItemsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [isNaming, setIsNaming] = useState(false);
 
+  // Fixture builds show sample saves in guest preview (DESIGN_SYSTEM.md, "Visual testing").
+  const isFixture = !userId && isGuest && UI_FIXTURES;
+
   const load = useCallback(
     async (refreshing = false) => {
+      if (isFixture) {
+        const sample = previewSavedListings();
+        setSaved(sample);
+        setCollections(
+          summarizeCollections(
+            PREVIEW_COLLECTIONS.map((c) => ({ ...c, createdAt: "" })),
+            previewSavedListings(PREVIEW_COLLECTIONS.flatMap((c) => c.listingIds)),
+          ),
+        );
+        const urls = sample.concat(previewSavedListings(PREVIEW_COLLECTIONS.flatMap((c) => c.listingIds)));
+        setImageUrls(new Map(urls.filter((l) => l.imagePath).map((l) => [l.imagePath!, l.imagePath!])));
+        setHasLoaded(true);
+        return;
+      }
       if (!userId) return;
       if (refreshing) setIsRefreshing(true);
       setError(null);
@@ -66,7 +93,7 @@ export default function SavedItemsScreen() {
         setIsRefreshing(false);
       }
     },
-    [userId],
+    [userId, isFixture],
   );
 
   useFocusEffect(
@@ -75,7 +102,7 @@ export default function SavedItemsScreen() {
     }, [load]),
   );
 
-  if (!user) {
+  if (!user && !isFixture) {
     return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
   }
 
@@ -102,6 +129,7 @@ export default function SavedItemsScreen() {
   }
 
   function confirmUnsave(listing: SavedListing) {
+    if (isFixture) return promptSignIn("change your saved items");
     const inCollections = collections.filter((c) => c.listingIds.includes(listing.id)).length;
     if (inCollections === 0) {
       void unsave(listing);
@@ -117,6 +145,11 @@ export default function SavedItemsScreen() {
     );
   }
 
+  function startNew() {
+    if (isFixture) return promptSignIn("create collections");
+    setIsNaming(true);
+  }
+
   async function create(name: string) {
     if (!userId) return;
     const created = await createCollection(supabase, userId, name);
@@ -125,6 +158,7 @@ export default function SavedItemsScreen() {
   }
 
   const isFirstLoad = !hasLoaded && saved.length === 0;
+  const tileSize = Math.floor((width - space.screen * 2 - space.grid) / 2);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -148,7 +182,7 @@ export default function SavedItemsScreen() {
             </View>
             <View style={styles.grid}>
               {collections.map((collection) => {
-                const cover = collection.coverPath ? imageUrls.get(collection.coverPath) : undefined;
+                const covers = collection.coverPaths.map((p) => imageUrls.get(p)).filter((u): u is string => Boolean(u));
                 return (
                   <TouchableOpacity
                     accessibilityLabel={`${collection.name}, ${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
@@ -157,13 +191,13 @@ export default function SavedItemsScreen() {
                     onPress={() => router.push({ pathname: "/collection", params: { id: collection.id } })}
                     style={styles.tile}
                   >
-                    {cover ? (
-                      <Image source={{ uri: cover }} style={styles.tileCover} />
-                    ) : (
-                      <View style={[styles.tileCover, styles.tileCoverEmpty]}>
-                        <Ionicons color={colors.link} name="albums-outline" size={28} />
-                      </View>
-                    )}
+                    <View style={styles.tileCoverWrap}>
+                      <PhotoCollage
+                        fallback={<Ionicons color={colors.textMuted} name="albums-outline" size={28} />}
+                        size={tileSize}
+                        uris={covers}
+                      />
+                    </View>
                     <Text numberOfLines={1} style={styles.tileName}>{collection.name}</Text>
                     <Text style={styles.tileMeta}>
                       {collection.itemCount} {collection.itemCount === 1 ? "item" : "items"}
@@ -173,7 +207,7 @@ export default function SavedItemsScreen() {
               })}
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={() => setIsNaming(true)}
+                onPress={startNew}
                 style={styles.tile}
               >
                 <View style={[styles.tileCover, styles.newTile]}>
@@ -190,42 +224,31 @@ export default function SavedItemsScreen() {
               <Text accessibilityRole="header" style={styles.sectionTitle}>All saved ({saved.length})</Text>
             </View>
             {saved.length === 0 ? (
-              <View style={styles.empty}>
-                <View style={styles.emptyIcon}>
-                  <Ionicons color={colors.link} name="bookmark-outline" size={26} />
-                </View>
-                <Text style={styles.emptyTitle}>Nothing saved yet</Text>
-                <Text style={styles.emptyText}>
-                  Tap the bookmark on any listing to save it here, then sort it into collections.
-                </Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  onPress={() => router.dismissTo("/(tabs)")}
-                  style={styles.browseButton}
-                >
-                  <Text style={styles.browseText}>Browse listings</Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState
+                action={{ label: "Browse listings", onPress: () => router.dismissTo("/(tabs)"), variant: "secondary" }}
+                art={<CollectionsArt />}
+                body="Tap the bookmark on any listing to save it here, then sort it into collections."
+                title="Nothing saved yet"
+              />
             ) : (
-              saved.map((listing) => (
-                <SavedListingRow
-                  action={
-                    <TouchableOpacity
-                      accessibilityLabel={`Remove ${listing.name} from saved`}
-                      accessibilityRole="button"
-                      hitSlop={8}
-                      onPress={() => confirmUnsave(listing)}
-                      style={styles.rowAction}
-                    >
-                      <Ionicons color={colors.text} name="bookmark" size={20} />
-                    </TouchableOpacity>
-                  }
-                  imageUrl={listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null}
-                  key={listing.id}
-                  listing={listing}
-                  onPress={() => router.push({ pathname: "/item-detail", params: { id: listing.id } })}
-                />
-              ))
+              <View style={styles.cards}>
+                {saved.map((listing) => (
+                  <ListingCard
+                    corner={
+                      <CardCornerButton icon="bookmark" label={`Remove ${listing.name} from saved`} onPress={() => confirmUnsave(listing)} />
+                    }
+                    key={listing.id}
+                    listing={{
+                      id: listing.id,
+                      name: listing.name,
+                      priceCents: listing.priceCents,
+                      statusLabel: STATUS_LABEL[listing.status] ?? "Available",
+                      tags: [],
+                      imageUrl: listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null,
+                    }}
+                  />
+                ))}
+              </View>
             )}
           </>
         )}
@@ -250,12 +273,13 @@ const makeStyles = (colors: Colors) =>
   loader: { marginTop: 80 },
   sectionHeader: { alignItems: "baseline", flexDirection: "row", justifyContent: "space-between", marginBottom: 12 },
   sectionSpaced: { marginTop: 28, marginBottom: 4 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600" },
+  sectionTitle: { ...typography.heading, color: colors.text },
   sectionMeta: { color: colors.textMuted, fontSize: 12 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.grid },
+  cards: { columnGap: space.grid, flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
   tile: { gap: 2, width: "48%" },
+  tileCoverWrap: { marginBottom: 6 },
   tileCover: { aspectRatio: 1, backgroundColor: colors.surfaceStrong, borderRadius: 12, marginBottom: 6, width: "100%" },
-  tileCoverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
   newTile: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
@@ -267,27 +291,4 @@ const makeStyles = (colors: Colors) =>
   tileName: { color: colors.text, fontSize: 14, fontWeight: "600" },
   tileMeta: { color: colors.textMuted, fontSize: 12 },
   rowAction: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  empty: { alignItems: "center", gap: 8, paddingVertical: 28 },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: colors.accentSurface,
-    borderRadius: 24,
-    height: 56,
-    justifyContent: "center",
-    marginBottom: 4,
-    width: 56,
-  },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
-  browseButton: {
-    alignItems: "center",
-    borderColor: colors.ink,
-    borderRadius: 18,
-    borderWidth: 1,
-    minHeight: 40,
-    justifyContent: "center",
-    marginTop: 6,
-    paddingHorizontal: 18,
-  },
-  browseText: { color: colors.text, fontSize: 14, fontWeight: "600" },
 });

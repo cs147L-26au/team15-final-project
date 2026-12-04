@@ -72,10 +72,20 @@ test("summarizeCollections counts only visible listings and picks the newest pho
   assert.equal(summary.coverPath, "u/lamp.jpg");
 });
 
+test("summarizeCollections keeps up to four photos for the collage, skipping items without one", () => {
+  const saved = ["a", "b", "c", "d", "e"].map((id) => listing(id, `u/${id}.jpg`)).concat(listing("plain"));
+  const [summary] = summarizeCollections(
+    [{ id: "c1", name: "Dorm", createdAt: "x", listingIds: ["plain", "a", "b", "c", "d", "e"] }],
+    saved,
+  );
+  assert.deepEqual(summary.coverPaths, ["u/a.jpg", "u/b.jpg", "u/c.jpg", "u/d.jpg"]);
+});
+
 test("summarizeCollections handles an empty collection", () => {
   const [summary] = summarizeCollections([{ id: "c1", name: "Gifts", createdAt: "x", listingIds: [] }], []);
   assert.equal(summary.itemCount, 0);
   assert.equal(summary.coverPath, null);
+  assert.deepEqual(summary.coverPaths, []);
 });
 
 test("fetchSavedListings skips listings that are no longer visible and sorts photos", async () => {

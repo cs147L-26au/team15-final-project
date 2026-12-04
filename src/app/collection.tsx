@@ -16,7 +16,12 @@ import { Text } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import CollectionNameDialog from "../components/CollectionNameDialog";
-import SavedListingRow from "../components/SavedListingRow";
+import EmptyState from "../components/EmptyState";
+import { useGuestSignIn } from "../components/GuestPreviewBanner";
+import { CollectionsArt } from "../components/illustrations/EmptyArt";
+import ListingCard, { CardCornerButton } from "../components/ListingCard";
+import type { Status } from "../lib/listing-display";
+import { PREVIEW_COLLECTIONS, previewSavedListings, UI_FIXTURES } from "../lib/preview-data";
 import { ErrorMessage } from "../components/ui";
 import {
   type CollectionSummary,
@@ -31,7 +36,9 @@ import {
 } from "../lib/collections";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
-import { type Colors } from "../theme";
+import { type Colors, space, typography } from "../theme";
+
+const STATUS_LABEL: Record<string, Status> = { available: "Available", reserved: "Reserved", sold: "Sold" };
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 function messageFrom(error: unknown) {
@@ -43,7 +50,10 @@ export default function CollectionScreen() {
   const styles = useThemedStyles(makeStyles);
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { isGuest, user } = useAuth();
+  const { promptSignIn } = useGuestSignIn();
   const userId = user?.id ?? null;
+  // Fixture builds open sample collections in guest preview (DESIGN_SYSTEM.md, "Visual testing").
+  const isFixture = !userId && isGuest && UI_FIXTURES;
   const [collection, setCollection] = useState<CollectionSummary | null>(null);
   const [allNames, setAllNames] = useState<string[]>([]);
   const [listings, setListings] = useState<SavedListing[]>([]);
@@ -55,6 +65,16 @@ export default function CollectionScreen() {
 
   const load = useCallback(
     async (refreshing = false) => {
+      if (isFixture) {
+        const sample = PREVIEW_COLLECTIONS.find((c) => c.id === id);
+        const items = previewSavedListings(sample?.listingIds ?? []);
+        setCollection(sample ? summarizeCollections([{ ...sample, createdAt: "" }], items)[0] : null);
+        setAllNames(PREVIEW_COLLECTIONS.map((c) => c.name));
+        setListings(items);
+        setImageUrls(new Map(items.filter((l) => l.imagePath).map((l) => [l.imagePath!, l.imagePath!])));
+        setHasLoaded(true);
+        return;
+      }
       if (!userId || !id) return;
       if (refreshing) setIsRefreshing(true);
       setError(null);
@@ -80,7 +100,7 @@ export default function CollectionScreen() {
         setIsRefreshing(false);
       }
     },
-    [userId, id],
+    [userId, id, isFixture],
   );
 
   useFocusEffect(
@@ -89,12 +109,13 @@ export default function CollectionScreen() {
     }, [load]),
   );
 
-  if (!user) {
+  if (!user && !isFixture) {
     return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
   }
 
   async function remove(listing: SavedListing) {
     if (!collection) return;
+    if (isFixture) return promptSignIn("change collections");
     const previous = listings;
     setListings((current) => current.filter((l) => l.id !== listing.id));
     try {
@@ -138,6 +159,7 @@ export default function CollectionScreen() {
 
   function openMenu() {
     if (!collection) return;
+    if (isFixture) return promptSignIn("change collections");
     Alert.alert(collection.name, undefined, [
       { onPress: () => setIsRenaming(true), text: "Rename" },
       { onPress: confirmDelete, style: "destructive", text: "Delete collection" },
@@ -179,42 +201,35 @@ export default function CollectionScreen() {
               {listings.length} {listings.length === 1 ? "item" : "items"} · Only you can see this
             </Text>
             {listings.length === 0 ? (
-              <View style={styles.empty}>
-                <View style={styles.emptyIcon}>
-                  <Ionicons color={colors.link} name="albums-outline" size={26} />
-                </View>
-                <Text style={styles.emptyTitle}>No items yet</Text>
-                <Text style={styles.emptyText}>
-                  Open a listing, tap the bookmark, and choose “{collection.name}”.
-                </Text>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  onPress={() => router.dismissTo("/(tabs)")}
-                  style={styles.outlineButton}
-                >
-                  <Text style={styles.outlineText}>Browse listings</Text>
-                </TouchableOpacity>
-              </View>
+              <EmptyState
+                action={{ label: "Browse listings", onPress: () => router.dismissTo("/(tabs)"), variant: "secondary" }}
+                art={<CollectionsArt />}
+                body={`Open a listing, tap the bookmark, and choose “${collection.name}”.`}
+                title="No items yet"
+              />
             ) : (
-              listings.map((listing) => (
-                <SavedListingRow
-                  action={
-                    <TouchableOpacity
-                      accessibilityLabel={`Remove ${listing.name} from ${collection.name}`}
-                      accessibilityRole="button"
-                      hitSlop={8}
-                      onPress={() => void remove(listing)}
-                      style={styles.rowAction}
-                    >
-                      <Ionicons color={colors.textMuted} name="remove-circle-outline" size={22} />
-                    </TouchableOpacity>
-                  }
-                  imageUrl={listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null}
-                  key={listing.id}
-                  listing={listing}
-                  onPress={() => router.push({ pathname: "/item-detail", params: { id: listing.id } })}
-                />
-              ))
+              <View style={styles.cards}>
+                {listings.map((listing) => (
+                  <ListingCard
+                    corner={
+                      <CardCornerButton
+                        icon="remove"
+                        label={`Remove ${listing.name} from ${collection.name}`}
+                        onPress={() => void remove(listing)}
+                      />
+                    }
+                    key={listing.id}
+                    listing={{
+                      id: listing.id,
+                      name: listing.name,
+                      priceCents: listing.priceCents,
+                      statusLabel: STATUS_LABEL[listing.status] ?? "Available",
+                      tags: [],
+                      imageUrl: listing.imagePath ? imageUrls.get(listing.imagePath) ?? null : null,
+                    }}
+                  />
+                ))}
+              </View>
             )}
           </>
         )}
@@ -238,20 +253,11 @@ const makeStyles = (colors: Colors) =>
   safe: { backgroundColor: colors.background, flex: 1 },
   content: { padding: 20, paddingBottom: 40 },
   loader: { marginTop: 80 },
-  meta: { color: colors.textMuted, fontSize: 13, marginBottom: 4 },
+  meta: { ...typography.caption, color: colors.textSecondary, marginBottom: 16 },
+  cards: { columnGap: space.grid, flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
   rowAction: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
   empty: { alignItems: "center", gap: 8, paddingVertical: 40 },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: colors.accentSurface,
-    borderRadius: 24,
-    height: 56,
-    justifyContent: "center",
-    marginBottom: 4,
-    width: 56,
-  },
   emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "700", textAlign: "center" },
-  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 19, maxWidth: 280, textAlign: "center" },
   outlineButton: {
     alignItems: "center",
     borderColor: colors.ink,

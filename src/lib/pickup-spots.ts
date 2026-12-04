@@ -22,6 +22,8 @@ export type SpotListing = {
   priceCents: number;
   status: "available" | "reserved";
   imagePath: string | null;
+  /** A ready photo URL that needs no signing (sample listings in fixture builds). */
+  imageUrl?: string | null;
   sellerId: string;
 };
 

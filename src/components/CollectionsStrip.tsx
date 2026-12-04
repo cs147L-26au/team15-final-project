@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Image, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "./Typography";
 
 import {
@@ -12,13 +12,16 @@ import {
   signImagePaths,
   summarizeCollections,
 } from "../lib/collections";
-import { PREVIEW_SAVED_IDS, previewCollectionSummaries } from "../lib/preview-data";
+import { PREVIEW_SAVED_IDS, previewCollectionSummaries, previewSavedListings, UI_FIXTURES } from "../lib/preview-data";
+import EmptyState from "./EmptyState";
+import { CollectionsArt } from "./illustrations/EmptyArt";
+import PhotoCollage from "./PhotoCollage";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../providers/AuthProvider";
 import CollectionNameDialog from "./CollectionNameDialog";
 import { useGuestSignIn } from "./GuestPreviewBanner";
 import { ErrorMessage } from "./ui";
-import { type Colors } from "../theme";
+import { type Colors, typography } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
@@ -42,7 +45,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
   const isPreview = !userId && isGuest;
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [savedCount, setSavedCount] = useState(0);
-  const [allSavedCover, setAllSavedCover] = useState<string | null>(null);
+  const [allSavedCovers, setAllSavedCovers] = useState<string[]>([]);
   const [imageUrls, setImageUrls] = useState<Map<string, string>>(new Map());
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,14 +60,12 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
         fetchCollections(supabase, userId),
       ]);
       const summaries = summarizeCollections(raw, saved);
-      const firstSavedImage = saved.map((l) => l.imagePath).find(Boolean) ?? null;
+      const savedCovers = saved.map((l) => l.imagePath).filter((p): p is string => Boolean(p)).slice(0, 4);
       setCollections(summaries);
       setSavedCount(saved.length);
-      setAllSavedCover(firstSavedImage);
+      setAllSavedCovers(savedCovers);
       onCounts?.({ collections: summaries.length, saved: saved.length });
-      setImageUrls(
-        await signImagePaths(supabase, [firstSavedImage, ...summaries.map((c) => c.coverPath)]),
-      );
+      setImageUrls(await signImagePaths(supabase, [...savedCovers, ...summaries.flatMap((c) => c.coverPaths)]));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load your collections.");
     } finally {
@@ -93,16 +94,22 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
 
   if (!userId && !isPreview) return null;
 
-  const shown: { id: string; name: string; itemCount: number; coverPath: string | null }[] = isPreview
-    ? previewCollectionSummaries().map((c) => ({ ...c, coverPath: null }))
-    : collections;
+  // Cover photos as URLs. Sample collections carry theirs; real ones are signed paths.
+  const urlsFor = (paths: readonly string[]) => paths.map((p) => imageUrls.get(p)).filter((u): u is string => Boolean(u));
+  const shown: { id: string; name: string; itemCount: number; covers: string[] }[] = isPreview
+    ? previewCollectionSummaries().map((c) => ({ ...c, covers: c.coverUrls }))
+    : collections.map((c) => ({ ...c, covers: urlsFor(c.coverPaths) }));
   const shownSaved = isPreview ? PREVIEW_SAVED_IDS.length : savedCount;
+  const savedCovers = isPreview
+    ? previewSavedListings().map((l) => l.imagePath).filter((u): u is string => Boolean(u)).slice(0, 4)
+    : urlsFor(allSavedCovers);
   const loaded = isPreview || hasLoaded;
   const isEmpty = loaded && shownSaved === 0 && shown.length === 0;
-  const coverFor = (path: string | null) => (path ? imageUrls.get(path) : undefined);
-  const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
+  // Fixture builds open the sample screens; the regular preview asks to sign in.
+  const canOpen = !isPreview || UI_FIXTURES;
+  const openSaved = () => (canOpen ? router.push("/saved-items") : promptSignIn("see your saved items"));
   const openCollection = (id: string) =>
-    isPreview ? promptSignIn("open your collections") : router.push({ pathname: "/collection", params: { id } });
+    canOpen ? router.push({ pathname: "/collection", params: { id } }) : promptSignIn("open your collections");
   const startNew = () => (isPreview ? promptSignIn("create collections") : setIsNaming(true));
 
   return (
@@ -124,20 +131,12 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
       {!loaded ? (
         <ActivityIndicator color={colors.text} style={styles.loader} />
       ) : isEmpty ? (
-        <View style={styles.empty}>
-          <View style={styles.emptyIcon}>
-            <Ionicons color={colors.link} name="albums-outline" size={22} />
-          </View>
-          <View style={styles.emptyCopy}>
-            <Text style={styles.emptyTitle}>Start a collection</Text>
-            <Text style={styles.emptyText}>
-              Tap the bookmark on any listing to save it, then group saves into collections like “Dorm ideas.”
-            </Text>
-            <TouchableOpacity accessibilityRole="button" onPress={() => router.dismissTo("/(tabs)")}>
-              <Text style={styles.emptyLink}>Browse listings</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
+        <EmptyState
+          action={{ label: "Browse listings", onPress: () => router.dismissTo("/(tabs)"), variant: "secondary" }}
+          art={<CollectionsArt />}
+          body="Tap the bookmark on anything you like, then group saves into collections like “Dorm ideas.”"
+          title="Start a collection"
+        />
       ) : (
         <ScrollView
           contentContainerStyle={styles.row}
@@ -145,7 +144,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
           showsHorizontalScrollIndicator={false}
         >
           <Tile
-            cover={coverFor(allSavedCover)}
+            covers={savedCovers}
             icon="bookmark"
             label={`All saved, ${shownSaved} ${shownSaved === 1 ? "item" : "items"}`}
             meta={`${shownSaved} ${shownSaved === 1 ? "item" : "items"}`}
@@ -155,7 +154,7 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
           {shown.map((collection) => (
             <Tile
               key={collection.id}
-              cover={coverFor(collection.coverPath)}
+              covers={collection.covers}
               icon="albums-outline"
               label={`${collection.name}, ${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
               meta={`${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`}
@@ -191,14 +190,14 @@ export default function CollectionsStrip({ title, showCount = false, refreshKey 
 }
 
 function Tile({
-  cover,
+  covers,
   icon,
   label,
   meta,
   name,
   onPress,
 }: {
-  cover: string | undefined;
+  covers: string[];
   icon: "bookmark" | "albums-outline";
   label: string;
   meta: string;
@@ -209,13 +208,9 @@ function Tile({
   const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={styles.tile}>
-      {cover ? (
-        <Image source={{ uri: cover }} style={styles.cover} />
-      ) : (
-        <View style={[styles.cover, styles.coverEmpty]}>
-          <Ionicons color={colors.link} name={icon} size={26} />
-        </View>
-      )}
+      <View style={styles.coverWrap}>
+        <PhotoCollage fallback={<Ionicons color={colors.textMuted} name={icon} size={26} />} size={TILE} uris={covers} />
+      </View>
       <Text numberOfLines={1} style={styles.tileName}>{name}</Text>
       <Text style={styles.tileMeta}>{meta}</Text>
     </TouchableOpacity>
@@ -228,13 +223,13 @@ const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   section: { gap: 10 },
   header: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  title: { color: colors.text, fontSize: 17, fontWeight: "600" },
-  seeAll: { color: colors.text, fontSize: 14, fontWeight: "500", textDecorationLine: "underline" },
+  title: { ...typography.heading, color: colors.text },
+  seeAll: { color: colors.link, fontSize: 14, fontWeight: "700" },
   loader: { alignSelf: "flex-start", marginVertical: 12 },
   row: { gap: 12, paddingRight: 4 },
   tile: { width: TILE },
   cover: { backgroundColor: colors.surfaceStrong, borderRadius: 12, height: TILE, marginBottom: 6, width: TILE },
-  coverEmpty: { alignItems: "center", backgroundColor: colors.accentSurface, justifyContent: "center" },
+  coverWrap: { marginBottom: 6 },
   newCover: {
     alignItems: "center",
     backgroundColor: colors.background,
@@ -243,25 +238,6 @@ const makeStyles = (colors: Colors) =>
     borderWidth: 1.5,
     justifyContent: "center",
   },
-  tileName: { color: colors.text, fontSize: 14, fontWeight: "600" },
+  tileName: { ...typography.bodyStrong, color: colors.text, fontSize: 14 },
   tileMeta: { color: colors.textSecondary, fontSize: 12 },
-  empty: {
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 12,
-    padding: 14,
-  },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: colors.background,
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  emptyCopy: { flex: 1, gap: 4 },
-  emptyTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
-  emptyText: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
-  emptyLink: { color: colors.text, fontSize: 13, fontWeight: "600", marginTop: 2, textDecorationLine: "underline" },
 });

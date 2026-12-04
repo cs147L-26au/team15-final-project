@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { type ReactNode, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from "react-native";
+import Chip from "./Chip";
 import { Text } from "./Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -144,30 +145,6 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-function Chip({
-  label,
-  selected,
-  role,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  role: "radio" | "checkbox";
-  onPress: () => void;
-}) {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <TouchableOpacity
-      accessibilityRole={role}
-      accessibilityState={role === "radio" ? { selected } : { checked: selected }}
-      onPress={onPress}
-      style={[styles.chip, selected && styles.chipSelected]}
-    >
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
-    </TouchableOpacity>
-  );
-}
-
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   closeBtn: { alignItems: "center", justifyContent: "center", marginLeft: 4, minHeight: 44, minWidth: 44 },
@@ -193,19 +170,6 @@ const makeStyles = (colors: Colors) =>
   sectionHint: { color: colors.textMuted, fontSize: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   // Unselected chips are soft fills; the selected one is Cardinal, with weight as well as color.
-  chip: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.surfaceMuted,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    justifyContent: "center",
-    minHeight: 36,
-    paddingHorizontal: 14,
-  },
-  chipSelected: { backgroundColor: colors.accentSurface, borderColor: colors.accent },
-  chipText: { color: colors.text, fontSize: 14, fontWeight: "500" },
-  chipTextSelected: { color: colors.link, fontWeight: "700" },
   applyBtn: {
     alignItems: "center",
     backgroundColor: colors.ink,

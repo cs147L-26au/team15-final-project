@@ -24,7 +24,7 @@ import {
 import { formatPaymentSummary } from "../lib/payment-methods";
 import { useSheetAnimation } from "../providers/AccessibilityProvider";
 import Avatar from "./Avatar";
-import { type Colors } from "../theme";
+import { type Colors, radius, typography } from "../theme";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 
 export type SellerContact = {
@@ -151,51 +151,60 @@ export default function ContactSellerSheet({ visible, listingName, seller, picku
               </View>
             ) : null}
 
-            <Text accessibilityRole="header" style={styles.sectionTitle}>Payment</Text>
-            {payment ? (
-              <View style={styles.row}>
-                <Ionicons color={colors.textBody} name="wallet-outline" size={18} />
-                <Text style={styles.rowText}>Accepts {payment}</Text>
-              </View>
-            ) : (
-              <Text style={styles.muted}>{firstName} hasn't said how they accept payment. Ask when you reach out.</Text>
-            )}
-            {seller.venmoUsername && seller.paymentMethods.includes("venmo") ? (
-              <TouchableOpacity
-                accessibilityRole="link"
-                onPress={() => void open(venmoProfileUrl(seller.venmoUsername!), "Venmo could not be opened.")}
-                style={styles.secondaryBtn}
-              >
-                <Text style={styles.secondaryText}>View @{seller.venmoUsername} on Venmo</Text>
-              </TouchableOpacity>
-            ) : null}
-
-            <Text accessibilityRole="header" style={styles.sectionTitle}>Pickup</Text>
-            {pickup ? (
-              <>
-                <View style={styles.row}>
-                  <Ionicons color={colors.textBody} name="location-outline" size={18} />
-                  <View style={styles.flex}>
-                    <Text style={styles.rowText}>{pickup.name}</Text>
-                    {pickup.address && pickup.address !== pickup.name ? (
-                      <Text style={styles.muted}>{pickup.address}</Text>
-                    ) : null}
-                    {pickup.instructions ? (
-                      <Text style={styles.instructions}>“{pickup.instructions}”</Text>
-                    ) : null}
-                  </View>
+            {/* Payment and pickup as two rows; each opens the app it points to. */}
+            <View style={styles.rows}>
+              <View accessible style={styles.infoRow}>
+                <View style={styles.infoIcon}>
+                  <Ionicons color={colors.text} name="wallet-outline" size={18} />
                 </View>
+                <View style={styles.flex}>
+                  <Text style={styles.rowLabel}>Payment</Text>
+                  <Text style={styles.rowText}>
+                    {payment ? `Accepts ${payment}` : `${firstName} hasn't said how they accept payment. Ask when you reach out.`}
+                  </Text>
+                </View>
+              </View>
+              {seller.venmoUsername && seller.paymentMethods.includes("venmo") ? (
                 <TouchableOpacity
+                  accessibilityHint="Opens Venmo"
+                  accessibilityRole="link"
+                  onPress={() => void open(venmoProfileUrl(seller.venmoUsername!), "Venmo could not be opened.")}
+                  style={styles.linkRow}
+                >
+                  <Text style={styles.linkText}>@{seller.venmoUsername} on Venmo</Text>
+                  <Ionicons color={colors.link} name="arrow-forward" size={16} />
+                </TouchableOpacity>
+              ) : null}
+
+              <View accessible style={[styles.infoRow, styles.infoRowDivided]}>
+                <View style={styles.infoIcon}>
+                  <Ionicons color={colors.text} name="location-outline" size={18} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={styles.rowLabel}>Pickup</Text>
+                  {pickup ? (
+                    <>
+                      <Text style={styles.rowText}>{pickup.name}</Text>
+                      {pickup.address && pickup.address !== pickup.name ? <Text style={styles.muted}>{pickup.address}</Text> : null}
+                      {pickup.instructions ? <Text style={styles.instructions}>“{pickup.instructions}”</Text> : null}
+                    </>
+                  ) : (
+                    <Text style={styles.rowText}>Agree on a pickup spot when you reach out.</Text>
+                  )}
+                </View>
+              </View>
+              {pickup ? (
+                <TouchableOpacity
+                  accessibilityHint="Opens Maps"
                   accessibilityRole="link"
                   onPress={() => void open(mapsSearchUrl(pickup), "Maps could not be opened.")}
-                  style={styles.secondaryBtn}
+                  style={styles.linkRow}
                 >
-                  <Text style={styles.secondaryText}>Open in Maps</Text>
+                  <Text style={styles.linkText}>Open in Maps</Text>
+                  <Ionicons color={colors.link} name="arrow-forward" size={16} />
                 </TouchableOpacity>
-              </>
-            ) : (
-              <Text style={styles.muted}>Agree on a pickup spot when you reach out.</Text>
-            )}
+              ) : null}
+            </View>
 
             <View accessibilityRole="summary" style={styles.safety}>
               <Ionicons color={colors.warning} name="shield-checkmark-outline" size={20} />
@@ -218,8 +227,8 @@ const makeStyles = (colors: Colors) =>
   backdrop: { backgroundColor: colors.backdrop, flex: 1, justifyContent: "flex-end" },
   sheet: {
     backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
     maxHeight: "85%",
     paddingHorizontal: 20,
     paddingTop: 8,
@@ -228,7 +237,7 @@ const makeStyles = (colors: Colors) =>
   body: { gap: 10, paddingBottom: 16 },
   header: { alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 6 },
   headerText: { flex: 1 },
-  title: { color: colors.text, fontSize: 18, fontWeight: "700" },
+  title: { ...typography.heading, color: colors.text },
   subtitle: { color: colors.textSecondary, fontSize: 13 },
   primaryBtn: {
     alignItems: "center",
@@ -261,21 +270,24 @@ const makeStyles = (colors: Colors) =>
     padding: 12,
   },
   noticeText: { color: colors.textBody, flex: 1, fontSize: 13, lineHeight: 18 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: "600", marginTop: 8 },
-  row: { alignItems: "flex-start", flexDirection: "row", gap: 8 },
-  rowText: { color: colors.text, flexShrink: 1, fontSize: 14 },
+  rows: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 6, paddingTop: 6 },
+  infoRow: { alignItems: "flex-start", flexDirection: "row", gap: 12, paddingVertical: 10 },
+  infoRowDivided: { borderTopColor: colors.border, borderTopWidth: StyleSheet.hairlineWidth, marginTop: 4 },
+  infoIcon: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  rowLabel: { ...typography.label, color: colors.textSecondary },
+  rowText: { ...typography.body, color: colors.text, flexShrink: 1 },
   muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
   instructions: { color: colors.textBody, fontSize: 13, fontStyle: "italic", lineHeight: 18, marginTop: 2 },
   flex: { flex: 1 },
-  secondaryBtn: {
-    alignItems: "center",
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    borderWidth: 1,
-    minHeight: 42,
-    justifyContent: "center",
-  },
-  secondaryText: { color: colors.text, fontSize: 14, fontWeight: "500" },
+  linkRow: { alignItems: "center", flexDirection: "row", gap: 4, marginLeft: 48, minHeight: 36 },
+  linkText: { color: colors.link, fontSize: 14, fontWeight: "700" },
   safety: {
     backgroundColor: colors.warningSurface,
     borderRadius: 12,

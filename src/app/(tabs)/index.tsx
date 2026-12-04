@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View, TouchableOpacity, 
 import { Text } from '../../components/Typography';
 import CategoryCircle from '../../components/CategoryCircle';
 import EmptyState from '../../components/EmptyState';
+import { SearchArt } from '../../components/illustrations/EmptyArt';
 import PriceTagsArt from '../../components/illustrations/PriceTagsArt';
 import SearchField from '../../components/SearchField';
 import SectionHeader from '../../components/SectionHeader';
@@ -20,7 +21,7 @@ import SearchAlertRow from '../../components/SearchAlertRow';
 import { Button, ErrorMessage } from '../../components/ui';
 import { resultsAnnouncement } from '../../lib/accessibility';
 import { type Status } from '../../lib/listing-display';
-import { PREVIEW_LISTINGS, PREVIEW_SAVED_IDS, PREVIEW_YOU, previewPostedAt, previewSeller } from '../../lib/preview-data';
+import { PREVIEW_LISTINGS, PREVIEW_SAVED_IDS, PREVIEW_YOU, previewPhoto, previewPostedAt, previewSeller } from '../../lib/preview-data';
 import {
   applyListingFilters,
   countActiveFilters,
@@ -98,7 +99,7 @@ export default function BrowseScreen() {
             condition: l.condition,
             tags: l.tags,
             createdAt: previewPostedAt(l),
-            imageUrl: null,
+            imageUrl: previewPhoto(l),
             isMine: l.sellerId === PREVIEW_YOU,
             pickupName: previewSeller(l.sellerId)?.pickup.label ?? null,
             postedAt: previewPostedAt(l),
@@ -314,13 +315,13 @@ export default function BrowseScreen() {
                 ? { label: 'Clear filters', onPress: clearFilters, variant: 'secondary' }
                 : { label: 'Sell something', onPress: () => router.push('/add-listing') }
             }
-            art={<PriceTagsArt width={150} />}
+            art={listings.length > 0 ? <SearchArt width={150} /> : <PriceTagsArt width={150} />}
             body={
               listings.length === 0
                 ? 'Be the first to post. Things from other students will show up here.'
                 : 'Try a different search or fewer filters.'
             }
-            title={listings.length === 0 ? 'Nothing here yet.' : 'Looking for something?'}
+            title={listings.length === 0 ? 'Nothing here yet' : 'No matches'}
           />
         ) : null}
 

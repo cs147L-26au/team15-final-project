@@ -20,7 +20,8 @@ export type CampusMapProps = {
 
 // Do not evaluate the native package in Expo Go or an older development client.
 const NativeMap: ComponentType<CampusMapProps & { apiKey: string }> | null =
-  TurboModuleRegistry.get("MLRNTransformRequestModule")
+  // TurboModuleRegistry is missing on web, where only the web preview runs.
+  typeof TurboModuleRegistry?.get === "function" && TurboModuleRegistry.get("MLRNTransformRequestModule")
     ? require("./NativeCampusMap").default : null;
 
 export default function CampusMap({ command: requested, ...rest }: CampusMapProps) {

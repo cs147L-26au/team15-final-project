@@ -13,13 +13,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import Avatar from "../../components/Avatar";
 import CollectionsStrip from "../../components/CollectionsStrip";
+import Segmented from "../../components/Segmented";
 import GuestPreviewBanner, { useGuestSignIn } from "../../components/GuestPreviewBanner";
 import MyListingsSection from "../../components/MyListingsSection";
 import PurchasesSection from "../../components/PurchasesSection";
 import SelliHeader from "../../components/SelliHeader";
 import { ErrorMessage } from "../../components/ui";
 import { formatPaymentSummary } from "../../lib/payment-methods";
-import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings } from "../../lib/preview-data";
+import { PREVIEW_COLLECTIONS, PREVIEW_SAVED_IDS, previewMyListings, UI_FIXTURES } from "../../lib/preview-data";
+import EmptyState from "../../components/EmptyState";
+import { PurchasesArt } from "../../components/illustrations/EmptyArt";
 import { useAccessibility } from "../../providers/AccessibilityProvider";
 import { useAuth } from "../../providers/AuthProvider";
 import { useProfile } from "../../providers/ProfileProvider";
@@ -96,7 +99,7 @@ export default function MeScreen() {
   );
 
   const displayName = isPreview ? "Guest" : profile?.display_name ?? user?.email?.split("@")[0] ?? "";
-  const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
+  const openSaved = () => (isPreview && !UI_FIXTURES ? promptSignIn("see your saved items") : router.push("/saved-items"));
   const editProfile = () => (isPreview ? promptSignIn("set up your profile") : router.push("/edit-profile"));
   const since = memberSince(profile?.created_at ?? user?.created_at);
   const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username, profile?.preferred_payment);
@@ -172,24 +175,7 @@ export default function MeScreen() {
 
         {/* Listings, collections and purchases side by side, so none is buried below the others. */}
         <View onLayout={(e) => (listingsY.current = e.nativeEvent.layout.y)} style={styles.tabsBlock}>
-          <View accessibilityRole="tablist" style={styles.segment}>
-            {ME_TABS.map(({ key, label }) => {
-              const selected = tab === key;
-              return (
-                <TouchableOpacity
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  key={key}
-                  onPress={() => setTab(key)}
-                  style={[styles.segmentOption, selected && styles.segmentSelected]}
-                >
-                  <Text numberOfLines={1} style={[styles.segmentText, selected && styles.segmentTextSelected]}>
-                    {label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          <Segmented onChange={setTab} options={ME_TABS} value={tab} />
 
           {/* All three stay mounted (hidden when not chosen) so their counts stay current. */}
           <View style={tab === "listings" ? null : styles.hidden}>
@@ -204,8 +190,13 @@ export default function MeScreen() {
             />
           </View>
           <View style={tab === "purchases" ? null : styles.hidden}>
-            {isPreview ? (
-              <Text style={styles.email}>Sign in to see things you've bought.</Text>
+            {isPreview && !UI_FIXTURES ? (
+              <EmptyState
+                action={{ label: "Sign in", onPress: () => promptSignIn("see your purchases") }}
+                art={<PurchasesArt />}
+                body="Things you buy show up here, with each step from payment to pickup."
+                title="Sign in to see purchases"
+              />
             ) : (
               <PurchasesSection />
             )}
@@ -340,12 +331,6 @@ const makeStyles = (colors: Colors) =>
   },
   paymentPromptTitle: { color: colors.link, fontSize: 14, fontWeight: "700" },
   tabsBlock: { gap: 14 },
-  segment: { backgroundColor: colors.surfaceMuted, borderRadius: 12, flexDirection: "row", padding: 4 },
-  segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 4 },
-  // A step darker than the bar's gray, so the chosen tab reads without the accent color.
-  segmentSelected: { backgroundColor: colors.selectedFill },
-  segmentText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600" },
-  segmentTextSelected: { color: colors.text },
   hidden: { display: "none" },
   statsRow: {
     alignItems: "center",

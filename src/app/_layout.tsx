@@ -96,7 +96,6 @@ function Screens() {
           <Stack.Screen name="offers" />
           <Stack.Screen name="offer" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="welcome-preview" options={{ animation: "fade" }} />
         </Stack>
       </NavigationThemeProvider>
   );

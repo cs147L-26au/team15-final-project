@@ -1,45 +1,40 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
-import { Text } from "./Typography";
 
 import { formatCents, needsAction, type OfferSummary, statusLabel } from "../lib/offers";
-import { useAuth } from "../providers/AuthProvider";
 import { useOffers } from "../providers/OffersProvider";
-import { type Colors, fontSize, radius } from "../theme";
-import { Button } from "./ui";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
+import { type Colors, typography } from "../theme";
+import DealProgress from "./DealProgress";
+import EmptyState from "./EmptyState";
+import { PurchasesArt } from "./illustrations/EmptyArt";
+import ListingThumb from "./ListingThumb";
+import { Text } from "./Typography";
 
 /** Things you're buying (accepted offers still in progress) and things you've bought. */
 export default function PurchasesSection() {
-  const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const { user } = useAuth();
-  const { offers } = useOffers();
-  const me = user?.id ?? null;
+  const { offers, viewerId: me } = useOffers();
   const mine = offers.filter((o) => o.buyer_id === me && (o.status === "accepted" || o.status === "completed"));
   const inProgress = mine.filter((o) => o.status === "accepted");
   const past = mine.filter((o) => o.status === "completed");
 
   if (mine.length === 0) {
     return (
-      <View style={styles.emptyState}>
-        <Ionicons color={colors.textSecondary} name="bag-check-outline" size={32} />
-        <Text style={styles.emptyTitle}>No purchases yet</Text>
-        <Text style={styles.emptyText}>
-          When a seller accepts your offer, the purchase shows up here until you've both checked off payment and pickup.
-        </Text>
-        <Button onPress={() => router.push("/offers")} variant="secondary">
-          See your offers
-        </Button>
-      </View>
+      <EmptyState
+        action={{ label: "See your offers", onPress: () => router.push("/offers"), variant: "secondary" }}
+        art={<PurchasesArt />}
+        body="When a seller accepts your offer, it shows up here until you've both checked off payment and pickup."
+        title="No purchases yet"
+      />
     );
   }
 
   return (
     <View style={styles.section}>
       {inProgress.length > 0 ? <Group me={me} offers={inProgress} title="In progress" /> : null}
-      {past.length > 0 ? <Group me={me} offers={past} title="Past purchases" /> : null}
+      {past.length > 0 ? <Group me={me} offers={past} title="Bought" /> : null}
     </View>
   );
 }
@@ -48,10 +43,11 @@ function Group({ title, offers, me }: { title: string; offers: OfferSummary[]; m
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
-    <View style={styles.group}>
+    <View>
       <Text accessibilityRole="header" style={styles.groupTitle}>{title}</Text>
       {offers.map((o) => {
         const urgent = needsAction(o, me);
+        const done = o.status === "completed";
         const date = new Date(o.completed_at ?? o.accepted_at ?? o.updated_at).toLocaleDateString(undefined, {
           month: "short",
           day: "numeric",
@@ -64,16 +60,24 @@ function Group({ title, offers, me }: { title: string; offers: OfferSummary[]; m
             onPress={() => router.push({ pathname: "/offer", params: { id: o.id } })}
             style={styles.row}
           >
+            <ListingThumb uri={o.listing?.imageUrl} />
             <View style={styles.flex}>
               <View style={styles.rowTop}>
                 <Text numberOfLines={1} style={styles.name}>{o.listing?.name ?? "Listing removed"}</Text>
                 <Text style={styles.price}>{formatCents(o.amount_cents)}</Text>
               </View>
-              <Text style={[styles.sub, urgent && styles.subUrgent]}>
-                {statusLabel(o, me)} · {date}
-              </Text>
+              {done ? (
+                <View style={styles.meta}>
+                  <Ionicons color={colors.success} name="checkmark-circle" size={15} />
+                  <Text style={styles.done}>Bought {date}</Text>
+                </View>
+              ) : (
+                <View style={styles.meta}>
+                  <DealProgress offer={o} />
+                  <Text style={[styles.sub, urgent && styles.subUrgent]}>{urgent ? "Your step" : "Their step"}</Text>
+                </View>
+              )}
             </View>
-            <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
           </TouchableOpacity>
         );
       })}
@@ -83,31 +87,22 @@ function Group({ title, offers, me }: { title: string; offers: OfferSummary[]; m
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  flex: { flex: 1 },
-  section: { gap: 16 },
-  group: { gap: 8 },
-  groupTitle: { color: colors.text, fontSize: fontSize.title, fontWeight: "600" },
-  row: {
-    alignItems: "center",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    minHeight: 60,
-    paddingVertical: 10,
-  },
-  rowTop: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
-  name: { color: colors.text, flex: 1, fontSize: fontSize.body, fontWeight: "600" },
-  price: { color: colors.text, fontSize: fontSize.body, fontWeight: "700" },
-  sub: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
-  subUrgent: { color: colors.link, fontWeight: "600" },
-  emptyState: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    gap: 8,
-    padding: 24,
-  },
-  emptyTitle: { color: colors.text, fontSize: 16, fontWeight: "600", textAlign: "center" },
-  emptyText: { color: colors.textSecondary, fontSize: fontSize.caption, lineHeight: 20, textAlign: "center" },
-});
+    flex: { flex: 1, gap: 6 },
+    section: { gap: 20 },
+    groupTitle: { ...typography.eyebrow, color: colors.textSecondary, marginBottom: 2 },
+    row: {
+      alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      gap: 14,
+      paddingVertical: 12,
+    },
+    rowTop: { alignItems: "baseline", flexDirection: "row", gap: 10 },
+    name: { ...typography.bodyStrong, color: colors.text, flex: 1 },
+    price: { ...typography.price, color: colors.text },
+    meta: { alignItems: "center", flexDirection: "row", gap: 8 },
+    sub: { ...typography.label, color: colors.textSecondary },
+    subUrgent: { color: colors.link },
+    done: { ...typography.label, color: colors.success },
+  });

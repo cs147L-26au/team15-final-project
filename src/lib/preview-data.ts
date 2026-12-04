@@ -2,6 +2,23 @@
 // so the preview looks exactly like the app does after signing in.
 
 import type { PickupSpot } from "./pickup-spots";
+import type { ListingAlert } from "./listing-alerts";
+import type { OfferEvent, OfferSummary } from "./offers";
+
+/**
+ * Development-only visual fixtures (real product photos, populated offers, purchases,
+ * alerts and collections). On only when the app starts with EXPO_PUBLIC_UI_FIXTURES=1.
+ * The check is written inline at the require so production bundles drop the file and
+ * its photos entirely. See DESIGN_SYSTEM.md, "Visual testing".
+ */
+const FIXTURES: typeof import("../dev/ui-fixtures") | null =
+  process.env.EXPO_PUBLIC_UI_FIXTURES === "1"
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("../dev/ui-fixtures")
+    : null;
+
+/** True in a fixture build: guest preview is filled with photos and populated states. */
+export const UI_FIXTURES = FIXTURES !== null;
 
 export type ListingStatus = "available" | "reserved" | "sold";
 export type ListingCondition = "new" | "like_new" | "good" | "fair";
@@ -34,6 +51,8 @@ export type PreviewListing = {
   /** How long ago it was posted, so "Posted 2 hours ago" stays believable. */
   hoursAgo: number;
   sellerId: string;
+  /** Photo URLs. Only fixture builds have any; the regular preview uses category drawings. */
+  photos?: string[];
 };
 
 /** The guest, as a seller, so Me has listings to show. */
@@ -80,13 +99,13 @@ const GREEN_LIBRARY: PreviewPickup = {
   longitude: -122.1672,
 };
 
-export const PREVIEW_SELLERS: PreviewSeller[] = [
+const BASE_SELLERS: PreviewSeller[] = [
   { id: "preview-alex", name: "Alex Chen", paymentMethods: ["venmo", "cash"], venmoUsername: "alexchen", pickup: HUANG },
   { id: "preview-jordan", name: "Jordan Park", paymentMethods: ["cash", "zelle"], venmoUsername: null, pickup: TRESIDDER },
   { id: PREVIEW_YOU, name: "You", paymentMethods: ["venmo"], venmoUsername: null, pickup: GREEN_LIBRARY },
 ];
 
-export const PREVIEW_LISTINGS: PreviewListing[] = [
+const BASE_LISTINGS: PreviewListing[] = [
   {
     id: "preview-desk-lamp",
     name: "IKEA desk lamp",
@@ -177,12 +196,29 @@ export const PREVIEW_LISTINGS: PreviewListing[] = [
   },
 ];
 
+export const PREVIEW_SELLERS: PreviewSeller[] = FIXTURES?.FIXTURE_SELLERS ?? BASE_SELLERS;
+export const PREVIEW_LISTINGS: PreviewListing[] = FIXTURES?.FIXTURE_LISTINGS ?? BASE_LISTINGS;
+
 /** Saved items and collections shown on Me. */
-export const PREVIEW_SAVED_IDS = ["preview-mini-fridge", "preview-chair", "preview-air-purifier"];
-export const PREVIEW_COLLECTIONS = [
+export const PREVIEW_SAVED_IDS: string[] = FIXTURES?.FIXTURE_SAVED_IDS ?? [
+  "preview-mini-fridge",
+  "preview-chair",
+  "preview-air-purifier",
+];
+export const PREVIEW_COLLECTIONS: { id: string; name: string; listingIds: string[] }[] = FIXTURES?.FIXTURE_COLLECTIONS ?? [
   { id: "preview-dorm", name: "Dorm ideas", listingIds: ["preview-mini-fridge", "preview-air-purifier"] },
   { id: "preview-study", name: "Study setup", listingIds: ["preview-chair"] },
 ];
+
+/** Populated offers, offer history and alerts: fixture builds only, empty otherwise. */
+export const PREVIEW_OFFERS: OfferSummary[] = FIXTURES?.FIXTURE_OFFERS ?? [];
+export const PREVIEW_OFFER_EVENTS: Record<string, OfferEvent[]> = FIXTURES?.FIXTURE_OFFER_EVENTS ?? {};
+export const PREVIEW_ALERTS: ListingAlert[] = FIXTURES?.FIXTURE_ALERTS ?? [];
+
+/** A sample listing's first photo, or null (always null outside fixture builds). */
+export function previewPhoto(listing: Pick<PreviewListing, "photos"> | undefined): string | null {
+  return listing?.photos?.[0] ?? null;
+}
 
 export function isPreviewId(id: string | null | undefined): boolean {
   return Boolean(id?.startsWith("preview-"));
@@ -229,13 +265,37 @@ export function previewPickupSpots(): PickupSpot[] {
       priceCents: listing.priceCents,
       status: listing.status,
       imagePath: null,
+      imageUrl: previewPhoto(listing),
       sellerId: listing.sellerId,
     });
   }
   return [...spots.values()].sort((a, b) => b.listings.length - a.listings.length || a.label.localeCompare(b.label));
 }
 
-/** Collection tiles: name, item count, and no cover (preview items have no photos). */
+/** Collection tiles: name, item count, and cover photos when the sample items have any. */
 export function previewCollectionSummaries() {
-  return PREVIEW_COLLECTIONS.map((c) => ({ id: c.id, name: c.name, itemCount: c.listingIds.length }));
+  return PREVIEW_COLLECTIONS.map((c) => ({
+    id: c.id,
+    name: c.name,
+    itemCount: c.listingIds.length,
+    coverUrls: c.listingIds.map((id) => previewPhoto(previewListing(id))).filter((u): u is string => Boolean(u)).slice(0, 4),
+  }));
+}
+
+/**
+ * Sample saved listings shaped like lib/collections SavedListing. In fixture builds the
+ * photo URL stands in for the storage path, so screens can map it to itself.
+ */
+export function previewSavedListings(ids: readonly string[] = PREVIEW_SAVED_IDS) {
+  return ids
+    .map((id) => previewListing(id))
+    .filter((l): l is PreviewListing => Boolean(l))
+    .map((l, i) => ({
+      id: l.id,
+      name: l.name,
+      priceCents: l.priceCents,
+      status: l.status,
+      imagePath: previewPhoto(l),
+      savedAt: new Date(Date.now() - (i + 1) * 3_600_000).toISOString(),
+    }));
 }

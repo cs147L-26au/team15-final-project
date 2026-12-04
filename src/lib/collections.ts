@@ -31,6 +31,8 @@ export type Collection = {
 export type CollectionSummary = Collection & {
   itemCount: number;
   coverPath: string | null;
+  /** Up to four photo paths, most recently added first, for the collage cover. */
+  coverPaths: string[];
 };
 
 function toError(error: unknown, fallback = "Something went wrong. Please try again.") {
@@ -83,8 +85,14 @@ export function summarizeCollections(
   const byId = new Map(saved.map((listing) => [listing.id, listing]));
   return collections.map((collection) => {
     const visible = collection.listingIds.filter((id) => byId.has(id));
-    const cover = visible.map((id) => byId.get(id)?.imagePath).find(Boolean) ?? null;
-    return { ...collection, listingIds: visible, itemCount: visible.length, coverPath: cover };
+    const paths = visible.map((id) => byId.get(id)?.imagePath).filter((path): path is string => Boolean(path));
+    return {
+      ...collection,
+      listingIds: visible,
+      itemCount: visible.length,
+      coverPath: paths[0] ?? null,
+      coverPaths: paths.slice(0, 4),
+    };
   });
 }
 
