@@ -15,6 +15,7 @@ import Avatar from "../../components/Avatar";
 import CollectionsStrip from "../../components/CollectionsStrip";
 import GuestPreviewBanner, { useGuestSignIn } from "../../components/GuestPreviewBanner";
 import MyListingsSection from "../../components/MyListingsSection";
+import PurchasesSection from "../../components/PurchasesSection";
 import SelliHeader from "../../components/SelliHeader";
 import { ErrorMessage } from "../../components/ui";
 import { formatPaymentSummary } from "../../lib/payment-methods";
@@ -39,6 +40,13 @@ const PREVIEW_COUNTS: Counts = {
   saved: PREVIEW_SAVED_IDS.length,
 };
 
+type MeTab = "listings" | "collections" | "purchases";
+const ME_TABS: { key: MeTab; label: string }[] = [
+  { key: "listings", label: "Listings" },
+  { key: "collections", label: "Collections" },
+  { key: "purchases", label: "Purchases" },
+];
+
 export default function MeScreen() {
   const { isGuest, user } = useAuth();
   const isPreview = !user && isGuest;
@@ -52,6 +60,7 @@ export default function MeScreen() {
   const { reduceMotion } = useAccessibility();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const listingsY = useRef(0);
+  const [tab, setTab] = useState<MeTab>("listings");
   const setListingCount = useCallback(
     (listings: number) => setCounts((current) => ({ ...current, listings })),
     [],
@@ -87,7 +96,7 @@ export default function MeScreen() {
   const openSaved = () => (isPreview ? promptSignIn("see your saved items") : router.push("/saved-items"));
   const editProfile = () => (isPreview ? promptSignIn("set up your profile") : router.push("/edit-profile"));
   const since = memberSince(profile?.created_at ?? user?.created_at);
-  const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username);
+  const paymentSummary = formatPaymentSummary(profile?.payment_methods, profile?.venmo_username, profile?.preferred_payment);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -154,25 +163,58 @@ export default function MeScreen() {
           <Stat
             label={["Listing", "Listings"]}
             loading={isLoading}
-            onPress={() => scrollRef.current?.scrollTo({ y: listingsY.current, animated: !reduceMotion })}
+            onPress={() => {
+              setTab("listings");
+              scrollRef.current?.scrollTo({ y: listingsY.current, animated: !reduceMotion });
+            }}
             value={counts.listings}
           />
-          {/* Collections live in the strip below and on the Saved screen, so they don't need a stat of their own. */}
+          {/* Collections have their own tab below, so they don't need a stat too. */}
           <View style={styles.statDivider} />
           <Stat label={["Saved", "Saved"]} loading={isLoading} onPress={openSaved} value={counts.saved} />
         </View>
 
-        {/* Your listings live here, not in a tab of their own. */}
-        <View onLayout={(e) => (listingsY.current = e.nativeEvent.layout.y)}>
-          <MyListingsSection onCount={setListingCount} refreshKey={refreshKey} />
-        </View>
+        {/* Listings, collections and purchases side by side, so none is buried below the others. */}
+        <View onLayout={(e) => (listingsY.current = e.nativeEvent.layout.y)} style={styles.tabsBlock}>
+          <View accessibilityRole="tablist" style={styles.segment}>
+            {ME_TABS.map(({ key, label }) => {
+              const selected = tab === key;
+              return (
+                <TouchableOpacity
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected }}
+                  key={key}
+                  onPress={() => setTab(key)}
+                  style={[styles.segmentOption, selected && styles.segmentSelected]}
+                >
+                  <Text numberOfLines={1} style={[styles.segmentText, selected && styles.segmentTextSelected]}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
 
-        <CollectionsStrip
-          onCounts={({ collections, saved }) => setCounts((current) => ({ ...current, collections, saved }))}
-          refreshKey={refreshKey}
-          showCount
-          title="My collections"
-        />
+          {/* All three stay mounted (hidden when not chosen) so their counts stay current. */}
+          <View style={tab === "listings" ? null : styles.hidden}>
+            <MyListingsSection hideTitle onCount={setListingCount} refreshKey={refreshKey} />
+          </View>
+          <View style={tab === "collections" ? null : styles.hidden}>
+            <CollectionsStrip
+              onCounts={({ collections, saved }) => setCounts((current) => ({ ...current, collections, saved }))}
+              refreshKey={refreshKey}
+              showCount
+              title="Your collections"
+            />
+          </View>
+          <View style={tab === "purchases" ? null : styles.hidden}>
+            {isPreview ? (
+              <Text style={styles.email}>Sign in to see things you've bought.</Text>
+            ) : (
+              <PurchasesSection />
+            )}
+          </View>
+        </View>
 
         <View style={styles.settingsList}>
           <View style={styles.settingsDivider} />
@@ -309,6 +351,14 @@ const styles = StyleSheet.create({
   paymentPromptCopy: { flex: 1, gap: 2 },
   paymentPromptTitle: { color: colors.text, fontSize: 14, fontWeight: "600" },
   paymentPromptText: { color: colors.textSecondary, fontSize: 12, lineHeight: 17 },
+  tabsBlock: { gap: 14 },
+  segment: { backgroundColor: colors.surfaceMuted, borderRadius: 12, flexDirection: "row", padding: 4 },
+  segmentOption: { alignItems: "center", borderRadius: 10, flex: 1, justifyContent: "center", minHeight: 40, paddingHorizontal: 4 },
+  // A step darker than the bar's gray, so the chosen tab reads without the accent color.
+  segmentSelected: { backgroundColor: "#E3E3E3" },
+  segmentText: { color: colors.textSecondary, fontSize: 14, fontWeight: "600" },
+  segmentTextSelected: { color: colors.text },
+  hidden: { display: "none" },
   statsRow: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,

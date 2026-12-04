@@ -280,6 +280,114 @@ export type Database = {
           },
         ]
       }
+      offer_events: {
+        Row: {
+          actor_id: string | null
+          amount_cents: number | null
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          offer_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          amount_cents?: number | null
+          created_at?: string
+          id?: string
+          kind: string
+          message?: string
+          offer_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount_cents?: number | null
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string
+          offer_id?: string
+        }
+        Relationships: []
+      }
+      offers: {
+        Row: {
+          accepted_at: string | null
+          amount_cents: number
+          buyer_id: string
+          buyer_paid_at: string | null
+          buyer_received_at: string | null
+          completed_at: string | null
+          created_at: string
+          expires_at: string
+          extended: boolean
+          id: string
+          listing_id: string
+          seller_delivered_at: string | null
+          seller_id: string
+          seller_payment_received_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          amount_cents: number
+          buyer_id: string
+          buyer_paid_at?: string | null
+          buyer_received_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          extended?: boolean
+          id?: string
+          listing_id: string
+          seller_delivered_at?: string | null
+          seller_id: string
+          seller_payment_received_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          amount_cents?: number
+          buyer_id?: string
+          buyer_paid_at?: string | null
+          buyer_received_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          extended?: boolean
+          id?: string
+          listing_id?: string
+          seller_delivered_at?: string | null
+          seller_id?: string
+          seller_payment_received_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_handles: {
+        Row: {
+          handle: string
+          method: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          handle: string
+          method: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          handle?: string
+          method?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pickup_locations: {
         Row: {
           address: string
@@ -328,6 +436,7 @@ export type Database = {
           id: string
           payment_methods: string[]
           updated_at: string
+          preferred_payment: string | null
           venmo_username: string | null
         }
         Insert: {
@@ -338,6 +447,7 @@ export type Database = {
           id: string
           payment_methods?: string[]
           updated_at?: string
+          preferred_payment?: string | null
           venmo_username?: string | null
         }
         Update: {
@@ -348,6 +458,7 @@ export type Database = {
           id?: string
           payment_methods?: string[]
           updated_at?: string
+          preferred_payment?: string | null
           venmo_username?: string | null
         }
         Relationships: []
@@ -478,6 +589,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_offer: { Args: { target: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
+      cancel_offer: { Args: { target: string; note?: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
+      counter_offer: {
+        Args: { target: string; price_cents: number; note?: string }
+        Returns: Database["public"]["Tables"]["offers"]["Row"]
+      }
+      decline_offer: { Args: { target: string; note?: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
+      extend_offer: { Args: { target: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
+      listing_activity: { Args: { target_listing: string }; Returns: { offer_count: number; save_count: number }[] }
+      make_offer: {
+        Args: { target_listing: string; price_cents: number; note?: string }
+        Returns: Database["public"]["Tables"]["offers"]["Row"]
+      }
+      mark_offer_step: { Args: { target: string; step: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
+      refresh_my_offers: { Args: Record<PropertyKey, never>; Returns: undefined }
+      withdraw_offer: { Args: { target: string }; Returns: Database["public"]["Tables"]["offers"]["Row"] }
       register_push_token: {
         Args: { device_platform: string; push_token: string }
         Returns: undefined

@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import { AccessibilityProvider, useAccessibility } from "../providers/AccessibilityProvider";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
 import { AuthProvider } from "../providers/AuthProvider";
+import { OffersProvider } from "../providers/OffersProvider";
 import { ProfileProvider } from "../providers/ProfileProvider";
 
 export default function RootLayout() {
@@ -11,9 +12,11 @@ export default function RootLayout() {
     <AccessibilityProvider>
       <AuthProvider>
         <ProfileProvider>
-          <StatusBar style="dark" />
-          <PushNotificationsBridge />
-          <Screens />
+          <OffersProvider>
+            <StatusBar style="dark" />
+            <PushNotificationsBridge />
+            <Screens />
+          </OffersProvider>
         </ProfileProvider>
       </AuthProvider>
     </AccessibilityProvider>
@@ -36,6 +39,8 @@ function Screens() {
           <Stack.Screen name="saved-items" />
           <Stack.Screen name="collection" />
           <Stack.Screen name="seller" />
+          <Stack.Screen name="offers" />
+          <Stack.Screen name="offer" />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
         </Stack>
   );

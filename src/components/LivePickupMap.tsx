@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  LayoutAnimation,
   Linking,
+  PanResponder,
   ScrollView,
   StyleSheet,
   Text,
@@ -53,6 +55,28 @@ export default function LivePickupMap() {
   const [command, setCommand] = useState<MapViewCommand>({ sequence: 0, kind: "campus" });
   const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const { announce, reduceMotion } = useAccessibility();
+
+  const setSheetOpen = useCallback(
+    (open: boolean) => {
+      if (!reduceMotion) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setIsSheetOpen(open);
+    },
+    [reduceMotion],
+  );
+
+  // Drag the bar up to open the list and down to close it. Taps still toggle.
+  const dragHandlers = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 8 && Math.abs(g.dy) > Math.abs(g.dx),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy < -24 || g.vy < -0.3) setSheetOpen(true);
+          else if (g.dy > 24 || g.vy > 0.3) setSheetOpen(false);
+        },
+      }).panHandlers,
+    [setSheetOpen],
+  );
   const didFit = useRef(false);
   const { height } = useWindowDimensions();
 
@@ -62,7 +86,6 @@ export default function LivePickupMap() {
   const sameSpot = selected ? pins.find((pin) => pin.spotIds.includes(selected.id))?.spotIds ?? [] : [];
   const totalItems = filtered.reduce((sum, spot) => sum + spot.listings.length, 0);
   const requestedExists = spots.some((s) => s.id === requestedId);
-  const { announce } = useAccessibility();
 
   // Spoken result count once typing pauses.
   useEffect(() => {
@@ -163,7 +186,7 @@ export default function LivePickupMap() {
 
       {/* The map fills everything below the Selli header; search, controls and spot details float on it. */}
       <View style={styles.mapArea}>
-        <CampusMap command={command} onSelect={(id) => { focusSpot(id); setIsSheetOpen(false); }} pins={pins} selectedId={selected?.id ?? null} />
+        <CampusMap command={command} onSelect={(id) => { focusSpot(id); setSheetOpen(true); }} pins={pins} selectedId={selected?.id ?? null} />
 
         <View pointerEvents="box-none" style={styles.topOverlay}>
           <View style={styles.searchRow}>
@@ -223,11 +246,12 @@ export default function LivePickupMap() {
         {/* Spot details: a short card over the map, opened up into a list on request. */}
         <View style={styles.sheet}>
           <TouchableOpacity
-            accessibilityHint={isSheetOpen ? "Shows more of the map" : "Shows the items here and other pickup spots"}
+            {...dragHandlers}
+            accessibilityHint={isSheetOpen ? "Shows more of the map" : "Shows pickup spots and what's for sale there"}
             accessibilityLabel={isSheetOpen ? "Hide list" : "Show list"}
             accessibilityRole="button"
             accessibilityState={{ expanded: isSheetOpen }}
-            onPress={() => setIsSheetOpen((open) => !open)}
+            onPress={() => setSheetOpen(!isSheetOpen)}
             style={styles.sheetToggle}
           >
             <View style={styles.handle} />
@@ -240,12 +264,13 @@ export default function LivePickupMap() {
             </View>
           </TouchableOpacity>
 
+          {/* Closed, the sheet is just its bar; drag it up (or tap) to see spots and items. */}
+          {isSheetOpen ? (
           <ScrollView
             bounces={false}
             contentContainerStyle={styles.sheetContent}
             keyboardShouldPersistTaps="handled"
-            scrollEnabled={isSheetOpen}
-            style={{ maxHeight: isSheetOpen ? height * 0.55 : undefined }}
+            style={{ maxHeight: height * 0.55 }}
           >
             {error ? <ErrorMessage message={updatedAt ? `${error} Showing the last update.` : error} /> : null}
             {directionsError ? <ErrorMessage message={directionsError} /> : null}
@@ -254,8 +279,8 @@ export default function LivePickupMap() {
               <View style={styles.cardContent}>
                 <Text style={styles.badge}>{itemsLabel(selected.listings.length)} available here</Text>
                 <Text accessibilityRole="header" style={styles.spotName}>{selected.label}</Text>
-                <Text numberOfLines={isSheetOpen ? undefined : 1} style={styles.caption}>{selected.address}</Text>
-                {isSheetOpen && selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}
+                <Text style={styles.caption}>{selected.address}</Text>
+                {selected.instructions ? <Text style={styles.body}>“{selected.instructions}”</Text> : null}
                 {sameSpot.length > 1 ? (
                   <TouchableOpacity
                     accessibilityLabel="Next pickup spot at this location"
@@ -283,7 +308,7 @@ export default function LivePickupMap() {
               </View>
             ) : null}
 
-            {isSheetOpen ? (
+            {(
               <>
                 {itemRows && itemRows.length > 0 ? <View style={styles.items}>{itemRows}</View> : null}
                 {others.length > 0 ? (
@@ -308,8 +333,9 @@ export default function LivePickupMap() {
                   </TouchableOpacity>
                 ))}
               </>
-            ) : null}
+            )}
           </ScrollView>
+          ) : null}
         </View>
       </View>
       <KeyboardDoneBar nativeID="map-keyboard" />

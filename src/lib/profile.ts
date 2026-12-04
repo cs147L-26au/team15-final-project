@@ -78,6 +78,7 @@ export async function updateProfile(
     display_name?: string;
     payment_methods?: string[];
     venmo_username?: string | null;
+    preferred_payment?: string | null;
   },
 ): Promise<Profile> {
   const { data, error } = await supabase

@@ -46,10 +46,12 @@ type Props = {
   refreshKey: number;
   /** Reports how many listings you have, for the stat on Me. */
   onCount?: (count: number) => void;
+  /** Hide the "Your listings (N)" heading, e.g. when a tab already says Listings. */
+  hideTitle?: boolean;
 };
 
 /** Your listings on the Me tab: New listing, a contact-email nudge, and every listing you've posted. */
-export default function MyListingsSection({ refreshKey, onCount }: Props) {
+export default function MyListingsSection({ refreshKey, onCount, hideTitle = false }: Props) {
   const { isGuest, user } = useAuth();
   const { profile } = useProfile();
   const [myListings, setMyListings] = useState<MyListing[]>([]);
@@ -133,7 +135,9 @@ export default function MyListingsSection({ refreshKey, onCount }: Props) {
 
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>Your listings ({myListings.length})</Text>
+      {hideTitle ? null : (
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Your listings ({myListings.length})</Text>
+      )}
       <Button icon="add-circle-outline" onPress={() => router.push('/add-listing')}>
         New listing
       </Button>

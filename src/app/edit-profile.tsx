@@ -22,11 +22,16 @@ import { normalizeContactEmail, validateContactEmail } from "../lib/contact-sell
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
+  HANDLE_PROMPTS,
+  isHandleMethod,
+  normalizeHandle,
   type PaymentMethod,
   paymentChanges,
   toPaymentMethods,
-  validateVenmoUsername,
+  validateHandle,
 } from "../lib/payment-methods";
+import { loadMyHandles, type PaymentHandles, saveMyHandles } from "../lib/payment-handles";
+import { supabase } from "../lib/supabase";
 import { DISPLAY_NAME_MAX_LENGTH, validateDisplayName } from "../lib/profile";
 import { useAuth } from "../providers/AuthProvider";
 import { useProfile } from "../providers/ProfileProvider";
@@ -48,6 +53,10 @@ export default function EditProfileScreen() {
     toPaymentMethods(profile?.payment_methods),
   );
   const [venmoUsername, setVenmoUsername] = useState(profile?.venmo_username ?? "");
+  const [handles, setHandles] = useState<PaymentHandles>({});
+  const [preferred, setPreferred] = useState<PaymentMethod | null>(
+    (profile?.preferred_payment as PaymentMethod | null | undefined) ?? null,
+  );
   const [contactEmail, setContactEmail] = useState(profile?.contact_email ?? "");
   const loadedPaymentFor = useRef(profile ? profile.id : null);
 
@@ -62,8 +71,17 @@ export default function EditProfileScreen() {
     loadedPaymentFor.current = profile.id;
     setPaymentMethods(toPaymentMethods(profile.payment_methods));
     setVenmoUsername(profile.venmo_username ?? "");
+    setPreferred((profile.preferred_payment as PaymentMethod | null) ?? null);
     setContactEmail(profile.contact_email ?? "");
   }, [profile]);
+
+  // Handles are private, so they load separately from the public profile.
+  useEffect(() => {
+    if (!user) return;
+    void loadMyHandles(supabase, user.id)
+      .then((loaded) => setHandles((current) => ({ ...loaded, ...current })))
+      .catch(() => {});
+  }, [user]);
 
   if (!user) {
     return <Redirect href={isGuest ? "/(tabs)/profile" : "/sign-in"} />;
@@ -103,25 +121,40 @@ export default function EditProfileScreen() {
   }
 
   function togglePaymentMethod(method: PaymentMethod) {
-    setPaymentMethods((current) =>
-      current.includes(method) ? current.filter((m) => m !== method) : toPaymentMethods([...current, method]),
-    );
+    setPaymentMethods((current) => {
+      const next = current.includes(method) ? current.filter((m) => m !== method) : toPaymentMethods([...current, method]);
+      // Keep a preference only while that method is still on; the first one you add becomes preferred.
+      setPreferred((p) => (p && next.includes(p) ? p : next[0] ?? null));
+      return next;
+    });
   }
 
-  const acceptsVenmo = paymentMethods.includes("venmo");
+  // Venmo's handle lives with the others now; the old profile field still seeds it.
+  const handleFor = (method: PaymentMethod) =>
+    method === "venmo" ? handles.venmo ?? venmoUsername : isHandleMethod(method) ? handles[method] ?? "" : "";
+  const setHandle = (method: PaymentMethod, value: string) => {
+    if (!isHandleMethod(method)) return;
+    setHandles((current) => ({ ...current, [method]: value }));
+    if (method === "venmo") setVenmoUsername(value);
+  };
 
   async function save() {
     setError(null);
     const validationError =
       validateDisplayName(displayName) ??
       validateContactEmail(contactEmail) ??
-      (acceptsVenmo ? validateVenmoUsername(venmoUsername) : null);
+      paymentMethods.map((m) => (isHandleMethod(m) ? validateHandle(m, handleFor(m)) : null)).find(Boolean) ??
+      null;
     if (validationError) {
       setError(validationError);
       return;
     }
 
-    const payment = paymentChanges(paymentMethods, venmoUsername);
+    const payment = paymentChanges(paymentMethods, handleFor("venmo"));
+    const selectedHandles: PaymentHandles = {};
+    paymentMethods.forEach((m) => {
+      if (isHandleMethod(m) && handleFor(m).trim()) selectedHandles[m] = normalizeHandle(m, handleFor(m));
+    });
     setIsSaving(true);
     try {
       await saveProfileDetails({
@@ -129,7 +162,9 @@ export default function EditProfileScreen() {
         contactEmail: normalizeContactEmail(contactEmail) || null,
         paymentMethods: payment.payment_methods,
         venmoUsername: payment.venmo_username,
+        preferredPayment: preferred && payment.payment_methods.includes(preferred) ? preferred : null,
       });
+      await saveMyHandles(supabase, user!.id, selectedHandles);
       goBack("/(tabs)/profile");
     } catch (saveError) {
       setError(messageFrom(saveError, "Unable to save your profile."));
@@ -250,7 +285,7 @@ export default function EditProfileScreen() {
               <Text style={styles.counter}>Optional</Text>
             </View>
             <Text style={styles.hint}>
-              Selli doesn't handle payments. Sharing this helps buyers come ready to pay at pickup.
+              Selli never handles money. When you accept an offer, the buyer gets a button to pay you in the app you prefer.
             </Text>
             <View style={styles.chips}>
               {PAYMENT_METHODS.map((method) => {
@@ -277,32 +312,62 @@ export default function EditProfileScreen() {
                 );
               })}
             </View>
-            {acceptsVenmo ? (
-              <View style={styles.venmoField}>
-                <Text style={styles.label}>Venmo username</Text>
-                <View style={styles.prefixedInput}>
-                  <Text style={styles.prefix}>@</Text>
-                  <TextInput
-                    inputAccessoryViewID="edit-profile-keyboard"
-                    accessibilityLabel="Venmo username"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    editable={!isBusy}
-                    maxLength={31}
-                    onChangeText={setVenmoUsername}
-                    placeholder="your-username"
-                    placeholderTextColor={colors.textMuted}
-                    style={styles.prefixedTextInput}
-                    value={venmoUsername.replace(/^@+/, "")}
-                  />
-                </View>
-                <Text style={styles.hint}>Optional. Buyers can look you up before pickup.</Text>
+            {paymentMethods.length > 0 ? (
+              <View accessibilityLabel="Preferred payment method" accessibilityRole="radiogroup" style={styles.methodList}>
+                {paymentMethods.map((method) => {
+                  const isPreferred = preferred === method;
+                  const handleError = isHandleMethod(method) ? validateHandle(method, handleFor(method)) : null;
+                  return (
+                    <View key={method} style={[styles.methodRow, isPreferred && styles.methodRowPreferred]}>
+                      <View style={styles.methodHeader}>
+                        <Text style={styles.methodName}>{PAYMENT_METHOD_LABELS[method]}</Text>
+                        <TouchableOpacity
+                          accessibilityLabel={`Prefer ${PAYMENT_METHOD_LABELS[method]}`}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: isPreferred }}
+                          disabled={isBusy}
+                          onPress={() => setPreferred(method)}
+                          style={styles.preferBtn}
+                        >
+                          <Ionicons
+                            color={isPreferred ? colors.primary : colors.textMuted}
+                            name={isPreferred ? "star" : "star-outline"}
+                            size={18}
+                          />
+                          <Text style={[styles.preferText, isPreferred && styles.preferTextOn]}>
+                            {isPreferred ? "Preferred" : "Make preferred"}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                      {isHandleMethod(method) ? (
+                        <>
+                          <TextInput
+                            inputAccessoryViewID="edit-profile-keyboard"
+                            accessibilityLabel={HANDLE_PROMPTS[method].label}
+                            autoCapitalize="none"
+                            autoCorrect={false}
+                            editable={!isBusy}
+                            keyboardType={method === "zelle" || method === "applepay" ? "email-address" : "default"}
+                            maxLength={100}
+                            onChangeText={(value) => setHandle(method, value)}
+                            placeholder={`${HANDLE_PROMPTS[method].label}: ${HANDLE_PROMPTS[method].placeholder}`}
+                            placeholderTextColor={colors.textMuted}
+                            style={[styles.input, handleError ? styles.inputInvalid : null]}
+                            value={handleFor(method)}
+                          />
+                          {handleError ? <Text style={styles.fieldError}>{handleError}</Text> : null}
+                        </>
+                      ) : (
+                        <Text style={styles.hint}>Buyers bring cash to the pickup.</Text>
+                      )}
+                    </View>
+                  );
+                })}
+                <Text style={styles.hint}>
+                  Buyers see which methods you take. Usernames, emails and phone numbers are shown only to a buyer whose
+                  offer you accept, so they can pay you.
+                </Text>
               </View>
-            ) : null}
-            {paymentMethods.includes("zelle") ? (
-              <Text style={styles.hint}>
-                Share your Zelle phone or email in person. Your profile is visible to other users.
-              </Text>
             ) : null}
           </View>
 
@@ -390,16 +455,14 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { color: colors.text, fontSize: 14, fontWeight: "500" },
   chipTextSelected: { color: colors.onPrimary },
-  venmoField: { gap: 6, marginTop: 8 },
-  prefixedInput: {
-    alignItems: "center",
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    borderWidth: 1,
-    flexDirection: "row",
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  prefix: { color: colors.textMuted, fontSize: 15, marginRight: 2 },
-  prefixedTextInput: { color: colors.text, flex: 1, fontSize: 15, minHeight: 44 },
+  methodList: { gap: 10, marginTop: 10 },
+  methodRow: { borderColor: colors.border, borderRadius: 12, borderWidth: 1, gap: 8, padding: 12 },
+  methodRowPreferred: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  methodHeader: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  methodName: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  preferBtn: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: 44, paddingLeft: 8 },
+  preferText: { color: colors.textSecondary, fontSize: 13 },
+  preferTextOn: { color: colors.primary, fontWeight: "600" },
+  inputInvalid: { borderColor: colors.danger },
+  fieldError: { color: colors.danger, fontSize: 13, lineHeight: 18 },
 });

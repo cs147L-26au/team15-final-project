@@ -1,0 +1,664 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
+import ScreenHeader from "../components/ScreenHeader";
+import { Button, ErrorMessage } from "../components/ui";
+import { formatPriceInput, parsePriceCents } from "../lib/manage-listing";
+import {
+  acceptOffer,
+  BUYER_STEPS,
+  cancelOffer,
+  counterOffer,
+  currentStatus,
+  declineOffer,
+  describeEvent,
+  EXTENSION_HOURS,
+  extendOffer,
+  formatCents,
+  isStepDone,
+  markStep,
+  MAX_OFFER_MESSAGE,
+  type Offer,
+  type OfferEvent,
+  type OfferStep,
+  roleIn,
+  SELLER_STEPS,
+  STEP_LABELS,
+  statusLabel,
+  timeLeftLabel,
+  whoseTurn,
+  withdrawOffer,
+} from "../lib/offers";
+import {
+  HANDLE_PROMPTS,
+  isHandleMethod,
+  orderByPreference,
+  PAYMENT_METHOD_LABELS,
+  type PaymentMethod,
+  paymentLink,
+} from "../lib/payment-methods";
+import { supabase } from "../lib/supabase";
+import { useAccessibility } from "../providers/AccessibilityProvider";
+import { useAuth } from "../providers/AuthProvider";
+import { useOffers } from "../providers/OffersProvider";
+import { colors, fontSize, radius } from "../theme";
+
+type Person = {
+  id: string;
+  display_name: string;
+  payment_methods: string[];
+  preferred_payment: string | null;
+  venmo_username: string | null;
+};
+
+type Detail = {
+  offer: Offer & { listing: { id: string; name: string; status: string; price_cents: number; pickup_location_id: string | null } | null };
+  events: OfferEvent[];
+  people: Record<string, Person>;
+  /** The seller's payment handles; readable only by the buyer once the offer is accepted. */
+  handles: Partial<Record<PaymentMethod, string>>;
+  pickupName: string | null;
+};
+
+/** One offer: its price, whose turn it is, the actions you can take, and its history. Opened with `?id=`. */
+export default function OfferScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { user } = useAuth();
+  const { announce } = useAccessibility();
+  const { refresh: refreshInbox } = useOffers();
+  const me = user?.id ?? null;
+  const [detail, setDetail] = useState<Detail | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isCountering, setIsCountering] = useState(false);
+  const [counterPrice, setCounterPrice] = useState("");
+  const [counterNote, setCounterNote] = useState("");
+
+  const load = useCallback(async () => {
+    if (!id) return;
+    const { data: offer, error: offerError } = await supabase
+      .from("offers")
+      .select("*, listing:listings(id, name, status, price_cents, pickup_location_id)")
+      .eq("id", id)
+      .maybeSingle();
+    if (offerError || !offer) {
+      setDetail(null);
+      setError(offerError ? "Could not load this offer. Pull down to try again." : null);
+      setIsLoading(false);
+      return;
+    }
+    const o = offer as unknown as Detail["offer"];
+    const [eventsRes, peopleRes, handlesRes, pickupRes] = await Promise.all([
+      supabase.from("offer_events").select("*").eq("offer_id", o.id).order("created_at"),
+      supabase.from("profiles").select("*").in("id", [o.buyer_id, o.seller_id]),
+      o.buyer_id === me && (o.status === "accepted" || o.status === "completed")
+        ? supabase.from("payment_handles").select("method, handle").eq("user_id", o.seller_id)
+        : Promise.resolve({ data: [] as { method: string; handle: string }[] }),
+      o.listing?.pickup_location_id
+        ? supabase.from("pickup_locations").select("label").eq("id", o.listing.pickup_location_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+    const people = Object.fromEntries(
+      ((peopleRes.data ?? []) as unknown as Person[]).map((p) => [
+        p.id,
+        { ...p, payment_methods: p.payment_methods ?? [], preferred_payment: p.preferred_payment ?? null },
+      ]),
+    );
+    const handles: Detail["handles"] = {};
+    (handlesRes.data ?? []).forEach((h) => {
+      handles[h.method as PaymentMethod] = h.handle;
+    });
+    // Older Venmo usernames live on the public profile too.
+    const seller = people[o.seller_id];
+    if (!handles.venmo && seller?.venmo_username) handles.venmo = seller.venmo_username;
+
+    setDetail({ offer: o, events: eventsRes.data ?? [], people, handles, pickupName: pickupRes.data?.label ?? null });
+    setError(null);
+    setIsLoading(false);
+  }, [id, me]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  /** Run one action, then reload this offer and the inbox badge. */
+  async function act(name: string, run: () => Promise<unknown>, spoken: string) {
+    setBusy(name);
+    setError(null);
+    try {
+      await run();
+      announce(spoken);
+      setIsCountering(false);
+      await Promise.all([load(), refreshInbox()]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't go through. Try again.");
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function confirm(title: string, message: string, actionLabel: string, onConfirm: () => void, destructive = false) {
+    Alert.alert(title, message, [
+      { text: "Cancel", style: "cancel" },
+      { text: actionLabel, style: destructive ? "destructive" : "default", onPress: onConfirm },
+    ]);
+  }
+
+  if (!user) {
+    return (
+      <SafeAreaView edges={["top"]} style={styles.safe}>
+        <ScreenHeader backTo="/(tabs)" inset title="Offer" />
+        <Text style={[styles.body, styles.pad]}>Sign in to see this offer.</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (isLoading || !detail) {
+    return (
+      <SafeAreaView edges={["top"]} style={styles.safe}>
+        <ScreenHeader backTo="/offers" inset title="Offer" />
+        {isLoading ? (
+          <ActivityIndicator color={colors.text} style={styles.loader} />
+        ) : (
+          <View style={[styles.pad, styles.gap]}>
+            {error ? <ErrorMessage message={error} /> : <Text style={styles.body}>This offer is no longer available.</Text>}
+          </View>
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  const { offer, events, people, handles, pickupName } = detail;
+  const role = roleIn(offer, me);
+  const status = currentStatus(offer);
+  const turn = whoseTurn(offer);
+  const myTurn = turn !== null && turn === role;
+  const buyer = people[offer.buyer_id];
+  const seller = people[offer.seller_id];
+  const other = role === "buyer" ? seller : buyer;
+  const otherFirst = other?.display_name.split(" ")[0] ?? (role === "buyer" ? "The seller" : "The buyer");
+  const names = Object.fromEntries(Object.values(people).map((p) => [p.id, p.display_name]));
+  const listingName = offer.listing?.name ?? "This listing";
+  const price = formatCents(offer.amount_cents);
+  const counterCents = parsePriceCents(counterPrice);
+
+  function startCounter() {
+    setCounterPrice(formatPriceInput(offer.amount_cents));
+    setCounterNote("");
+    setIsCountering(true);
+  }
+
+  const steps: OfferStep[] = role === "buyer" ? BUYER_STEPS : SELLER_STEPS;
+  const theirSteps: OfferStep[] = role === "buyer" ? SELLER_STEPS : BUYER_STEPS;
+
+  return (
+    <SafeAreaView edges={["top"]} style={styles.safe}>
+      <ScreenHeader backTo="/offers" inset title={role === "buyer" ? "Your offer" : "Offer on your listing"} />
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.flex}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl onRefresh={() => void load()} refreshing={false} tintColor={colors.text} />}
+        >
+          {/* Summary */}
+          <TouchableOpacity
+            accessibilityHint="Opens the listing"
+            accessibilityRole="button"
+            disabled={!offer.listing}
+            onPress={() => offer.listing && router.push({ pathname: "/item-detail", params: { id: offer.listing.id } })}
+            style={styles.summary}
+          >
+            <View style={styles.flex}>
+              <Text numberOfLines={2} style={styles.listingName}>{listingName}</Text>
+              <Text style={styles.sub}>
+                {role === "buyer" ? `Sold by ${seller?.display_name ?? "the seller"}` : `Offer from ${buyer?.display_name ?? "a buyer"}`}
+                {offer.listing ? ` · asking ${formatCents(offer.listing.price_cents)}` : ""}
+              </Text>
+            </View>
+            <Ionicons color={colors.textMuted} name="chevron-forward" size={18} />
+          </TouchableOpacity>
+
+          <View style={styles.priceBlock}>
+            <Text style={styles.bigPrice}>{price}</Text>
+            <Text accessibilityLiveRegion="polite" style={[styles.status, myTurn && styles.statusUrgent]}>
+              {statusLabel(offer, me)}
+            </Text>
+            {turn ? (
+              <Text style={styles.sub}>
+                {timeLeftLabel(offer.expires_at)}
+                {offer.extended ? ` · extended ${EXTENSION_HOURS} hours` : ""}
+              </Text>
+            ) : null}
+          </View>
+
+          {error ? <ErrorMessage message={error} /> : null}
+
+          {/* Open offer: answer it, or wait. */}
+          {turn && myTurn && !isCountering ? (
+            <View style={styles.gap}>
+              <Button
+                loading={busy === "accept"}
+                onPress={() =>
+                  confirm(
+                    `Accept ${price}?`,
+                    role === "seller"
+                      ? `${listingName} goes on hold for ${otherFirst}, and other offers on it are declined.`
+                      : `${otherFirst} will hold ${listingName} for you. You'll pay them directly.`,
+                    "Accept",
+                    () => void act("accept", () => acceptOffer(supabase, offer.id), "Offer accepted"),
+                  )
+                }
+              >
+                {`Accept ${price}`}
+              </Button>
+              <Button onPress={startCounter} variant="secondary">
+                {role === "seller" ? "Counter" : "Send a new price"}
+              </Button>
+              {role === "seller" ? (
+                <Button
+                  loading={busy === "decline"}
+                  onPress={() =>
+                    confirm("Decline this offer?", `${otherFirst} will see that you declined.`, "Decline", () =>
+                      void act("decline", () => declineOffer(supabase, offer.id), "Offer declined"), true)
+                  }
+                  variant="secondary"
+                >
+                  Decline
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
+
+          {turn && !myTurn ? (
+            <Text style={styles.body}>
+              {otherFirst} has until the deadline to accept, counter or decline. You'll see their answer here.
+            </Text>
+          ) : null}
+
+          {isCountering ? (
+            <View style={styles.card}>
+              <Text style={styles.label}>{role === "seller" ? "Your counteroffer" : "Your new price"}</Text>
+              <View style={styles.priceField}>
+                <Text style={styles.dollar}>$</Text>
+                <TextInput
+                  accessibilityLabel="Price in dollars"
+                  autoFocus
+                  inputAccessoryViewID="counter-keyboard"
+                  keyboardType="decimal-pad"
+                  onChangeText={setCounterPrice}
+                  style={styles.priceInput}
+                  value={counterPrice}
+                />
+              </View>
+              <TextInput
+                accessibilityLabel={`Note to ${otherFirst}, optional`}
+                inputAccessoryViewID="counter-keyboard"
+                maxLength={MAX_OFFER_MESSAGE}
+                multiline
+                onChangeText={setCounterNote}
+                placeholder={`Note to ${otherFirst} (optional)`}
+                placeholderTextColor={colors.textMuted}
+                style={styles.noteInput}
+                value={counterNote}
+              />
+              <Button
+                disabled={counterCents === null}
+                loading={busy === "counter"}
+                onPress={() =>
+                  counterCents !== null &&
+                  void act("counter", () => counterOffer(supabase, offer.id, counterCents, counterNote), "Counteroffer sent")
+                }
+              >
+                {counterCents === null ? "Send" : `Send ${formatCents(counterCents)}`}
+              </Button>
+              <Button onPress={() => setIsCountering(false)} variant="secondary">
+                Cancel
+              </Button>
+            </View>
+          ) : null}
+
+          {/* Housekeeping on open offers. */}
+          {turn && role === "seller" && !offer.extended && !isCountering ? (
+            <TouchableOpacity
+              accessibilityHint={`Gives this offer ${EXTENSION_HOURS} more hours before it expires`}
+              accessibilityRole="button"
+              disabled={busy !== null}
+              onPress={() => void act("extend", () => extendOffer(supabase, offer.id), "Offer extended")}
+              style={styles.textBtn}
+            >
+              <Ionicons color={colors.primary} name="time-outline" size={18} />
+              <Text style={styles.textBtnLabel}>Extend {EXTENSION_HOURS} hours</Text>
+            </TouchableOpacity>
+          ) : null}
+          {turn && role === "seller" && !myTurn ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={busy !== null}
+              onPress={() =>
+                confirm("Decline this offer?", `${otherFirst} will see that you declined.`, "Decline", () =>
+                  void act("decline", () => declineOffer(supabase, offer.id), "Offer declined"), true)
+              }
+              style={styles.textBtn}
+            >
+              <Text style={styles.textBtnMuted}>Decline instead</Text>
+            </TouchableOpacity>
+          ) : null}
+          {turn && role === "buyer" && !isCountering ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={busy !== null}
+              onPress={() =>
+                confirm("Withdraw your offer?", `${otherFirst} won't be able to accept it anymore.`, "Withdraw", () =>
+                  void act("withdraw", () => withdrawOffer(supabase, offer.id), "Offer withdrawn"), true)
+              }
+              style={styles.textBtn}
+            >
+              <Text style={styles.textBtnMuted}>Withdraw offer</Text>
+            </TouchableOpacity>
+          ) : null}
+
+          {/* Accepted: next steps. */}
+          {status === "accepted" || status === "completed" ? (
+            <View style={styles.card}>
+              <Text accessibilityRole="header" style={styles.cardTitle}>
+                {status === "completed" ? "All done" : "Yay! Next steps"}
+              </Text>
+              <Text style={styles.body}>
+                {status === "completed"
+                  ? `${role === "buyer" ? "You bought" : "You sold"} ${listingName} for ${price}.`
+                  : `Work out the meetup with ${otherFirst}${pickupName ? `. Pickup spot: ${pickupName}` : ""}. Selli never handles the money.`}
+              </Text>
+
+              {role === "buyer" && status === "accepted" ? (
+                <PayOptions
+                  amountCents={offer.amount_cents}
+                  handles={handles}
+                  listingName={listingName}
+                  seller={seller}
+                  sellerFirst={otherFirst}
+                />
+              ) : null}
+
+              <Text style={styles.label}>Your checklist</Text>
+              {steps.map((step) => {
+                const done = isStepDone(offer, step);
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: done, disabled: done || status !== "accepted" }}
+                    disabled={done || status !== "accepted" || busy !== null}
+                    key={step}
+                    onPress={() =>
+                      confirm(
+                        `${STEP_LABELS[step]}?`,
+                        `${otherFirst} will see this. You can't uncheck it.`,
+                        "Yes",
+                        () => void act(step, () => markStep(supabase, offer.id, step), `${STEP_LABELS[step]} checked off`),
+                      )
+                    }
+                    style={styles.check}
+                  >
+                    {busy === step ? (
+                      <ActivityIndicator color={colors.primary} />
+                    ) : (
+                      <Ionicons color={done ? colors.success : colors.textMuted} name={done ? "checkbox" : "square-outline"} size={24} />
+                    )}
+                    <Text style={styles.checkLabel}>{STEP_LABELS[step]}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <Text style={styles.label}>{otherFirst}'s checklist</Text>
+              {theirSteps.map((step) => {
+                const done = isStepDone(offer, step);
+                return (
+                  <View accessibilityLabel={`${STEP_LABELS[step]}, ${done ? "done" : "not yet"}`} accessible key={step} style={styles.check}>
+                    <Ionicons color={done ? colors.success : colors.textMuted} name={done ? "checkmark-circle" : "ellipse-outline"} size={22} />
+                    <Text style={[styles.checkLabel, !done && styles.muted]}>{STEP_LABELS[step]}</Text>
+                  </View>
+                );
+              })}
+
+              {/* Messaging isn't built yet. */}
+              <View accessibilityLabel={`Message ${otherFirst}, coming soon`} accessibilityState={{ disabled: true }} accessible style={styles.disabledBtn}>
+                <Ionicons color={colors.textMuted} name="chatbubble-outline" size={18} />
+                <Text style={styles.disabledText}>Message {otherFirst} · Coming soon</Text>
+              </View>
+
+              {status === "accepted" ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={busy !== null}
+                  onPress={() =>
+                    confirm(
+                      "Call off this deal?",
+                      `${listingName} goes back on sale and ${otherFirst} will see that you called it off.`,
+                      "Call off",
+                      () => void act("cancel", () => cancelOffer(supabase, offer.id), "Deal called off"),
+                      true,
+                    )
+                  }
+                  style={styles.textBtn}
+                >
+                  <Text style={styles.textBtnMuted}>Call off this deal</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* Closed without a sale. */}
+          {status === "declined" || status === "withdrawn" || status === "expired" || status === "cancelled" ? (
+            <View style={styles.gap}>
+              <Text style={styles.body}>
+                {status === "expired"
+                  ? "Nobody answered in time, so this offer expired."
+                  : status === "declined"
+                    ? "This offer was declined."
+                    : status === "withdrawn"
+                      ? "This offer was withdrawn."
+                      : "This deal was called off."}
+              </Text>
+              {role === "buyer" && offer.listing?.status === "available" ? (
+                <Button
+                  onPress={() => router.push({ pathname: "/item-detail", params: { id: offer.listing!.id } })}
+                  variant="secondary"
+                >
+                  Make a new offer
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
+
+          {/* History */}
+          <View style={styles.gap}>
+            <Text accessibilityRole="header" style={styles.label}>History</Text>
+            {events.map((event) => (
+              <View key={event.id} style={styles.event}>
+                <View style={styles.dot} />
+                <View style={styles.flex}>
+                  <Text style={styles.eventText}>{describeEvent(event, me, names)}</Text>
+                  {event.message ? <Text style={styles.eventNote}>“{event.message}”</Text> : null}
+                  <Text style={styles.eventTime}>
+                    {new Date(event.created_at).toLocaleString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+      <KeyboardDoneBar nativeID="counter-keyboard" />
+    </SafeAreaView>
+  );
+}
+
+/** How to pay the seller, preferred method first. Links open the app with the amount filled in where possible. */
+function PayOptions({
+  seller,
+  sellerFirst,
+  handles,
+  amountCents,
+  listingName,
+}: {
+  seller: Person | undefined;
+  sellerFirst: string;
+  handles: Partial<Record<PaymentMethod, string>>;
+  amountCents: number;
+  listingName: string;
+}) {
+  const methods = orderByPreference(seller?.payment_methods, seller?.preferred_payment);
+  const amount = formatCents(amountCents);
+
+  async function open(url: string, fallbackUrl?: string) {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      if (fallbackUrl) {
+        try {
+          await Linking.openURL(fallbackUrl);
+          return;
+        } catch {
+          // fall through
+        }
+      }
+      Alert.alert("Couldn't open that app", "Check that it's installed, or pay another way.");
+    }
+  }
+
+  if (methods.length === 0) {
+    return <Text style={styles.body}>{sellerFirst} hasn't listed payment methods. Ask how they'd like to be paid.</Text>;
+  }
+
+  return (
+    <View style={styles.gap}>
+      <Text style={styles.label}>Pay {sellerFirst} {amount}</Text>
+      {methods.map((method) => {
+        const preferred = method === seller?.preferred_payment;
+        const handle = isHandleMethod(method) ? handles[method] : undefined;
+        const link = paymentLink(method, handle, amountCents, `Selli: ${listingName}`);
+        const title = `${PAYMENT_METHOD_LABELS[method]}${preferred ? " · preferred" : ""}`;
+        return (
+          <View key={method} style={[styles.payRow, preferred && styles.payRowPreferred]}>
+            <Text style={styles.payTitle}>{title}</Text>
+            {method === "cash" ? (
+              <Text style={styles.body}>Bring {amount} in cash to the pickup.</Text>
+            ) : link ? (
+              <Button onPress={() => void open(link.url, link.fallbackUrl)} variant={preferred ? "primary" : "secondary"}>
+                {`Pay ${amount} with ${PAYMENT_METHOD_LABELS[method]}`}
+              </Button>
+            ) : handle ? (
+              <Text style={styles.body}>
+                Send {amount} in your {method === "zelle" ? "bank app" : "Wallet or Messages app"} to{" "}
+                <Text selectable style={styles.handle}>{handle}</Text>. Press and hold to copy.
+              </Text>
+            ) : (
+              <Text style={styles.body}>
+                Ask {sellerFirst} for their {isHandleMethod(method) ? HANDLE_PROMPTS[method].label.toLowerCase() : "details"}.
+              </Text>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
+  pad: { padding: 20 },
+  gap: { gap: 10 },
+  loader: { marginTop: 40 },
+  content: { padding: 20, gap: 16, paddingBottom: 48 },
+  summary: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    flexDirection: "row",
+    gap: 10,
+    padding: 14,
+  },
+  listingName: { color: colors.text, fontSize: 16, fontWeight: "600" },
+  sub: { color: colors.textSecondary, fontSize: 13, lineHeight: 18 },
+  priceBlock: { alignItems: "center", gap: 4 },
+  bigPrice: { color: colors.text, fontSize: 34, fontWeight: "700" },
+  status: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
+  statusUrgent: { color: colors.primary },
+  body: { color: colors.textSecondary, fontSize: 15, lineHeight: 21 },
+  card: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 10, padding: 16 },
+  cardTitle: { color: colors.text, fontSize: 18, fontWeight: "700" },
+  label: { color: colors.text, fontSize: fontSize.callout, fontWeight: "600", marginTop: 4 },
+  priceField: {
+    alignItems: "center",
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: "row",
+    minHeight: 56,
+    paddingHorizontal: 14,
+  },
+  dollar: { color: colors.text, fontSize: 24, fontWeight: "600", marginRight: 4 },
+  priceInput: { color: colors.text, flex: 1, fontSize: 24, fontWeight: "600", paddingVertical: 8 },
+  noteInput: {
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    color: colors.text,
+    fontSize: 15,
+    minHeight: 72,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    textAlignVertical: "top",
+  },
+  textBtn: { alignItems: "center", alignSelf: "center", flexDirection: "row", gap: 6, minHeight: 44 },
+  textBtnLabel: { color: colors.primary, fontSize: 15, fontWeight: "600" },
+  textBtnMuted: { color: colors.textSecondary, fontSize: 15, textDecorationLine: "underline" },
+  check: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
+  checkLabel: { color: colors.text, fontSize: 15 },
+  muted: { color: colors.textSecondary },
+  disabledBtn: {
+    alignItems: "center",
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radius.md,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    marginTop: 4,
+    minHeight: 48,
+  },
+  disabledText: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
+  payRow: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 8, padding: 12 },
+  payRowPreferred: { backgroundColor: colors.accentSurface, borderColor: colors.primary },
+  payTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
+  handle: { color: colors.text, fontWeight: "700" },
+  event: { flexDirection: "row", gap: 10 },
+  dot: { backgroundColor: colors.borderStrong, borderRadius: 4, height: 8, marginTop: 6, width: 8 },
+  eventText: { color: colors.text, fontSize: 14, fontWeight: "500" },
+  eventNote: { color: colors.textSecondary, fontSize: 14, fontStyle: "italic", lineHeight: 20 },
+  eventTime: { color: colors.textMuted, fontSize: 12 },
+});

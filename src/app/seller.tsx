@@ -149,7 +149,7 @@ export default function SellerScreen() {
           name: profile.display_name,
           avatarUrl,
           memberSince: monthYear(profile.created_at),
-          payment: formatPaymentSummary(profile.payment_methods ?? [], profile.venmo_username ?? null),
+          payment: formatPaymentSummary(profile.payment_methods ?? [], profile.venmo_username ?? null, profile.preferred_payment ?? null),
         });
         setListings(
           sortListings(

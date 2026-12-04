@@ -34,6 +34,8 @@ type ProfileDetails = {
   contactEmail: string | null;
   paymentMethods: string[];
   venmoUsername: string | null;
+  /** Left out to keep the current preference. */
+  preferredPayment?: string | null;
 };
 
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
@@ -77,7 +79,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
   }, [userId, refreshProfile]);
 
   const saveProfileDetails = useCallback(
-    async ({ displayName, contactEmail, paymentMethods, venmoUsername }: ProfileDetails) => {
+    async ({ displayName, contactEmail, paymentMethods, venmoUsername, preferredPayment }: ProfileDetails) => {
       if (!userId) throw new Error("Sign in again to update your profile.");
       await applyProfile(
         await updateProfile(userId, {
@@ -85,6 +87,7 @@ export function ProfileProvider({ children }: PropsWithChildren) {
           contact_email: contactEmail,
           payment_methods: paymentMethods,
           venmo_username: venmoUsername,
+          ...(preferredPayment !== undefined ? { preferred_payment: preferredPayment } : {}),
         }),
       );
     },
