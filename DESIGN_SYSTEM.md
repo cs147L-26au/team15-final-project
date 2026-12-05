@@ -45,6 +45,7 @@ Energetic, visual, student-made. Things you can see rather than read: photograph
 | Offers and purchases | Neutral rows, one urgent color | Item thumbnails, visual deal progress |
 | Empty states | One short title and sentence | A small drawing that says what belongs there |
 | Onboarding | Clear steps, real rules | Full Selli Expressive: deep grounds, display type, large art |
+| Sign-in and registration | Plain fields, one primary action | Full Selli Expressive: one solid ground, oversized wordmark |
 
 **Selli Expressive** is where the Stanford Social qualities become fully pronounced. **Selli Core** is the everyday product, where they live inside a Cardinal Minimal surface.
 
@@ -71,9 +72,9 @@ Used for onboarding and brand moments.
 - Primary button inverted: white fill with text in the current ground color. Secondary controls are white outlines.
 - Expressive grounds are identical in light and dark mode.
 
-Implemented in `src/app/onboarding.tsx` (see section 12).
+Implemented in `src/app/onboarding.tsx` (see section 12) and in the deal moment, `src/components/DealMoment.tsx`: a full-screen page shown once to both people when an offer is accepted ("Sold." on Cardinal for the seller, "It's yours." on green for the buyer) and when the deal is finished (charcoal). It shows the item's photo on a tilted ivory card with a check, and leads to the offer's next steps. Which deals get a moment, and which have been seen, is decided in `src/lib/deal-moments.ts`.
 
-**Proposed:** further Expressive moments such as a first-sale celebration and an accepted-offer confirmation. Not built.
+**Proposed:** further Expressive moments such as a first-listing celebration. Not built.
 
 ### Dark mode (Implemented)
 
@@ -221,7 +222,8 @@ All paths are under `src/components/`.
 | ListingCard | `ListingCard.tsx` | See section 9. `corner` replaces the save button with a `CardCornerButton` (remove from saved or from a collection). |
 | EmptyState | `EmptyState.tsx` | See section 11. |
 | Wordmark | `Wordmark.tsx` | Lowercase "selli" in 800 weight with a Cardinal dot. `tone` is `core` or `inverse`. The only way to show the logo. |
-| SelliHeader | `SelliHeader.tsx` | Top of tab screens: wordmark, Offers (with Cardinal count badge) and Alerts. |
+| SelliHeader | `SelliHeader.tsx` | Top of tab screens: wordmark, then Offers (with Cardinal count badge), Alerts and Settings. Settings lives only here, so it is one tap away from Browse and Me. |
+| KeyboardDoneBar | `KeyboardDoneBar.tsx` | A "Done" bar on top of the iOS keyboard. Every screen and sheet with a text field renders one: `placement="inline"` as the last child inside its KeyboardAvoidingView, otherwise `"overlay"` as the last child of the screen or modal. It follows keyboard events rather than InputAccessoryView, which does not show reliably inside modals. No keyboard may be left without a way to close it. |
 | ScreenHeader | `ScreenHeader.tsx` | Top of pushed screens: back chevron, then title. |
 | SearchField | `SearchField.tsx` | Filled `surfaceMuted` field with a search icon and clear button. The icon identifies it, so it needs no border. |
 | SectionHeader | `SectionHeader.tsx` | `heading` title, optional detail, optional Cardinal action link. |
@@ -284,12 +286,13 @@ Rules:
 - **Listing page** (`app/item-detail.tsx`, `ListingPhotoGallery.tsx`): full-width gallery with a count; without photos, the category drawing and "No photos yet". Buyers see a reserved or sold notice instead of a status pill.
 - **Thumbnails** (`ListingThumb`): every row about a listing shows its photo: offers, purchases, alerts, map spots, My listings, the offer sheet.
 - **Collections** (`PhotoCollage`): collection tiles on Me and Saved are collages of up to four photos. `summarizeCollections()` in `src/lib/collections.ts` returns `coverPaths` for this.
-- **Storefront cover** (`app/seller.tsx`): up to three photos of what the seller has for sale, side by side, with the avatar overlapping the bottom edge on a background-colored ring.
+- **Storefront cover** (`app/seller.tsx`): up to three photos of what the seller has for sale, side by side, with the avatar overlapping the bottom edge on a background-colored ring. The name and stats sit below the cover on the plain background, never on the photos.
 - **Map** (`LivePickupMap.tsx`): the selected spot's items as a horizontal row of photo cards; other spots show stacked thumbnails.
 
 ### Photography guidance
 
 - Photos are user-supplied. Never add filters, tints, gradients or text overlays to them.
+- Text never sits on a photo. User photos can be any color, so a scrim or shadow would be needed to keep text legible, and those are not part of the system. Move the text off the photo instead; only round controls and small badges with their own fill may overlap one.
 - Controls placed over a photo use a white circle with a soft shadow so they stay legible on any image.
 - **Proposed:** in-app tips when listing (good light, plain background, one item per photo). Not built.
 
@@ -300,14 +303,15 @@ Rules:
 Implemented:
 
 - **Bottom tabs** (`app/(tabs)/_layout.tsx`): Browse, Map, Me. Outline icons, filled and Cardinal when focused.
-- **Tab screens** start with `SelliHeader`. Offers and Alerts open from its icons.
+- **Tab screens** start with `SelliHeader`. Offers, Alerts and Settings open from its icons.
 - **Pushed screens** (listing, seller, offers, offer, alerts, saved, collection, settings, edit profile) use `ScreenHeader` with a back chevron.
 - **Switching views inside a screen** uses `Segmented` (Me: Listings, Collections, Purchases; Offers: Buying, Selling).
 - **Selling** starts from the compact "+ Sell" beside "Discover" and from "New listing" on Me.
 - **Browse** keeps search, filters and category circles sticky while the grid scrolls.
 - **Map**: the map fills the screen under the header; a round search field and pill controls float on it; the list is a bottom bar that drags or taps open.
 - **Sheets** (filters, contact seller, make offer, report) slide up with 24pt top corners over a `backdrop`.
-- **Modal flows** (onboarding, new listing, pickup location) close with an X or Cancel, not a back arrow.
+- **Modal flows** (onboarding, new listing, pickup location, the deal moment) close with an X or Cancel, not a back arrow.
+- **After a deal is made**, the offer page leads with how to reach the other person (Text, Call, Email, whichever they have shared), then the deal progress, pickup spot, payment and checklists.
 
 ---
 
@@ -347,6 +351,17 @@ Implemented in `src/app/onboarding.tsx`, shown after sign-up and replayable from
 - Footer: page dots, a white-outlined back button, and the white primary button with ground-colored text.
 
 ---
+
+## 12a. Sign-in and registration
+
+Implemented in `src/components/AuthForm.tsx` (both screens) and `src/components/AuthHero.tsx`. Authentication is an application of Selli Expressive, not of Core: it never falls back to the white or near-black Core backgrounds.
+
+- **Ground:** one solid, full-bleed color behind everything, with no panel, card or gradient: Cardinal `#8C1515` in light mode, deep burgundy `#682D37` in dark mode. Light status bar in both.
+- **Palette** (`authColors` in `src/theme.ts`): ivory `#F8F2E7` for the wordmark, labels, input text and the primary button; blush `#F6DADA` for supporting copy and the eyebrow; warm `#EBC0A4` for the wordmark dot, the error outline and text selection. Inputs use ivory at 8% as a fill, an ivory outline at 55% (3:1 or better), and blush placeholders. Contrast is tested in `tests/appearance.test.mjs`.
+- **Hero** (`AuthHero`): an oversized left-aligned `Wordmark` (tracking about -0.07 of its size) with a small flat ivory price tag holding a ground-colored "$", turned 16° near its upper right, and a spaced uppercase label below ("WELCOME BACK." or "LET'S GET YOU STARTED."). It is drawn from a 200 by 120 grid and scales to the screen width; it shrinks on short phones and while the keyboard is open. Nothing else is added to it.
+- **Layout:** 20pt side padding for the hero; everything below it is inset to line up with the left edge of the wordmark (about 36pt on a 390pt phone, never less than 28), all left-aligned to one edge except the switch link, which is centered.
+- **Content:** on registration, one line of supporting copy (sign-in has none and keeps the same space between the hero and the fields), then Email and Password fields with visible labels (placeholders "you@stanford.edu" and "Your password"; on registration "Create a password" with "At least 6 characters." as a hint, plus Confirm password), a show or hide password control, an ivory primary button with an arrow, an "or" divider, an outlined "Explore as guest" button (its accessibility hint explains that guests see sample items and nothing is saved), and the switch link ("New here? Create an account").
+- **States:** a focused field gets a solid ivory outline; a field named in an error gets a 2pt warm outline; errors and confirmations appear above the fields in a translucent ivory box with an icon and are announced to screen readers; the primary button shows a spinner while working.
 
 ## 13. Motion and accessibility
 

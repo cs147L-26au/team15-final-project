@@ -117,6 +117,35 @@ export const expressive = {
   glow: "#F2C6A0",
 } as const;
 
+/**
+ * Sign-in and registration: Selli Expressive on one solid ground. Cardinal in light
+ * mode, deep burgundy in dark mode; ivory text and buttons, blush secondary text.
+ * Contrast is checked in tests/appearance.test.mjs.
+ */
+export const authColors = {
+  light: { ground: "#8C1515" },
+  dark: { ground: "#682D37" },
+  /** Wordmark, headings, input text, the primary button. */
+  text: "#F8F2E7",
+  /** Supporting copy, the eyebrow, "New here?". */
+  soft: "#F6DADA",
+  /** The wordmark's dot. */
+  dot: "#EBC0A4",
+  /** Input fill: ivory at 8%. */
+  inputFill: "rgba(248,242,231,0.08)",
+  /** Input outline: ivory at 55%, at least 3:1 on both grounds. */
+  inputBorder: "rgba(248,242,231,0.55)",
+  /** Outline of a focused input. */
+  inputFocus: "#F8F2E7",
+  /** Placeholder: blush at 85%, about 4.8:1 on the input fill. */
+  placeholder: "rgba(246,218,218,0.85)",
+  /** Divider lines and the guest button outline. */
+  line: "rgba(248,242,231,0.35)",
+  guestBorder: "rgba(248,242,231,0.6)",
+  /** Behind error and confirmation messages. */
+  messageFill: "rgba(248,242,231,0.12)",
+} as const;
+
 /** Soft backgrounds behind category illustrations. Light and dark versions. */
 export const categoryTints = {
   light: {

@@ -181,8 +181,8 @@ export default function MakeOfferSheet({ visible, listing, photoUrl, tags, selle
             </ScrollView>
           )}
         </SafeAreaView>
+        <KeyboardDoneBar nativeID="offer-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="offer-keyboard" />
     </Modal>
   );
 }

@@ -422,8 +422,8 @@ export default function EditProfileScreen() {
             Save
           </Button>
         </SafeAreaView>
+        <KeyboardDoneBar nativeID="edit-profile-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="edit-profile-keyboard" />
     </SafeAreaView>
   );
 }

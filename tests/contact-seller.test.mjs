@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  dealEmailUrl,
+  dealSmsUrl,
   formatContactPhone,
   hasContactMethod,
   mapsSearchUrl,
@@ -84,4 +86,13 @@ test("text and call links use the stored number and the platform's SMS body synt
   assert.equal(decodeURIComponent(ios.split("body=")[1]), 'Hi Gil, I saw "Desk lamp" on Selli. Is it still available?');
   assert.ok(decodeURIComponent(sellerSmsUrl("+16505550123", "Lamp", null, "ios").split("body=")[1]).startsWith("Hi, "));
   assert.equal(sellerCallUrl("+16505550123"), "tel:+16505550123");
+});
+
+test("deal messages ask about the pickup, not whether the item is available", () => {
+  const sms = decodeURIComponent(dealSmsUrl("+16505550123", "Desk lamp", "Maya Okafor", "ios"));
+  assert.ok(sms.startsWith("sms:+16505550123&body=Hi Maya,"));
+  assert.ok(sms.includes("When works for the pickup?"));
+  assert.ok(dealSmsUrl("+1", "x", null, "android").startsWith("sms:+1?body="));
+  const mail = decodeURIComponent(dealEmailUrl("a@b.co", "Desk lamp", "Alex"));
+  assert.ok(mail.startsWith("mailto:a@b.co?subject=Selli: Desk lamp"));
 });

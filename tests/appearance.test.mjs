@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { parseAppearance, resolveScheme } from "../src/lib/appearance.ts";
-import { darkColors, lightColors } from "../src/theme.ts";
+import { authColors, darkColors, lightColors } from "../src/theme.ts";
 
 test("parseAppearance falls back to system", () => {
   assert.equal(parseAppearance("dark"), "dark");
@@ -43,5 +43,25 @@ for (const [name, palette] of [["light", lightColors], ["dark", darkColors]]) {
       assert.ok(contrast(palette[fg], palette[bg]) >= 4.5, `${name} ${fg} on ${bg}: ${contrast(palette[fg], palette[bg]).toFixed(2)}`);
     }
     assert.ok(contrast(palette.borderStrong, palette.background) >= 3, `${name} borderStrong on background`);
+  });
+}
+
+// Sign-in and registration: ivory and blush on Cardinal (light) and burgundy (dark).
+// Translucent tokens are checked at their blended color over each ground.
+function blend(rgba, groundHex) {
+  const [r, g, b, a] = rgba.match(/[\d.]+/g).map(Number);
+  const ground = [1, 3, 5].map((i) => parseInt(groundHex.slice(i, i + 2), 16));
+  return "#" + [r, g, b].map((v, i) => Math.round(a * v + (1 - a) * ground[i]).toString(16).padStart(2, "0")).join("");
+}
+for (const mode of ["light", "dark"]) {
+  test(`auth ${mode} ground meets WCAG`, () => {
+    const ground = authColors[mode].ground;
+    const fill = blend(authColors.inputFill, ground);
+    assert.ok(contrast(authColors.text, ground) >= 4.5, "ivory on ground");
+    assert.ok(contrast(authColors.soft, ground) >= 4.5, "blush on ground");
+    assert.ok(contrast(authColors.text, fill) >= 4.5, "input text on fill");
+    assert.ok(contrast(blend(authColors.placeholder, fill), fill) >= 4.5, "placeholder on fill");
+    assert.ok(contrast(blend(authColors.inputBorder, ground), ground) >= 3, "input outline");
+    assert.ok(contrast(ground, authColors.text) >= 4.5, "button text on ivory");
   });
 }

@@ -221,7 +221,7 @@ export default function SellerScreen() {
               <View style={covers.length > 0 ? styles.avatarRing : null}>
                 <Avatar name={seller.name} size={72} uri={seller.avatarUrl} />
               </View>
-              <View style={styles.identity}>
+              <View style={[styles.identity, covers.length > 0 && styles.identityOnCover]}>
                 <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>{seller.name}</Text>
                 {seller.memberSince ? <Text style={styles.meta}>On Selli since {seller.memberSince}</Text> : null}
                 <View style={styles.stats}>
@@ -298,8 +298,11 @@ const makeStyles = (colors: Colors) =>
     cover: { borderRadius: radius.md, flexDirection: "row", gap: 2, height: 132, overflow: "hidden" },
     coverPhoto: { backgroundColor: colors.placeholder, flex: 1, height: "100%" },
     profile: { alignItems: "center", flexDirection: "row", gap: space.md, paddingVertical: 4 },
-    profileOnCover: { alignItems: "flex-end", marginTop: -40, paddingHorizontal: space.sm },
-    avatarRing: { backgroundColor: colors.background, borderRadius: 40, padding: 4 },
+    // Only the avatar overlaps the cover. The name always sits on the plain background,
+    // since seller photos can be any color and text must never sit on them (DESIGN_SYSTEM.md, section 9).
+    profileOnCover: { alignItems: "flex-start", flexDirection: "column", gap: space.xs, marginTop: -44 },
+    identityOnCover: { alignSelf: "stretch", flex: 0 },
+    avatarRing: { backgroundColor: colors.background, borderRadius: 40, marginLeft: space.sm, padding: 4 },
     identity: { flex: 1, gap: 2 },
     name: { ...typography.heading, fontSize: 22, color: colors.text },
     meta: { ...typography.caption, color: colors.textSecondary },

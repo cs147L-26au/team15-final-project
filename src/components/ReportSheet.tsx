@@ -140,8 +140,8 @@ export default function ReportSheet({ visible, subjectLabel, subject, onClose }:
             </ScrollView>
           )}
         </SafeAreaView>
+        <KeyboardDoneBar nativeID="report-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="report-keyboard" />
     </Modal>
   );
 }

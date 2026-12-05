@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { AccessibilityProvider, useAccessibility } from "../providers/AccessibilityProvider";
+import DealMomentHost from "../components/DealMoment";
 import PushNotificationsBridge from "../components/PushNotificationsBridge";
 import { AuthProvider } from "../providers/AuthProvider";
 import { OffersProvider } from "../providers/OffersProvider";
@@ -42,6 +43,7 @@ export default function RootLayout() {
             <ThemedStatusBar />
             <PushNotificationsBridge />
             <Screens />
+            <DealMomentHost />
           </OffersProvider>
         </ProfileProvider>
       </AuthProvider>

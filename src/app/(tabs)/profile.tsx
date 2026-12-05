@@ -215,11 +215,6 @@ export default function MeScreen() {
             label="Welcome tour & community norms"
             onPress={() => router.push({ pathname: "/onboarding", params: { review: "1" } })}
           />
-          <SettingsRow
-            icon="settings-outline"
-            label="Settings"
-            onPress={() => router.push("/settings")}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -184,8 +184,8 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           </Button>
           <Text style={styles.hint}>Your pickup spot is saved when you save the listing.</Text>
         </View>
+        <KeyboardDoneBar nativeID="pickup-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="pickup-keyboard" />
     </SafeAreaView>
   );
 }

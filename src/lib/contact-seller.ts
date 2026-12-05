@@ -93,3 +93,18 @@ export function mapsSearchUrl(place: { address: string; latitude?: number | null
     place.latitude != null && place.longitude != null ? `${place.latitude},${place.longitude}` : place.address;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}`;
 }
+
+/** After an offer is accepted: a text to the other person about meeting up. */
+export function dealSmsUrl(phone: string, listingName: string, otherName: string | null | undefined, platform: "ios" | "android") {
+  const greeting = otherName ? `Hi ${otherName.split(" ")[0]},` : "Hi,";
+  const body = `${greeting} it's about "${listingName}" on Selli. When works for the pickup?`;
+  return `sms:${phone}${platform === "ios" ? "&" : "?"}body=${encodeURIComponent(body)}`;
+}
+
+/** After an offer is accepted: an email to the other person about meeting up. */
+export function dealEmailUrl(email: string, listingName: string, otherName: string | null | undefined) {
+  const greeting = otherName ? `Hi ${otherName.split(" ")[0]},` : "Hi,";
+  const subject = `Selli: ${listingName}`;
+  const body = `${greeting}\n\nIt's about "${listingName}" on Selli. When works for the pickup?\n\nThanks!`;
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

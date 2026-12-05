@@ -386,8 +386,8 @@ export default function AlertsScreen() {
             </View>
           ) : null}
         </ScrollView>
+        <KeyboardDoneBar nativeID="alerts-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="alerts-keyboard" />
     </SafeAreaView>
   );
 }

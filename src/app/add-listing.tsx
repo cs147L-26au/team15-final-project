@@ -926,9 +926,9 @@ export default function AddListingScreen() {
           {isEditing ? 'Save' : 'Post'}
         </Button>
       </SafeAreaView>
+        <KeyboardDoneBar nativeID={KEYBOARD_DONE_ID} placement="inline" />
       </KeyboardAvoidingView>
 
-      <KeyboardDoneBar nativeID={KEYBOARD_DONE_ID} />
       <Modal
         animationType={sheetAnimation}
         onRequestClose={() => setIsPickingLocation(false)}

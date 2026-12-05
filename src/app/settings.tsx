@@ -310,8 +310,8 @@ export default function SettingsScreen() {
             </>
           ) : null}
         </ScrollView>
+        <KeyboardDoneBar nativeID="settings-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="settings-keyboard" />
     </SafeAreaView>
   );
 }

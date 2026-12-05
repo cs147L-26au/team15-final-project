@@ -40,6 +40,15 @@ export default function SelliHeader() {
         >
           <Ionicons name="notifications-outline" size={22} color={colors.text} />
         </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityLabel="Settings"
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={() => router.push('/settings')}
+          style={styles.iconBtn}
+        >
+          <Ionicons name="settings-outline" size={22} color={colors.text} />
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -47,7 +56,7 @@ export default function SelliHeader() {
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  // Light and compact: the wordmark and two icons, nothing else.
+  // Light and compact: the wordmark and three icons (Offers, Alerts, Settings), nothing else.
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

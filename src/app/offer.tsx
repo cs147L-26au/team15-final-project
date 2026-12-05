@@ -16,12 +16,14 @@ import {
 import { Text, TextInput } from "../components/Typography";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import Avatar from "../components/Avatar";
 import DealProgress from "../components/DealProgress";
 import { useGuestSignIn } from "../components/GuestPreviewBanner";
 import { KeyboardDoneBar } from "../components/KeyboardDoneBar";
 import ListingThumb from "../components/ListingThumb";
 import ScreenHeader from "../components/ScreenHeader";
 import { Button, ErrorMessage } from "../components/ui";
+import { dealEmailUrl, dealSmsUrl, sellerCallUrl } from "../lib/contact-seller";
 import { formatPriceInput, parsePriceCents } from "../lib/manage-listing";
 import {
   acceptOffer,
@@ -66,6 +68,8 @@ import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 type Person = {
   id: string;
   display_name: string;
+  contact_email?: string | null;
+  contact_phone?: string | null;
   payment_methods: string[];
   preferred_payment: string | null;
   venmo_username: string | null;
@@ -108,7 +112,16 @@ export default function OfferScreen() {
         const seller = previewSeller(sample.seller_id);
         const person = (pid: string): Person => {
           const p = PREVIEW_SELLERS.find((x) => x.id === pid);
-          return { id: pid, display_name: p?.name ?? "Someone", payment_methods: p?.paymentMethods ?? [], preferred_payment: p?.paymentMethods[0] ?? null, venmo_username: p?.venmoUsername ?? null };
+          return {
+            id: pid,
+            display_name: p?.name ?? "Someone",
+            payment_methods: p?.paymentMethods ?? [],
+            preferred_payment: p?.paymentMethods[0] ?? null,
+            venmo_username: p?.venmoUsername ?? null,
+            // Sample contact details (fictional 555 number) so the contact row can be reviewed.
+            contact_phone: "+16505550123",
+            contact_email: `${pid.replace("preview-", "")}@example.com`,
+          };
         };
         setDetail({
           offer: { ...sample, listing: sample.listing ? { ...sample.listing, pickup_location_id: null } : null },
@@ -416,6 +429,14 @@ export default function OfferScreen() {
           {/* Accepted: next steps. */}
           {status === "accepted" || status === "completed" ? (
             <View style={styles.card}>
+              {status === "accepted" ? (
+                <ContactRow
+                  listingName={listingName}
+                  onSample={isFixture ? () => promptSignIn("contact people") : undefined}
+                  person={other}
+                  role={role === "buyer" ? "seller" : "buyer"}
+                />
+              ) : null}
               <DealProgress offer={offer} variant="full" />
               <Text accessibilityRole="header" style={styles.cardTitle}>
                 {status === "completed" ? "All done" : "Next steps"}
@@ -486,12 +507,6 @@ export default function OfferScreen() {
                 );
               })}
 
-              {/* Messaging isn't built yet. */}
-              <View accessibilityLabel={`Message ${otherFirst}, coming soon`} accessibilityState={{ disabled: true }} accessible style={styles.disabledBtn}>
-                <Ionicons color={colors.textMuted} name="chatbubble-outline" size={18} />
-                <Text style={styles.disabledText}>Message {otherFirst} · Coming soon</Text>
-              </View>
-
               {status === "accepted" ? (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -561,8 +576,8 @@ export default function OfferScreen() {
             ))}
           </View>
         </ScrollView>
+        <KeyboardDoneBar nativeID="counter-keyboard" placement="inline" />
       </KeyboardAvoidingView>
-      <KeyboardDoneBar nativeID="counter-keyboard" />
     </SafeAreaView>
   );
 }
@@ -639,6 +654,80 @@ function PayOptions({
   );
 }
 
+/**
+ * The first thing after a deal is made: who's on the other side and how to reach
+ * them. Only the ways they've shared appear; Selli has no in-app messaging yet.
+ */
+function ContactRow({
+  person,
+  role,
+  listingName,
+  onSample,
+}: {
+  person: Person | undefined;
+  role: "buyer" | "seller";
+  listingName: string;
+  /** Sample deals ask the guest to sign in instead of opening an app. */
+  onSample?: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const name = person?.display_name ?? (role === "seller" ? "The seller" : "The buyer");
+  const first = name.split(" ")[0];
+  const phone = person?.contact_phone?.trim() || null;
+  const email = person?.contact_email?.trim() || null;
+  const platform = Platform.OS === "android" ? "android" : "ios";
+
+  async function open(url: string) {
+    if (onSample) return onSample();
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert("Couldn't open that", "Try again from your phone's own app.");
+    }
+  }
+
+  const actions: { key: string; icon: keyof typeof Ionicons.glyphMap; label: string; url: string }[] = [];
+  if (phone) {
+    actions.push({ key: "text", icon: "chatbubble-outline", label: "Text", url: dealSmsUrl(phone, listingName, name, platform) });
+    actions.push({ key: "call", icon: "call-outline", label: "Call", url: sellerCallUrl(phone) });
+  }
+  if (email) actions.push({ key: "email", icon: "mail-outline", label: "Email", url: dealEmailUrl(email, listingName, name) });
+
+  return (
+    <View style={styles.contact}>
+      <View style={styles.contactTop}>
+        <Avatar name={name} size={44} />
+        <View style={styles.flex}>
+          <Text style={styles.payTitle}>Contact {first}</Text>
+          <Text style={styles.sub}>
+            {actions.length > 0
+              ? `Plan the pickup with the ${role}.`
+              : `${first} hasn't shared a phone or email. Check their profile, or agree on a time at the pickup spot.`}
+          </Text>
+        </View>
+      </View>
+      {actions.length > 0 ? (
+        <View style={styles.contactActions}>
+          {actions.map((a) => (
+            <TouchableOpacity
+              accessibilityHint={`Opens your ${a.key === "email" ? "mail" : a.key === "call" ? "phone" : "messages"} app`}
+              accessibilityLabel={`${a.label} ${first}`}
+              accessibilityRole="button"
+              key={a.key}
+              onPress={() => void open(a.url)}
+              style={styles.contactAction}
+            >
+              <Ionicons color={colors.text} name={a.icon} size={18} />
+              <Text style={styles.contactActionText}>{a.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
@@ -667,6 +756,21 @@ const makeStyles = (colors: Colors) =>
   cardTitle: { ...typography.heading, color: colors.text, marginTop: 8 },
   label: { ...typography.eyebrow, color: colors.textSecondary, marginTop: 10 },
   pickupRow: { alignItems: "center", flexDirection: "row", gap: 12 },
+  contact: { gap: 12, paddingBottom: 8 },
+  contactTop: { alignItems: "center", flexDirection: "row", gap: 12 },
+  contactActions: { flexDirection: "row", gap: 8 },
+  contactAction: {
+    alignItems: "center",
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: "row",
+    gap: 6,
+    justifyContent: "center",
+    minHeight: 44,
+  },
+  contactActionText: { color: colors.text, fontSize: 15, fontWeight: "600" },
   pickupIcon: {
     alignItems: "center",
     backgroundColor: colors.surfaceMuted,
@@ -703,17 +807,6 @@ const makeStyles = (colors: Colors) =>
   check: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
   checkLabel: { color: colors.text, fontSize: 15 },
   muted: { color: colors.textSecondary },
-  disabledBtn: {
-    alignItems: "center",
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radius.md,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 4,
-    minHeight: 48,
-  },
-  disabledText: { color: colors.textMuted, fontSize: 15, fontWeight: "600" },
   payRow: { borderColor: colors.border, borderRadius: radius.md, borderWidth: 1, gap: 8, padding: 12 },
   payRowPreferred: { borderColor: colors.text, borderWidth: 1.5 },
   payTitle: { color: colors.text, fontSize: 15, fontWeight: "600" },
