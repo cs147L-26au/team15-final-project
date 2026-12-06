@@ -21,7 +21,7 @@
 
 <p align="center">
   <a href="https://www.youtube.com/watch?v=JGy0hN1iVoY">
-    <img src="https://img.youtube.com/vi/JGy0hN1iVoY/hqdefault.jpg" alt="Watch the Selli demo video on YouTube" width="560" />
+    <img src="https://img.youtube.com/vi/JGy0hN1iVoY/maxresdefault.jpg" alt="Watch the Selli demo video on YouTube" width="640" />
   </a>
   <br />
   ▶️ <a href="https://www.youtube.com/watch?v=JGy0hN1iVoY"><strong>Watch the demo on YouTube</strong></a>
