@@ -138,7 +138,7 @@ person.
 | **Cross-platform** | iOS and Android from one codebase; platform-specific fonts, map renderer, and accessibility announcements. |
 | **Design** | A documented design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) and shared theme (`src/theme.ts`): Plus Jakarta Sans type scale, light and dark palettes that meet contrast requirements, spacing and button sizes, shared components, custom illustrations, sentence-case copy. |
 | **Accessibility** | Screen-reader labels, roles, and states everywhere; spoken errors and results; Dynamic Type; Reduce Motion; dark mode. See [Accessibility](#accessibility). |
-| **Splash and icon** | Custom bag icon (iOS + Android adaptive) and a Selli wordmark splash. |
+| **Splash and icon** | Custom bag icon (iOS + Android adaptive) and a "selli." wordmark splash with light and dark versions. |
 | **Standalone build** | EAS `preview` profile (internal distribution, Android APK). |
 
 ## Going beyond
@@ -421,7 +421,8 @@ License, `assets/fonts/`) through `Text` and `TextInput` from
 `src/components/Typography`. Reuse `Button`, `Chip`, `Segmented`, `EmptyState`,
 `SearchField`, and `ScreenHeader` before writing new components. The icon is a cream shopping bag shaped
 like an "S" on Selli red (#820202), rendered from `assets/icon-artwork.png` by
-`scripts/render-icon.swift`; the splash wordmark is rendered by
+`scripts/render-icon.swift`. The splash is the "selli." wordmark (light, and
+dark when the phone is in dark mode), rendered in Plus Jakarta Sans by
 `scripts/render-brand.swift`. Both are native and only appear in a build.
 </details>
 
