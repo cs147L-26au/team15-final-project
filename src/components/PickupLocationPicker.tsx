@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -36,8 +36,17 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
   const [instructions, setInstructions] = useState(initialSelection?.instructions ?? "");
   const [searchedQuery, setSearchedQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(() => Keyboard.isVisible());
   const [error, setError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow", () => setKeyboardOpen(true));
+    // Keep the confirmation out of the keyboard's path until it finishes closing.
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   useEffect(() => () => {
     request.current?.abort();
@@ -97,13 +106,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
           </TouchableOpacity>
           <Text accessibilityRole="header" style={styles.title}>Pickup location</Text>
         </View>
-        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          {!selected && results.length === 0 && !searchedQuery && !isSearching ? (
-            <View style={styles.intro}>
-              <PickupArt width={150} />
-              <Text style={styles.introText}>Choose a busy, public place to meet buyers. Search favors spots near Stanford.</Text>
-            </View>
-          ) : null}
+        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.searchRow}>
             <TextInput
               inputAccessoryViewID="pickup-keyboard"
@@ -111,6 +114,7 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
               autoCapitalize="words"
               maxLength={160}
               onChangeText={changeQuery}
+              onFocus={() => scroll.current?.scrollTo({ y: 0, animated: false })}
               onSubmitEditing={() => { if (!isSearching) void search(); }}
               placeholder="e.g. Green Library Stanford"
               placeholderTextColor={colors.textMuted}
@@ -127,6 +131,12 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
               Search
             </Button>
           </View>
+          {!keyboardOpen && !selected && results.length === 0 && !searchedQuery && !isSearching ? (
+            <View style={styles.intro}>
+              <PickupArt width={150} />
+              <Text style={styles.introText}>Choose a busy, public place to meet buyers. Search favors spots near Stanford.</Text>
+            </View>
+          ) : null}
           {isSearching ? <View style={styles.status} accessibilityLiveRegion="polite"><ActivityIndicator color={colors.text} /><Text style={styles.body}>Searching locations…</Text></View> : null}
           {error ? <ErrorMessage message={error} /> : null}
           {searchedQuery ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{results.length ? `${results.length} results for “${searchedQuery}”` : `No locations found for “${searchedQuery}”. Try a full place name or street address.`}</Text> : null}
@@ -178,12 +188,12 @@ export default function PickupLocationPicker({ initialSelection, onCancel, onSel
             <Text style={styles.hint}>Search © MapTiler © OpenStreetMap contributors</Text>
           </TouchableOpacity>
         </ScrollView>
-        <View style={styles.footer}>
+        {!keyboardOpen ? <View style={styles.footer}>
           <Button disabled={!selected} onPress={() => { if (selected) onSelect({ ...selected, instructions: instructions.trim() }); }}>
             Use this location
           </Button>
           <Text style={styles.hint}>Your pickup spot is saved when you save the listing.</Text>
-        </View>
+        </View> : null}
         <KeyboardDoneBar nativeID="pickup-keyboard" placement="inline" />
       </KeyboardAvoidingView>
     </SafeAreaView>

@@ -224,6 +224,7 @@ All paths are under `src/components/`.
 | Wordmark | `Wordmark.tsx` | Lowercase "selli" in 800 weight with a Cardinal dot. `tone` is `core` or `inverse`. The only way to show the logo. |
 | SelliHeader | `SelliHeader.tsx` | Top of tab screens: wordmark, then Offers (with Cardinal count badge), Alerts and Settings. Settings lives only here, so it is one tap away from Browse and Me. |
 | KeyboardDoneBar | `KeyboardDoneBar.tsx` | A "Done" bar on top of the iOS keyboard. Every screen and sheet with a text field renders one: `placement="inline"` as the last child inside its KeyboardAvoidingView, otherwise `"overlay"` as the last child of the screen or modal. It follows keyboard events rather than InputAccessoryView, which does not show reliably inside modals. No keyboard may be left without a way to close it. |
+| PickupLocationPicker | `PickupLocationPicker.tsx` | Search comes first. While the keyboard is open, the introductory art and Use this location footer are hidden to give typing space; the small Done bar remains available. Confirmation returns after the keyboard closes. |
 | ScreenHeader | `ScreenHeader.tsx` | Top of pushed screens: back chevron, then title. |
 | SearchField | `SearchField.tsx` | Filled `surfaceMuted` field with a search icon and clear button. The icon identifies it, so it needs no border. |
 | SectionHeader | `SectionHeader.tsx` | `heading` title, optional detail, optional Cardinal action link. |
