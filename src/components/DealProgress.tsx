@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View } from "react-native";
 
-import { isStepDone, type Offer } from "../lib/offers";
+import { dealProgressLabel, dealStages } from "../lib/deal-stages";
+import type { Offer } from "../lib/offers";
 import { useTheme, useThemedStyles } from "../providers/ThemeProvider";
 import { type Colors, typography } from "../theme";
 import { Text } from "./Typography";
@@ -11,43 +12,27 @@ type DealLike = Pick<
   "status" | "buyer_paid_at" | "buyer_received_at" | "seller_delivered_at" | "seller_payment_received_at"
 >;
 
-/**
- * The four moments of a deal, in the order they usually happen. A stage is done when
- * either side has checked off its part of it.
- */
-export function dealStages(offer: DealLike) {
-  const done = offer.status === "completed";
-  return [
-    { key: "accepted", label: "Accepted", done: offer.status === "accepted" || done },
-    { key: "paid", label: "Paid", done: done || isStepDone(offer, "paid") || isStepDone(offer, "payment_received") },
-    { key: "handoff", label: "Handed off", done: done || isStepDone(offer, "delivered") || isStepDone(offer, "received") },
-    { key: "done", label: "Done", done },
-  ] as const;
-}
-
-/** How far along a deal is, as a sentence for screen readers. */
-export function dealProgressLabel(offer: DealLike) {
-  const stages = dealStages(offer);
-  const doneCount = stages.filter((s) => s.done).length;
-  const next = stages.find((s) => !s.done);
-  return next ? `${doneCount} of 4 steps done. Next: ${next.label.toLowerCase()}.` : "All 4 steps done.";
-}
+export { dealProgressLabel, dealStages };
 
 /**
  * Deal progress. "compact" is four short bars for rows; "full" adds a dot and label per
- * stage for the offer page. Green shows what's done; the next stage is outlined.
+ * stage for the offer page. Green is done by both people; amber is checked off by one
+ * and waiting on the other; the next stage is outlined.
  */
 export default function DealProgress({ offer, variant = "compact" }: { offer: DealLike; variant?: "compact" | "full" }) {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const stages = dealStages(offer);
-  const nextIndex = stages.findIndex((s) => !s.done);
+  const nextIndex = stages.findIndex((s) => s.state === "todo");
 
   if (variant === "compact") {
     return (
       <View accessibilityLabel={dealProgressLabel(offer)} accessible style={styles.bars}>
         {stages.map((s, i) => (
-          <View key={s.key} style={[styles.bar, s.done && styles.barDone, i === nextIndex && styles.barNext]} />
+          <View
+            key={s.key}
+            style={[styles.bar, s.state === "done" && styles.barDone, s.state === "pending" && styles.barPending, i === nextIndex && styles.barNext]}
+          />
         ))}
       </View>
     );
@@ -58,15 +43,23 @@ export default function DealProgress({ offer, variant = "compact" }: { offer: De
       {stages.map((s, i) => (
         <View key={s.key} style={styles.stage}>
           <View style={styles.track}>
-            <View style={[styles.line, i === 0 && styles.hidden, stages[i].done && styles.lineDone]} />
-            <View style={[styles.dot, s.done && styles.dotDone, i === nextIndex && styles.dotNext]}>
-              {s.done ? <Ionicons color={colors.onFill} name="checkmark" size={14} /> : null}
+            <View style={[styles.line, i === 0 && styles.hidden, s.state === "done" && styles.lineDone]} />
+            <View
+              style={[styles.dot, s.state === "done" && styles.dotDone, s.state === "pending" && styles.dotPending, i === nextIndex && styles.dotNext]}
+            >
+              {s.state === "done" ? <Ionicons color={colors.onFill} name="checkmark" size={14} /> : null}
+              {s.state === "pending" ? <Ionicons color={colors.warning} name="time" size={14} /> : null}
             </View>
-            <View style={[styles.line, i === stages.length - 1 && styles.hidden, stages[i + 1]?.done && styles.lineDone]} />
+            <View style={[styles.line, i === stages.length - 1 && styles.hidden, stages[i + 1]?.state === "done" && styles.lineDone]} />
           </View>
-          <Text numberOfLines={1} style={[styles.label, (s.done || i === nextIndex) && styles.labelStrong]}>
+          <Text numberOfLines={1} style={[styles.label, s.state !== "todo" || i === nextIndex ? styles.labelStrong : null]}>
             {s.label}
           </Text>
+          {s.state === "pending" ? (
+            <Text numberOfLines={2} style={styles.waiting}>
+              {`Waiting on\n${s.waitingOn}`}
+            </Text>
+          ) : null}
         </View>
       ))}
     </View>
@@ -81,6 +74,7 @@ const makeStyles = (colors: Colors) =>
     bar: { backgroundColor: colors.surfaceStrong, borderRadius: 2, flex: 1, height: 4 },
     barDone: { backgroundColor: colors.success },
     barNext: { backgroundColor: colors.borderStrong },
+    barPending: { backgroundColor: "#D99A1E" },
     full: { flexDirection: "row" },
     stage: { alignItems: "center", flex: 1, gap: 6 },
     track: { alignItems: "center", alignSelf: "stretch", flexDirection: "row" },
@@ -99,6 +93,8 @@ const makeStyles = (colors: Colors) =>
     },
     dotDone: { backgroundColor: colors.successFill, borderColor: colors.successFill },
     dotNext: { borderColor: colors.text },
+    dotPending: { backgroundColor: colors.warningSurface, borderColor: "#D99A1E" },
     label: { ...typography.label, color: colors.textSecondary, fontWeight: "500" },
     labelStrong: { color: colors.text, fontWeight: "600" },
+    waiting: { alignSelf: "stretch", color: colors.warning, fontSize: 11, fontWeight: "600", lineHeight: 14, marginTop: -4, paddingHorizontal: 2, textAlign: "center" },
   });

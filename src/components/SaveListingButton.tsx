@@ -39,8 +39,9 @@ function messageFrom(error: unknown) {
 }
 
 /**
- * Bookmark button for a listing. The first tap saves it and opens a sheet to
- * file it into collections; later taps reopen the sheet.
+ * Bookmark button for a listing. Tapping saves it and opens a sheet to file it
+ * into collections; tapping a saved bookmark unsaves it (asking first if it is in
+ * any collections). Long-press a saved bookmark to change its collections.
  */
 type SaveListingButtonProps = {
   listingId: string;
@@ -104,32 +105,72 @@ export default function SaveListingButton({ listingId, initialSaved, compact = f
     );
   }
 
-  async function onPress() {
+  async function save() {
     if (!userId) return;
-    if (!saved) {
-      setSaved(true);
-      try {
-        await saveListing(supabase, userId, listingId);
-        tapFeedback();
-        announce("Saved");
-      } catch (error) {
-        setSaved(false);
-        Alert.alert("Couldn't save", messageFrom(error));
-        return;
-      }
+    setSaved(true);
+    try {
+      await saveListing(supabase, userId, listingId);
+      tapFeedback();
+      announce("Saved");
+    } catch (error) {
+      setSaved(false);
+      Alert.alert("Couldn't save", messageFrom(error));
+      return;
     }
     setIsSheetOpen(true);
+  }
+
+  async function unsave() {
+    if (!userId) return;
+    setSaved(false);
+    try {
+      await unsaveListing(supabase, userId, listingId);
+      setMemberOf([]);
+      tapFeedback();
+      announce("Removed from saved");
+    } catch (error) {
+      setSaved(true);
+      Alert.alert("Couldn't remove", messageFrom(error));
+    }
+  }
+
+  async function onPress() {
+    if (!userId) return;
+    if (!saved) return save();
+    // Lists that load saved state in bulk don't know the collections yet; check first,
+    // so removing never silently takes an item out of someone's collections.
+    let inCollections = memberOf;
+    try {
+      const state = await fetchListingSaveState(supabase, userId, listingId);
+      inCollections = state.collectionIds;
+      setMemberOf(inCollections);
+    } catch {
+      // Fall back to what we know.
+    }
+    if (inCollections.length === 0) return unsave();
+    Alert.alert(
+      "Remove from saved?",
+      `It will also be removed from ${inCollections.length === 1 ? "1 collection" : `${inCollections.length} collections`}.`,
+      [
+        { style: "cancel", text: "Cancel" },
+        { text: "Change collections", onPress: () => setIsSheetOpen(true) },
+        { onPress: () => void unsave(), style: "destructive", text: "Remove" },
+      ],
+    );
   }
 
   return (
     <>
       <TouchableOpacity
-        accessibilityHint={saved ? "Choose collections for this item" : "Saves this item"}
+        accessibilityActions={saved ? [{ name: "longpress", label: "Choose collections" }] : undefined}
+        accessibilityHint={saved ? "Removes this item from saved" : "Saves this item"}
         accessibilityLabel={saved ? "Saved" : "Save"}
         accessibilityRole="button"
         accessibilityState={{ selected: saved, busy: !isReady }}
         disabled={!isReady}
         hitSlop={6}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === "longpress" && setIsSheetOpen(true)}
+        onLongPress={() => saved && setIsSheetOpen(true)}
         onPress={() => void onPress()}
         style={[styles.circleBtn, compact && styles.circleBtnCompact]}
       >

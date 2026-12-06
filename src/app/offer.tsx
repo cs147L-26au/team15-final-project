@@ -24,6 +24,7 @@ import ListingThumb from "../components/ListingThumb";
 import ScreenHeader from "../components/ScreenHeader";
 import { Button, ErrorMessage } from "../components/ui";
 import { dealEmailUrl, dealSmsUrl, sellerCallUrl } from "../lib/contact-seller";
+import { waitingNotes } from "../lib/deal-stages";
 import { formatPriceInput, parsePriceCents } from "../lib/manage-listing";
 import {
   acceptOffer,
@@ -438,6 +439,23 @@ export default function OfferScreen() {
                 />
               ) : null}
               <DealProgress offer={offer} variant="full" />
+              {status === "accepted" && role
+                ? waitingNotes(offer, role, otherFirst).map((note) => (
+                    <View
+                      accessibilityLiveRegion="polite"
+                      accessible
+                      key={note.stage}
+                      style={[styles.waitNote, note.mine && styles.waitNoteMine]}
+                    >
+                      <Ionicons
+                        color={note.mine ? colors.warning : colors.textSecondary}
+                        name={note.mine ? "alert-circle" : "time-outline"}
+                        size={18}
+                      />
+                      <Text style={[styles.waitText, note.mine && styles.waitTextMine]}>{note.text}</Text>
+                    </View>
+                  ))
+                : null}
               <Text accessibilityRole="header" style={styles.cardTitle}>
                 {status === "completed" ? "All done" : "Next steps"}
               </Text>
@@ -757,6 +775,11 @@ const makeStyles = (colors: Colors) =>
   label: { ...typography.eyebrow, color: colors.textSecondary, marginTop: 10 },
   pickupRow: { alignItems: "center", flexDirection: "row", gap: 12 },
   contact: { gap: 12, paddingBottom: 8 },
+  // Waiting on someone: amber when it's you, quiet when it's the other person.
+  waitNote: { alignItems: "flex-start", backgroundColor: colors.surfaceMuted, borderRadius: radius.md, flexDirection: "row", gap: 10, padding: 12 },
+  waitNoteMine: { backgroundColor: colors.warningSurface },
+  waitText: { color: colors.textSecondary, flex: 1, fontSize: 14, lineHeight: 20 },
+  waitTextMine: { color: colors.warning, fontWeight: "600" },
   contactTop: { alignItems: "center", flexDirection: "row", gap: 12 },
   contactActions: { flexDirection: "row", gap: 8 },
   contactAction: {

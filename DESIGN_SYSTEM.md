@@ -218,7 +218,7 @@ All paths are under `src/components/`.
 | **Segmented** | `Segmented.tsx` | The only segmented control. `surfaceMuted` track, 4pt padding, radius 12; chosen option `selectedFill` with `text`; others `textSecondary`, 14pt semibold. Optional Cardinal count badge. `role="tablist"` to switch views (Me, Offers), `"radiogroup"` for settings (Theme, Reduce motion). |
 | **ListingThumb** | `ListingThumb.tsx` | Square listing photo for rows (56pt by default, radius 12), dimmable for finished items. Without a photo, the category drawing on its tint. Used in offers, purchases, alerts, the map, My listings and the offer sheet. |
 | **PhotoCollage** | `PhotoCollage.tsx` | Collection cover: one photo fills, two split, three make one tall and two stacked, four make a grid, with 2pt gaps. Fallback content when empty. |
-| **DealProgress** | `DealProgress.tsx` | The four stages of a deal: Accepted, Paid, Handed off, Done. `compact` is four short bars for rows; `full` is dots with labels for the offer page. Green is done; the next stage is outlined. Reads as "2 of 4 steps done. Next: handed off." |
+| **DealProgress** | `DealProgress.tsx`, `lib/deal-stages.ts` | The four stages of a deal: Accepted, Paid, Handed off, Done. A stage is green only when both people have checked off their side; when one has and the other hasn't, it is amber with "Waiting on buyer" or "Waiting on seller". `compact` is four short bars for rows; `full` is dots with labels for the offer page, where a note tells the person being waited on what is left (amber) and tells the other person who they are waiting on (neutral). Read aloud as, for example, "1 of 4 steps done. Paid is waiting on the seller." |
 | ListingCard | `ListingCard.tsx` | See section 9. `corner` replaces the save button with a `CardCornerButton` (remove from saved or from a collection). |
 | EmptyState | `EmptyState.tsx` | See section 11. |
 | Wordmark | `Wordmark.tsx` | Lowercase "selli" in 800 weight with a Cardinal dot. `tone` is `core` or `inverse`. The only way to show the logo. |
@@ -235,6 +235,7 @@ All paths are under `src/components/`.
 
 ### Shared patterns
 
+- **Save bookmark:** tapping saves and opens the collections sheet; tapping a saved bookmark unsaves (asking first only if the item is in a collection); long-press changes its collections.
 - **Rows:** a 36 to 64pt visual on the left (thumbnail, icon circle or avatar), `bodyStrong` title, `caption` detail, price or control on the right, hairline divider below. No box around the row.
 - **Icon circles:** a 36pt `surfaceMuted` circle (or a tinted one with meaning: `accentSurface` for alerts, `successSurface` for pickup places) behind an 18pt icon. They replace bordered tiles.
 - **Stacked thumbnails:** up to three 36 to 40pt thumbnails overlapping by 12 to 14pt with a 2pt ring in the background color, to show "what's here" in one glance (alerts, other pickup spots).
