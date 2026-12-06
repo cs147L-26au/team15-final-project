@@ -25,6 +25,9 @@
   </a>
   <br />
   ▶️ <a href="https://www.youtube.com/watch?v=JGy0hN1iVoY"><strong>Watch the demo on YouTube</strong></a>
+  · <a href="assets/selli-demo-video.mp4">Download the video</a> (MP4, 1080p, 8 min)
+  <br />
+  <sub>https://www.youtube.com/watch?v=JGy0hN1iVoY</sub>
 </p>
 
 ## Screenshots
